@@ -1,0 +1,66 @@
+﻿{% extends "base.html" %}
+{% block title %}Settings · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Settings</h1><p class="muted">Manage your profile, display, notifications and security.</p></div></div>
+
+<form method="post" enctype="multipart/form-data" class="stack">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="save">
+
+  <section class="card">
+    <h2>Profile</h2>
+    <p class="muted">Your photo and contact details. Use a clear photo; images are resized and checked for safety.</p>
+    <div class="form-grid">
+      {{ user_form.as_p }}
+      {{ pref_form.profile_photo.errors }}
+      <p><label for="{{ pref_form.profile_photo.id_for_label }}">{{ pref_form.profile_photo.label }}</label>{{ pref_form.profile_photo }}</p>
+      {% if prefs.profile_photo %}<p><label>{{ pref_form.remove_photo }} Remove photo</label></p>{% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Display</h2>
+    <div class="form-grid">
+      <p><label for="{{ pref_form.language.id_for_label }}">Language</label>{{ pref_form.language }}<span class="helptext">English, Shona and Ndebele.</span></p>
+      <p><label for="{{ pref_form.theme.id_for_label }}">Appearance</label>{{ pref_form.theme }}</p>
+      <p><label>{{ pref_form.large_text }} Large text mode</label></p>
+      <p><label>{{ pref_form.low_data }} Low-data mode</label><span class="helptext">Reduces heavy images and keeps pages lighter on slow connections.</span></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Notifications</h2>
+    <p><label>{{ pref_form.notify_in_app }} In-app notifications</label></p>
+    <p><label>{{ pref_form.notify_email }} Email notifications</label></p>
+    <p><label>{{ pref_form.notify_sms }} SMS notifications</label></p>
+  </section>
+
+  <div class="form-actions"><button class="btn primary" type="submit">Save settings</button></div>
+</form>
+
+<section class="card" style="margin-top:1rem">
+  <h2>Password and security</h2>
+  <p><a class="btn ghost" href="{% url 'password_change' %}">Change password</a></p>
+  <h3>Two-factor authentication</h3>
+  {% if prefs.two_factor_enabled %}
+    <p class="stat-pill good">Two-factor authentication is on</p>
+    <form method="post" style="margin-top:.75rem">{% csrf_token %}<input type="hidden" name="action" value="2fa_disable"><button class="btn ghost" type="submit">Turn off two-factor authentication</button></form>
+  {% else %}
+    <p class="muted">Add an authenticator app for extra security when signing in.</p>
+    {% if two_factor_uri %}
+      <p>Scan this QR code in your authenticator app, then enter the 6-digit code.</p>
+      {% if two_factor_qr %}<p><img src="{{ two_factor_qr }}" alt="Two-factor QR code" width="180" height="180" style="border:1px solid var(--line);border-radius:8px;padding:.5rem;background:#fff"></p>{% endif %}
+      <p><small class="muted">Setup key: <code>{{ prefs.two_factor_secret }}</code></small></p>
+      <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="action" value="2fa_confirm"><label for="id_2fa_code">6-digit code</label><input id="id_2fa_code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="10" required> <button class="btn primary" type="submit">Confirm and turn on</button></form>
+    {% else %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="2fa_start"><button class="btn" type="submit">Set up two-factor authentication</button></form>
+    {% endif %}
+  {% endif %}
+</section>
+
+<section class="card" style="margin-top:1rem">
+  <h2>Privacy and safety</h2>
+  <p class="muted">You can see who can access your information and how your data is used.</p>
+  <p><a class="btn ghost" href="{% url 'privacy_notice' %}">Privacy notice</a> <a class="btn ghost" href="{% url 'my_data_access' %}">Who can see my information</a></p>
+</section>
+{% endblock %}

@@ -36,7 +36,8 @@ def check_email_backend(app_configs, **kwargs):
             id="core.email.E001",
         ))
 
-    if not debug:
+    testing = getattr(settings, "TESTING", False)
+    if not debug and not testing:
         if backend not in API_BACKENDS:
             errors.append(Error(
                 f"EMAIL_BACKEND must be a supported HTTPS API backend in "

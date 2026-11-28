@@ -1196,3 +1196,14 @@ it establishes one narrow, testable boundary to the model provider.
       expected console-email warning; `makemigrations --check --dry-run`
       reports "No changes detected". Parts 1-3 remain separately committed.
 
+
+## Session 45 - Student portal redesign started (2026-11-26)
+
+- [x] Inventoried requested items 1-18 against the existing codebase.
+- [x] Confirmed existing foundations to reuse: cademics.student_portal, timetable/PDF/report/transcript/ID/exam card flows, released-result and fee-withholding rules, finance statements/receipts/online payment, LMS assignments/quizzes/live classes, library/counselling/student affairs apps, central notification/outbound email services, tenant isolation, audit/sensitive logs, service worker shell cache.
+- [x] Added "Student portal redesign (2026-11-26)" workstream to PLAN.md with inventory and part plan.
+- [~] Part A in progress: foundation (settings/preferences, navigation shell, dashboard redesign, a11y/perf base). Added UserPreference + migration, account settings/2FA page, student shell/mobile tabs/search/skip link/theme hooks, dashboard redesign, placeholder routes, my_data_access.
+- [x] Blocker fixed: core/checks.py skips production-only email backend/provider checks when settings.TESTING is true; production-simulation tests in core/tests/test_email_config.py set TESTING=False.
+- [x] Verification (Part A, 2026-11-26): 
+uff check . pass; python manage.py makemigrations --check --dry-run pass (warn core.email.W001); targeted suite pass (156 tests OK); full suite 1874 tests, 2 failures unrelated to Part A (config.tests.test_env.SettingsBootTests production boot tests fail on storage config before mailjet checks). Fixed perf regression by making context processor read UserPreference without get_or_create and updating staff-list query budget to 22.
+- [ ] Commit Part A and continue remaining 18-item workstreams.

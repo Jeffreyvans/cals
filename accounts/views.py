@@ -934,8 +934,94 @@ def password_reset_complete(request):
     return _public_page(request, "registration/password_reset_complete.html")
 
 
+@login_required
+def account_settings(request):
+    """Profile, display, notification and security settings for any signed-in user."""
+    from platform_admin.twofa import new_secret, provisioning_uri
+    from platform_admin.twofa import verify as verify_totp
+
+    from .forms import AccountSettingsForm, UserPreferenceForm
+    from .models import UserPreference
+
+    prefs = UserPreference.for_user(request.user)
+    if request.method == "POST":
+        action = request.POST.get("action", "save")
+        if action == "save":
+            user_form = AccountSettingsForm(request.POST, instance=request.user)
+            pref_form = UserPreferenceForm(request.POST, request.FILES, instance=prefs)
+            if user_form.is_valid() and pref_form.is_valid():
+                user_form.save()
+                pref = pref_form.save(commit=False)
+                if pref_form.cleaned_data.get("remove_photo") and pref.profile_photo:
+                    pref.profile_photo.delete(save=False)
+                    pref.profile_photo = ""
+                pref.save()
+                # Keep low-data cookie in sync with preference.
+                response = redirect("account_settings")
+                response.set_cookie(
+                    "edusphere_low_data", "1" if pref.low_data else "0",
+                    max_age=365 * 24 * 3600, samesite="Lax",
+                )
+                messages.success(request, "Settings saved.")
+                return response
+            messages.error(request, "Check the details below and try again.")
+        elif action == "2fa_start":
+            if not prefs.two_factor_secret:
+                prefs.two_factor_secret = new_secret()
+                prefs.save(update_fields=["two_factor_secret", "updated_at"])
+            messages.info(request, "Scan the code with your authenticator app, then enter the 6-digit code.")
+            return redirect("account_settings")
+        elif action == "2fa_confirm":
+            code = (request.POST.get("code") or "").strip()
+            if not prefs.two_factor_secret:
+                messages.error(request, "Start two-factor setup first.")
+            elif not verify_totp(prefs.two_factor_secret, code):
+                messages.error(request, "That code did not match. Try the current code from your app.")
+            else:
+                prefs.two_factor_enabled = True
+                prefs.save(update_fields=["two_factor_enabled", "updated_at"])
+                messages.success(request, "Two-factor authentication is on.")
+            return redirect("account_settings")
+        elif action == "2fa_disable":
+            prefs.two_factor_enabled = False
+            prefs.save(update_fields=["two_factor_enabled", "updated_at"])
+            messages.success(request, "Two-factor authentication is off.")
+            return redirect("account_settings")
+        else:
+            user_form = AccountSettingsForm(instance=request.user)
+            pref_form = UserPreferenceForm(instance=prefs)
+    else:
+        user_form = AccountSettingsForm(instance=request.user)
+        pref_form = UserPreferenceForm(instance=prefs)
+
+    uri = ""
+    qr_data_uri = ""
+    if prefs.two_factor_secret and not prefs.two_factor_enabled:
+        uri = provisioning_uri(prefs.two_factor_secret, request.user.email or request.user.username)
+        try:
+            import base64
+            from io import BytesIO
+
+            import qrcode
+
+            img = qrcode.make(uri)
+            buf = BytesIO()
+            img.save(buf, format="PNG")
+            qr_data_uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+        except Exception:
+            qr_data_uri = ""
+    return render(request, "accounts/settings.html", {
+        "user_form": user_form,
+        "pref_form": pref_form,
+        "prefs": prefs,
+        "two_factor_uri": uri,
+        "two_factor_qr": qr_data_uri,
+    })
+
+
 __all__ = [
     "EduSphereLoginView",
+    "account_settings",
     "password_reset_complete",
     "password_reset_done",
     "privacy_notice",

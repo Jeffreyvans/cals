@@ -3,6 +3,8 @@ import uuid
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 
+from core.uploads import image_upload_validator, shrink_image_field
+
 
 class TenantUserQuerySet(models.QuerySet):
     def for_institution(self, institution):
@@ -364,6 +366,55 @@ class ReservedUsername(models.Model):
     def save(self, *args, **kwargs):
         self.username = str(self.username or "").strip().lower()[:150]
         super().save(*args, **kwargs)
+
+
+class UserPreference(models.Model):
+    """Per-user display and notification settings for the signed-in app."""
+
+    class Theme(models.TextChoices):
+        SYSTEM = "system", "System setting"
+        LIGHT = "light", "Light"
+        DARK = "dark", "Dark"
+
+    class Language(models.TextChoices):
+        EN = "en", "English"
+        SN = "sn", "Shona"
+        ND = "nd", "Ndebele"
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="preferences")
+    profile_photo = models.ImageField(
+        upload_to="profiles/", blank=True, validators=[image_upload_validator])
+    language = models.CharField(
+        max_length=10, choices=Language.choices, default=Language.EN)
+    theme = models.CharField(
+        max_length=10, choices=Theme.choices, default=Theme.SYSTEM)
+    large_text = models.BooleanField(default=False)
+    low_data = models.BooleanField(default=False)
+    notify_email = models.BooleanField(default=True)
+    notify_in_app = models.BooleanField(default=True)
+    notify_sms = models.BooleanField(default=False)
+    two_factor_enabled = models.BooleanField(default=False)
+    two_factor_secret = models.CharField(max_length=64, blank=True)
+    last_reauth_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "User preference"
+        verbose_name_plural = "User preferences"
+
+    def __str__(self):
+        return f"Preferences for {self.user}"
+
+    def save(self, *args, **kwargs):
+        if self.profile_photo:
+            shrink_image_field(self.profile_photo, max_dimension=600)
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def for_user(cls, user):
+        obj, _ = cls.objects.get_or_create(user=user)
+        return obj
 
 
 def reserve_username_on_user_delete(sender, instance, **kwargs):

@@ -82,4 +82,5 @@ urlpatterns = [
         user_views.ForcePasswordChangeView.as_view(),
         name="password_change",
     ),
+    path("settings/account/", views.account_settings, name="account_settings"),
 ]

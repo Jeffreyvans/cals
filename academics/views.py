@@ -1875,29 +1875,77 @@ def unlink_guardian(request, pk, link_pk):
 # ---------- student portal ----------
 @role_required("student")
 def student_portal(request):
-    s = get_object_or_404(Student.objects.select_related("school_class", "stream"), user=request.user)
-    enrollments = list(s.enrollments.select_related("course", "subject"))
+    from django.utils import timezone as djtz
+
+    s = get_object_or_404(
+        Student.objects.select_related("school_class", "stream", "programme"),
+        user=request.user,
+    )
+    enrollments = list(s.enrollments.select_related("course", "subject", "term"))
     _annotate_result_state(enrollments, s, request.user)
+
+    now = djtz.localtime()
+    today = now.date()
+    weekday = today.isoweekday()  # 1=Mon ... 7=Sun
+
+    timetable_all = list(TimetableEntry.for_student(s))
+    todays_lessons = [t for t in timetable_all if t.day == weekday]
+    todays_lessons.sort(key=lambda t: (t.start_time, t.end_time))
+    next_class = None
+    for t in todays_lessons:
+        if t.end_time >= now.time():
+            next_class = t
+            break
+
     assignments = list(
         s.activities.filter(kind=Activity.Kind.ASSIGN).select_related(
-            "course", "subject", "created_by").order_by("due_date", "pk"))
+            "course", "subject", "created_by").order_by("due_date", "date", "pk"))
     assignment_rows = []
     for activity in assignments:
-        assignment_rows.append({
-            "activity": activity,
-            "submission": activity.submissions.filter(student=s).first(),
-        })
+        submission = activity.submissions.filter(student=s).first()
+        assignment_rows.append({"activity": activity, "submission": submission})
+    due_assignments = [
+        r for r in assignment_rows
+        if r["submission"] is None and (r["activity"].due_date is None or r["activity"].due_date >= today)
+    ]
+    due_assignments = sorted(
+        due_assignments,
+        key=lambda r: (r["activity"].due_date or today, r["activity"].pk),
+    )[:5]
+
+    attendance_rows = _attendance_rows(s.enrollments.all())
+    attendance_rate = None
+    total_sessions = sum(r[1] for r in attendance_rows)
+    total_present = sum(r[2] for r in attendance_rows)
+    if total_sessions:
+        attendance_rate = round((total_present / total_sessions) * 100)
+
+    invoices = list(s.invoices.prefetch_related("payments").all())
+    finance_on = is_enabled("finance", getattr(request, "institution", None))
+    next_invoice = next((i for i in invoices if i.balance > 0), None)
+
     return render(request, "academics/student_portal.html", {
-        "s": s, "enrollments": enrollments,
-        "attendance": _attendance_rows(s.enrollments.all()),
+        "s": s,
+        "enrollments": enrollments,
+        "attendance": attendance_rows,
+        "attendance_rate": attendance_rate,
+        "total_sessions": total_sessions,
+        "total_present": total_present,
         "absences": Attendance.absences(s.enrollments.all(), limit=8),
-        "activities": s.activities.all()[:10], "invoices": s.invoices.prefetch_related("payments"),
-        "timetable": TimetableEntry.for_student(s),
-        "announcements": Announcement.visible_to(request.user)[:5],
+        "activities": s.activities.all()[:10],
+        "invoices": invoices,
+        "next_invoice": next_invoice,
+        "timetable": timetable_all,
+        "todays_lessons": todays_lessons,
+        "next_class": next_class,
+        "today": today,
+        "announcements": list(Announcement.visible_to(request.user)[:5]),
         "events": CalendarEvent.upcoming(request.user, limit=6),
-        "finance_on": is_enabled("finance", getattr(request, "institution", None)),
+        "finance_on": finance_on,
         "assignments": assignments,
-        "assignment_rows": assignment_rows})
+        "assignment_rows": assignment_rows,
+        "due_assignments": due_assignments,
+    })
 
 
 @role_required("student")
@@ -1940,3 +1988,74 @@ def assignment_submit(request, pk):
     form = AssignmentSubmissionForm()
     return render(request, "academics/assignment_submit.html", {
         "s": s, "activity": activity, "form": form})
+
+
+@role_required("student")
+def student_more(request):
+    s = get_object_or_404(
+        Student.objects.select_related("school_class", "stream", "programme"),
+        user=request.user,
+    )
+    return render(request, "academics/student_more.html", {
+        "s": s,
+        "finance_on": is_enabled("finance", getattr(request, "institution", None)),
+    })
+
+
+def _student_placeholder(request, title, subtitle, message, items=None):
+    return render(request, "academics/student_placeholder.html", {
+        "title": title, "subtitle": subtitle, "message": message, "items": items or [],
+    })
+
+
+@role_required("student")
+def student_requests(request):
+    get_object_or_404(Student, user=request.user)
+    return _student_placeholder(request, "Request centre",
+        "Request documents and track their progress.",
+        "This feature is being set up. You will be able to request transcripts, letters, deferment or detail changes here.",
+        ["Transcripts and letters", "Deferment or detail changes", "Status tracking and notifications"])
+
+
+@role_required("student")
+def student_wellbeing(request):
+    get_object_or_404(Student, user=request.user)
+    return _student_placeholder(request, "Wellbeing support",
+        "Private support, only when you ask for it.",
+        "This feature is being set up. When enabled by your institution, you will be able to privately request to talk to a counsellor here.",
+        ["Private request to talk to a counsellor", "Nothing appears elsewhere", "Every access is logged"])
+
+
+@role_required("student")
+def student_goals(request):
+    get_object_or_404(Student, user=request.user)
+    return _student_placeholder(request, "Goals and study planner",
+        "Plan your study and track your targets.",
+        "This feature is being set up. You will be able to set target grades, plan study time, and track deadlines here.",
+        ["Target grades", "Exam and deadline calendar", "Weekly study plan and reminders"])
+
+
+@role_required("student")
+def student_achievements(request):
+    get_object_or_404(Student, user=request.user)
+    return _student_placeholder(request, "Achievements and activities",
+        "Your activities, awards and certificates.",
+        "This feature is being set up. You will be able to see clubs, sports, awards, volunteering and certificates here.",
+        ["Clubs, sports, awards and volunteering", "Certificates", "Export as CV"])
+
+
+@role_required("student")
+def student_library(request):
+    get_object_or_404(Student, user=request.user)
+    return _student_placeholder(request, "Library and resources",
+        "Books, loans and downloads.",
+        "This feature is being set up. You will be able to search the library, view loans, renewals, fines and downloads here.")
+
+
+@role_required("student")
+def student_messages(request):
+    get_object_or_404(Student, user=request.user)
+    return _student_placeholder(request, "Messages",
+        "Messages with teachers and the office.",
+        "This feature is being set up. You will be able to send moderated messages to teachers and the office here.",
+        ["Moderated messaging", "Rules shown clearly", "Logged for safety"])

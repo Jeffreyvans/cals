@@ -24,6 +24,7 @@ urlpatterns = [
     path("i/<slug:slug>/", public_views.institution_page, name="institution_public"),
     path("services/", module_directory.module_directory, name="module_directory"),
     path("help/", views.help_center, name="help_center"),
+    path("me/data-access/", views.my_data_access, name="my_data_access"),
     path("setup/", wizard_views.setup_wizard, name="setup_wizard"),
     path("setup/done/", wizard_views.setup_done, name="setup_done"),
     path("setup/institution/", institution_setup.institution_setup,

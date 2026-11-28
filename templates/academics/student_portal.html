@@ -1,8 +1,101 @@
-{% extends "base.html" %}{% block content %}
-<div class="head"><div><h1>Hello, {{ s.user.first_name|default:s.user.username }}</h1><p class="muted">{{ s.student_no }} · {{ s.programme.name }} · {% if s.school_class %}Class {{ s.class_label }}{% else %}Year {{ s.year_or_grade }}{% endif %}</p></div>
-<div class="bal {% if s.balance > 0 %}owing{% else %}clear{% endif %}"><small>You owe</small><b>{{ CUR }}{{ s.balance }}</b><small>Paid {{ CUR }}{{ s.total_paid }} of {{ CUR }}{{ s.total_billed }}{% if s.total_waived %} · {{ CUR }}{{ s.total_waived }} waived{% endif %}</small></div></div>
+{% extends "base.html" %}
+{% block title %}My account · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Hello, {{ s.user.first_name|default:s.user.username }}</h1>
+    <p class="muted">{{ s.student_no }} · {{ s.programme.name }} · {% if s.school_class %}Class {{ s.class_label }}{% else %}Year {{ s.year_or_grade }}{% endif %}</p>
+  </div>
+  <div class="bal {% if s.balance > 0 %}owing{% else %}clear{% endif %}">
+    <small>Balance</small>
+    <b>{{ CUR }}{{ s.balance }}</b>
+    <small>Paid {{ CUR }}{{ s.total_paid }} of {{ CUR }}{{ s.total_billed }}{% if s.total_waived %} · {{ CUR }}{{ s.total_waived }} waived{% endif %}</small>
+  </div>
+</div>
 
-<h2>My timetable</h2>
+<div class="quick-actions" aria-label="Quick actions">
+  {% if finance_on and next_invoice %}<a class="btn primary" href="{% url 'pay_online' next_invoice.pk %}">Pay fees</a>{% elif finance_on %}<a class="btn primary" href="#fees">Pay fees</a>{% endif %}
+  <a class="btn ghost" href="{% url 'my_registration' %}">Register for courses</a>
+  <a class="btn ghost" href="{% url 'my_report_pdf' %}">Download report</a>
+  <a class="btn ghost" href="{% url 'student_requests' %}">Request a letter</a>
+</div>
+
+<div class="dash-grid" aria-label="Dashboard">
+  <section class="dash-card">
+    <h2>Today's timetable</h2>
+    {% if todays_lessons %}
+      {% if next_class %}
+        <p class="kpi-sub"><strong>Next class:</strong> {{ next_class.title }} at {{ next_class.start_time|time:"H:i" }}{% if next_class.venue %} · {{ next_class.venue }}{% endif %}</p>
+      {% else %}
+        <p class="kpi-sub">No more classes today.</p>
+      {% endif %}
+      <ul class="plain-list">
+        {% for t in todays_lessons %}
+          <li><strong>{{ t.start_time|time:"H:i" }}–{{ t.end_time|time:"H:i" }}</strong> {{ t.title }} <span class="muted">{{ t.venue|default:"" }}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">Nothing due today.</p>
+    {% endif %}
+    <p><a class="btn ghost" href="{% url 'my_timetable' %}">View timetable</a></p>
+  </section>
+
+  <section class="dash-card">
+    <h2>Assignments due</h2>
+    {% if due_assignments %}
+      <ul class="plain-list">
+        {% for row in due_assignments %}
+          <li><strong>{{ row.activity.title }}</strong> <span class="muted">{% if row.activity.due_date %}Due {{ row.activity.due_date|date:"d M Y" }}{% else %}No due date{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">Nothing due today.</p>
+    {% endif %}
+    <p><a class="btn ghost" href="{% url 'my_assignments' %}">All assignments</a></p>
+  </section>
+
+  <section class="dash-card" id="fees">
+    <h2>Fees</h2>
+    <div class="kpi">{{ CUR }}{{ s.balance }}</div>
+    <p class="kpi-sub">Current balance</p>
+    {% if finance_on and next_invoice %}
+      <p><a class="btn primary" href="{% url 'pay_online' next_invoice.pk %}">Pay now</a></p>
+    {% elif finance_on %}
+      <p class="muted">No unpaid invoice to pay online.</p>
+    {% endif %}
+    <p><a class="btn ghost" href="#payments">Invoices and receipts</a></p>
+  </section>
+
+  <section class="dash-card">
+    <h2>Attendance</h2>
+    {% if attendance_rate is not None %}
+      <div class="kpi">{{ attendance_rate }}%</div>
+      <p class="kpi-sub">Attendance rate · {{ total_present }} present out of {{ total_sessions }} sessions</p>
+    {% else %}
+      <p class="empty">No attendance recorded yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="dash-card half">
+    <h2>Latest notices</h2>
+    {% for a in announcements %}
+      <div class="mini-item"><strong>{{ a.title }}</strong><p class="muted">{{ a.body|truncatechars:120 }}</p></div>
+    {% empty %}
+      <p class="empty">No notices yet.</p>
+    {% endfor %}
+  </section>
+
+  <section class="dash-card half">
+    <h2>Coming up</h2>
+    {% for e in events %}
+      <div class="mini-item"><strong>{{ e.starts_on|date:"d M Y" }}</strong> · {{ e.title }} <span class="muted">{{ e.get_kind_display }}</span></div>
+    {% empty %}
+      <p class="empty">No upcoming events.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<h2 id="timetable">My timetable</h2>
 <p><a class="btn ghost" href="{% url 'my_student_timetable_pdf' %}">Printable timetable PDF</a></p>
 <table class="tbl"><tr><th>Day</th><th>Time</th><th>Lesson</th><th>Teacher</th><th>Venue</th></tr>
 {% for t in timetable %}<tr><td>{{ t.get_day_display }}</td><td>{{ t.start_time|time:"H:i" }} – {{ t.end_time|time:"H:i" }}</td><td>{{ t.title }}</td><td>{{ t.lecturer.get_full_name|default:t.lecturer.username }}</td><td>{{ t.venue|default:"—" }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">No lessons on your timetable yet. Ask your lecturer or the registrar.</td></tr>{% endfor %}</table>
@@ -20,7 +113,7 @@
 {% for a in absences %}<tr><td>{{ a.date|date:"d M Y" }}</td><td>{{ a.enrollment.label }}</td><td>{{ a.get_status_display }}</td><td>{{ a.reason|default:"—" }}</td></tr>{% endfor %}</table>
 {% endif %}
 
-<h2>Payments</h2><table class="tbl"><tr><th>Invoice</th><th class="r">Balance</th><th>Receipts</th><th></th></tr>
+<h2 id="payments">Payments</h2><table class="tbl"><tr><th>Invoice</th><th class="r">Balance</th><th>Receipts</th><th></th></tr>
 {% for i in invoices %}<tr><td>{{ i.description }}</td><td class="r">{{ i.balance }}{% if i.waived %} <span class="muted">({{ CUR }}{{ i.waived }} waived)</span>{% endif %}</td><td>{% for p in i.payments.all %}<a href="{% url 'receipt' p.pk %}">{{ p.receipt_no }}</a> {% endfor %}</td><td>{% if finance_on and i.balance > 0 %}<a class="btn ghost" href="{% url 'pay_online' i.pk %}">Pay online</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="muted">No invoices yet.</td></tr>{% endfor %}</table>
 
 <h2>My assignments</h2>
@@ -41,4 +134,5 @@
 {% for e in events %}<li><b>{{ e.starts_on|date:"d M Y" }}</b> · {{ e.title }} <span class="muted">{{ e.get_kind_display }}{% if e.detail %} · {{ e.detail }}{% endif %}</span></li>
 {% empty %}<li class="muted">No upcoming events.</li>{% endfor %}
 </ul>
-<h2>Notices</h2>{% for a in announcements %}<div class="card"><b>{{ a.title }}</b><p>{{ a.body }}</p></div>{% empty %}<p class="muted">No notices yet.</p>{% endfor %}{% endblock %}
+<h2>Notices</h2>{% for a in announcements %}<div class="card"><b>{{ a.title }}</b><p>{{ a.body }}</p></div>{% empty %}<p class="muted">No notices yet.</p>{% endfor %}
+{% endblock %}

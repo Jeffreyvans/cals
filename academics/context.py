@@ -15,11 +15,22 @@ def institution(request):
     mode = school_settings_for(institution_id) or SchoolSettings.Mode.COLLEGE
     is_school = mode == SchoolSettings.Mode.SCHOOL
     unread = 0
+    user_prefs = None
     user = getattr(request, "user", None)
     if user is not None and getattr(user, "is_authenticated", False):
         from core.notifications import unread_count
 
         unread = unread_count(user)
+        try:
+            from accounts.models import UserPreference
+
+            user_prefs = UserPreference.objects.filter(user=user).first()
+        except Exception:
+            user_prefs = None
+
+    low_data = bool(getattr(request, "low_data", False))
+    if user_prefs is not None:
+        low_data = low_data or bool(user_prefs.low_data)
 
     return {
         "INSTITUTION": inst.name if inst is not None else settings.INSTITUTION_NAME,
@@ -34,7 +45,8 @@ def institution(request):
         "ENABLED_MODULES": modules_for(inst),
         "TERMS": terminology_for(inst),
         "BRAND": branding_for(inst) or branding_for_empty(),
-        "LOW_DATA": bool(getattr(request, "low_data", False)),
+        "LOW_DATA": low_data,
+        "USER_PREFS": user_prefs,
     }
 
 

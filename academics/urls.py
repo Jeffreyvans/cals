@@ -78,4 +78,11 @@ urlpatterns = [
     path("me/assignments/", v.my_assignments, name="my_assignments"),
     path("me/assignments/<int:pk>/submit/", v.assignment_submit,
          name="assignment_submit"),
+    path("me/more/", v.student_more, name="student_more"),
+    path("me/requests/", v.student_requests, name="student_requests"),
+    path("me/wellbeing/", v.student_wellbeing, name="student_wellbeing"),
+    path("me/goals/", v.student_goals, name="student_goals"),
+    path("me/achievements/", v.student_achievements, name="student_achievements"),
+    path("me/library/", v.student_library, name="student_library"),
+    path("me/messages/", v.student_messages, name="student_messages"),
 ]

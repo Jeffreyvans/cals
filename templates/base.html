@@ -1,13 +1,14 @@
 {% load static %}{% load perms %}{% load branding %}{% load error_ui %}{% load hierarchy_tags %}<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="{% if USER_PREFS %}{{ USER_PREFS.language }}{% else %}en{% endif %}" data-theme="{% if USER_PREFS %}{{ USER_PREFS.theme }}{% else %}system{% endif %}" class="{% if USER_PREFS and USER_PREFS.large_text %}large-text {% endif %}{% if LOW_DATA %}low-data{% endif %}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="{% if INSTITUTION_OBJECT.primary_color %}{{ INSTITUTION_OBJECT.primary_color }}{% else %}#1E3A8A{% endif %}">
 <link rel="manifest" href="{% url 'manifest' %}"><link rel="icon" href="{% brand_favicon_url %}" type="image/svg+xml">
 <title>{% block title %}{{ INSTITUTION }}{% endblock %}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>(function(){try{var r=document.documentElement,t=r.getAttribute('data-theme')||'system',m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches,d=t==='dark'||(t==='system'&&m);r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light';}catch(e){}})();</script>
+<!-- Fonts are served locally by the browser/system stack to avoid third-party requests. -->
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 <style>:root{ {% for name, value in BRAND.items %}{{ name }}:{{ value }};{% endfor %}}</style></head>
-<body>
+<body class="{% if USER_PREFS and USER_PREFS.large_text %}large-text {% endif %}{% if LOW_DATA %}low-data{% endif %}">
+<a class="skip-link" href="#main-content">Skip to content</a>
 {% include "errors/banner.html" %}
 <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
   <symbol id="i-logo" viewBox="0 0 24 24"><path d="M2.5 9 12 4.5 21.5 9 12 13.5Z"/><path d="M6 11.2V16c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.8"/><path d="M21.5 9v5"/></symbol>
@@ -215,16 +216,24 @@
     </div>
     {% include "includes/powered_by.html" %}
   </aside>
-  <main>
+  <main id="main-content" tabindex="-1">
     <header class="topbar">
       <div class="topbar-left">
         <button class="menu" type="button" id="menuToggle" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg class="ico"><use href="#i-menu"/></svg></button>
         <div class="crumb"><span class="crumb-kicker">Workspace</span><span class="crumb-title">{{ INSTITUTION }}</span>{% hierarchy_crumb as crumb %}{% if crumb %}<span class="crumb-title"> / {{ crumb }}</span>{% endif %}</div>
       </div>
       <div class="topbar-actions">
+        {% has_perm request "search.global" as can_global_search %}
+        {% if can_global_search %}
+        <form class="topbar-search" action="{% url 'global_search' %}" method="get" role="search">
+          <label class="sr-only" for="topbar-search-q">Search</label>
+          <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="topbar-search-q" type="search" name="q" placeholder="Search students, staff, receipts..." value="{{ request.GET.q|default:'' }}">
+        </form>
+        {% endif %}
         {% url 'platform_admin:pilot_feedback' as feedback_url %}
         <a class="btn ghost btn-sm" href="{{ feedback_url }}{% if request.path != feedback_url %}?next={{ request.get_full_path|urlencode }}{% if error_reference %}&error={{ error_reference }}{% endif %}{% endif %}">Pilot feedback</a>
-        <a class="bell" href="{% url 'notifications' %}"><svg class="ico"><use href="#i-bell"/></svg><span class="bell-text">Notifications</span>{% if UNREAD_COUNT %}<span class="dot">{{ UNREAD_COUNT }}</span>{% endif %}</a>
+        <a class="bell" href="{% url 'notifications' %}" aria-label="Notifications{% if UNREAD_COUNT %}, {{ UNREAD_COUNT }} unread{% endif %}"><svg class="ico"><use href="#i-bell"/></svg><span class="bell-text">Notifications</span>{% if UNREAD_COUNT %}<span class="dot" aria-hidden="true">{{ UNREAD_COUNT }}</span>{% endif %}</a>
       </div>
     </header>
     <div class="page">
@@ -233,6 +242,15 @@
       {% block content %}{% endblock %}
     </div>
   </main>
+  {% if user.role == 'student' %}
+  <nav class="mobile-tabs" aria-label="Primary">
+    <a class="mobile-tab {% if request.resolver_match.url_name == 'student_portal' %}active{% endif %}" href="{% url 'student_portal' %}"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span>Home</span></a>
+    <a class="mobile-tab {% if request.resolver_match.url_name == 'my_timetable' %}active{% endif %}" href="{% url 'my_timetable' %}"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg><span>Timetable</span></a>
+    <a class="mobile-tab {% if request.resolver_match.url_name == 'my_report' %}active{% endif %}" href="{% url 'my_report' %}"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span>Results</span></a>
+    <a class="mobile-tab {% if 'fee' in request.path or 'invoice' in request.path or 'receipt' in request.path or 'pay' in request.path %}active{% endif %}" href="{% url 'student_portal' %}#fees"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg><span>Fees</span></a>
+    <a class="mobile-tab {% if request.resolver_match.url_name == 'student_more' or request.resolver_match.url_name == 'account_settings' %}active{% endif %}" href="{% url 'student_more' %}"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg><span>More</span></a>
+  </nav>
+  {% endif %}
   <footer class="platform-footer" style="padding:0 1.25rem 1.25rem;text-align:center;font-size:0.75rem;opacity:0.7;">{% brand_copyright %}</footer>
 </div>
 {% else %}{% block bare %}{% endblock %}{% endif %}

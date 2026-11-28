@@ -89,6 +89,7 @@ class BackendGuardTests(SimpleTestCase):
 
     @override_settings(
         DEBUG=False,
+        TESTING=False,
         EMAIL_PROVIDER="mailjet",
         EMAIL_BACKEND="anymail.backends.mailjet.EmailBackend",
         MAILJET_API_KEY="key",
@@ -99,6 +100,7 @@ class BackendGuardTests(SimpleTestCase):
 
     @override_settings(
         DEBUG=False,
+        TESTING=False,
         EMAIL_PROVIDER="mailjet",
         EMAIL_BACKEND="anymail.backends.mailjet.EmailBackend",
         MAILJET_API_KEY="",
@@ -109,6 +111,7 @@ class BackendGuardTests(SimpleTestCase):
 
     @override_settings(
         DEBUG=False,
+        TESTING=False,
         EMAIL_PROVIDER="mailjet",
         EMAIL_BACKEND="anymail.backends.resend.EmailBackend",
     )
@@ -117,6 +120,7 @@ class BackendGuardTests(SimpleTestCase):
 
     @override_settings(
         DEBUG=False,
+        TESTING=False,
         EMAIL_PROVIDER="console",
         EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend",
     )

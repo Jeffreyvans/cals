@@ -1,0 +1,33 @@
+﻿{% extends "base.html" %}
+{% block title %}More · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>More</h1><p class="muted">Settings, documents, requests and support.</p></div></div>
+<div class="dash-grid">
+  <section class="dash-card half">
+    <h2>Account</h2>
+    <p><a class="btn ghost" href="{% url 'account_settings' %}">Settings</a></p>
+    <p><a class="btn ghost" href="{% url 'password_change' %}">Change password</a></p>
+    <p><a class="btn ghost" href="{% url 'my_data_access' %}">Who can see my information</a></p>
+  </section>
+  <section class="dash-card half">
+    <h2>Documents</h2>
+    <p><a class="btn ghost" href="{% url 'my_report' %}">Report card</a></p>
+    <p><a class="btn ghost" href="{% url 'my_transcript_pdf' %}">Transcript PDF</a></p>
+    <p><a class="btn ghost" href="{% url 'my_exam_card' %}">Exam card</a></p>
+    <p><a class="btn ghost" href="{% url 'admissions:my_id_card_pdf' %}">ID card</a></p>
+  </section>
+  <section class="dash-card half">
+    <h2>Requests and support</h2>
+    <p><a class="btn ghost" href="{% url 'student_requests' %}">Request centre</a></p>
+    <p><a class="btn ghost" href="{% url 'student_wellbeing' %}">Request to talk to counsellor</a></p>
+    <p><a class="btn ghost" href="{% url 'help_center' %}">Help and guides</a></p>
+  </section>
+  <section class="dash-card half">
+    <h2>Learning and life</h2>
+    <p><a class="btn ghost" href="{% url 'student_goals' %}">Goals and study planner</a></p>
+    <p><a class="btn ghost" href="{% url 'student_achievements' %}">Achievements and CV</a></p>
+    <p><a class="btn ghost" href="{% url 'student_library' %}">Library and resources</a></p>
+    <p><a class="btn ghost" href="{% url 'student_messages' %}">Messages</a></p>
+  </section>
+</div>
+{% endblock %}

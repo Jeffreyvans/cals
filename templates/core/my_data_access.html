@@ -1,0 +1,45 @@
+﻿{% extends "base.html" %}
+{% block title %}Who can see my information · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Who can see my information</h1><p class="muted">This page explains who can access your information in {{ INSTITUTION }}.</p></div></div>
+
+<div class="card">
+  <h2>Your account</h2>
+  <p>You can see your own timetable, results, fees, attendance, documents and messages that are meant for you.</p>
+</div>
+
+<div class="card">
+  <h2>Parents and guardians</h2>
+  {% if guardians %}
+    <p>These linked guardians can see information about you, depending on the access your institution has given them:</p>
+    <ul>
+      {% for g in guardians %}
+        <li>{{ g.guardian.get_full_name|default:g.guardian.username }}{% if g.can_view_finance %} <span class="stat-pill">Can view fees</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No parent or guardian is linked to your account.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>School staff</h2>
+  <ul>
+    <li><b>Teachers and lecturers</b> can see information needed for the classes and subjects they teach, such as attendance, assignments and marks.</li>
+    <li><b>Registrar and administrators</b> can see academic records needed to manage enrolment, timetables, exams and documents.</li>
+    <li><b>Finance staff</b> can see fee and payment information needed to manage invoices, receipts and statements.</li>
+    <li><b>Counselling or health staff</b> can only see sensitive support records when your institution has enabled that service and they have the right access. Sensitive access is logged.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Safety and logging</h2>
+  <ul>
+    <li>Your information is only shown to people who have permission to see it.</li>
+    <li>Important views, exports and sensitive record access can be recorded in audit logs.</li>
+    <li>If you are under 18, the institution's safeguarding rules apply.</li>
+    <li>If something looks wrong, contact the school office.</li>
+  </ul>
+  <p><a class="btn ghost" href="{% url 'privacy_notice' %}">Read privacy notice</a></p>
+</div>
+{% endblock %}

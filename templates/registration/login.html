@@ -29,9 +29,7 @@
       } catch (error) { /* storage blocked: fall back to the system setting */ }
     })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- System font stack used to avoid third-party requests. -->
   <link rel="stylesheet" href="{% static 'css/public.css' %}">
 </head>
 <body>

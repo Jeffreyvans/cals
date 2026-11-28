@@ -477,3 +477,48 @@ class DemoRequestForm(forms.Form):
                 "We could not send this request. Check your details and try again."
             )
         return cleaned
+
+class AccountSettingsForm(forms.ModelForm):
+    class Meta:
+        from .models import User
+        model = User
+        fields = ["first_name", "last_name", "email", "phone"]
+        widgets = {
+            "first_name": forms.TextInput(attrs={"autocomplete": "given-name"}),
+            "last_name": forms.TextInput(attrs={"autocomplete": "family-name"}),
+            "email": forms.EmailInput(attrs={"autocomplete": "email"}),
+            "phone": forms.TextInput(attrs={"autocomplete": "tel"}),
+        }
+
+    def clean_email(self):
+        email = (self.cleaned_data.get("email") or "").strip().lower()
+        if not email:
+            raise ValidationError("Enter an email address.")
+        from .models import User
+        qs = User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise ValidationError("That email address is already in use.")
+        return email
+
+
+class UserPreferenceForm(forms.ModelForm):
+    remove_photo = forms.BooleanField(required=False, label="Remove photo")
+
+    class Meta:
+        from .models import UserPreference
+        model = UserPreference
+        fields = ["profile_photo", "language", "theme", "large_text", "low_data",
+                  "notify_email", "notify_in_app", "notify_sms"]
+        labels = {
+            "profile_photo": "Profile photo",
+            "language": "Language",
+            "theme": "Appearance",
+            "large_text": "Large text mode",
+            "low_data": "Low-data mode",
+            "notify_email": "Email notifications",
+            "notify_in_app": "In-app notifications",
+            "notify_sms": "SMS notifications",
+        }
+        widgets = {
+            "profile_photo": forms.ClearableFileInput(attrs={"accept": "image/*"}),
+        }

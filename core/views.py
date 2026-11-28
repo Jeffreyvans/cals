@@ -589,3 +589,21 @@ def global_search(request):
         "query": query, "groups": groups,
         "result_count": sum(len(g["items"]) for g in groups),
     })
+
+@login_required
+def my_data_access(request):
+    """Explain who can see the signed-in user's information."""
+    from academics.models import GuardianLink, Student
+
+    student = Student.objects.select_related("school_class", "programme").filter(user=request.user).first()
+    guardians = []
+    if student is not None:
+        guardians = list(
+            GuardianLink.objects.filter(student=student)
+            .select_related("guardian")
+            .order_by("guardian__first_name", "guardian__last_name")
+        )
+    return render(request, "core/my_data_access.html", {
+        "student": student,
+        "guardians": guardians,
+    })
