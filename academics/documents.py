@@ -88,8 +88,12 @@ def _header(student, kind, styles, issued_on):
     from .hierarchy import hierarchy_label
 
     institution = student.institution
-    title = ("Academic transcript" if kind == DocumentVerification.Kind.TRANSCRIPT
-             else "Report card")
+    if kind == DocumentVerification.Kind.TRANSCRIPT:
+        title = "Academic transcript"
+    elif kind == DocumentVerification.Kind.PROOF_OF_ENROLMENT:
+        title = "Proof of enrolment"
+    else:
+        title = "Report card"
     subtitle = f"Issued {issued_on:%d %B %Y}"
     hierarchy = hierarchy_label(student)
     if hierarchy:
@@ -247,8 +251,12 @@ def build_academic_document(student, context, kind, verify_url):
     primary = primary_colour(institution)
     accent = accent_colour(institution)
     styles = _styles(primary)
-    title = ("Academic transcript" if kind == DocumentVerification.Kind.TRANSCRIPT
-             else "Report card")
+    if kind == DocumentVerification.Kind.TRANSCRIPT:
+        title = "Academic transcript"
+    elif kind == DocumentVerification.Kind.PROOF_OF_ENROLMENT:
+        title = "Proof of enrolment"
+    else:
+        title = "Report card"
     issued_on = timezone.localdate()
 
     buffer = BytesIO()
@@ -261,13 +269,45 @@ def build_academic_document(student, context, kind, verify_url):
         Spacer(1, 0.35 * cm),
         _student_table(student, styles),
         Spacer(1, 0.35 * cm),
-        _summary_table(context, styles),
-        Spacer(1, 0.2 * cm),
     ]
-    for term_data in context["terms"]:
-        story.extend(_term_table(term_data, context.get("bands"), styles, primary))
-    if not context["terms"]:
-        story.append(Paragraph("No results have been recorded yet.", styles["DocBody"]))
+    if kind == DocumentVerification.Kind.PROOF_OF_ENROLMENT:
+        programme = student.programme.name if student.programme_id else "—"
+        class_label = student.class_label if student.school_class_id else "—"
+        status = student.get_status_display() if hasattr(student, "get_status_display") else (student.status or "—")
+        body = (
+            f"This confirms that <b>{_safe(student.name)}</b> "
+            f"(student number {_safe(student.student_no or '—')}) is currently recorded as "
+            f"<b>{_safe(status)}</b> at {_safe(institution.name)}"
+            f"{' in ' + _safe(programme) if programme != '—' else ''}"
+            f"{', class ' + _safe(class_label) if class_label != '—' else ''}. "
+            f"This letter was issued on {issued_on:%d %B %Y} for official use."
+        )
+        story.append(Paragraph(body, styles["DocBody"]))
+        story.append(Spacer(1, 0.2 * cm))
+        details = [
+            ["Programme", programme],
+            ["Class/Year", class_label or student.year_or_grade or "—"],
+            ["Enrolment status", status],
+            ["Date issued", issued_on.strftime("%d %B %Y")],
+        ]
+        table = Table(details, colWidths=[5 * cm, 12 * cm])
+        table.setStyle(TableStyle([
+            ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("GRID", (0, 0), (-1, -1), 0.3, RULE),
+            ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#f8fafc")),
+            ("PADDING", (0, 0), (-1, -1), 6),
+        ]))
+        story.append(table)
+    else:
+        story.extend([
+            _summary_table(context, styles),
+            Spacer(1, 0.2 * cm),
+        ])
+        for term_data in context["terms"]:
+            story.extend(_term_table(term_data, context.get("bands"), styles, primary))
+        if not context["terms"]:
+            story.append(Paragraph("No results have been recorded yet.", styles["DocBody"]))
 
     verify = Paragraph(
         "<b>Verify this document</b><br/>"

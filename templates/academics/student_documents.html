@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}My documents · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>My documents</h1><p class="muted">Official documents for {{ student.name }}. Each PDF includes a QR code for verification.</p></div></div>
+<div class="dash-grid">
+  <section class="dash-card half">
+    <h2>Academic</h2>
+    <p><a class="btn ghost" href="{% url 'my_report_pdf' %}">Report card (PDF)</a></p>
+    <p><a class="btn ghost" href="{% url 'my_transcript_pdf' %}">Transcript (PDF)</a></p>
+    <p><a class="btn ghost" href="{% url 'my_proof_of_enrolment_pdf' %}">Proof of enrolment (PDF)</a></p>
+    <p><a class="btn ghost" href="{% url 'my_exam_card' %}">Exam card</a></p>
+  </section>
+  <section class="dash-card half">
+    <h2>Identity and finance</h2>
+    <p><a class="btn ghost" href="{% url 'admissions:my_id_card_pdf' %}">Student ID card (PDF)</a></p>
+    {% if finance_on %}
+    <p><a class="btn ghost" href="{% url 'my_statement' %}">Fee statement</a></p>
+    <p><a class="btn ghost" href="{% url 'my_statement_pdf' %}">Fee statement (PDF)</a></p>
+    {% else %}
+    <p class="muted">Fee statements are not available.</p>
+    {% endif %}
+  </section>
+</div>
+<p class="muted">When sharing documents, only share with people you trust. Downloads and sensitive views are logged for your safety.</p>
+{% endblock %}

@@ -2056,6 +2056,23 @@ def my_transcript_pdf(request):
         request, student, DocumentVerification.Kind.TRANSCRIPT)
 
 
+@role_required("student")
+def my_proof_of_enrolment_pdf(request):
+    student = get_object_or_404(Student, user=request.user)
+    return _academic_document_response(
+        request, student, DocumentVerification.Kind.PROOF_OF_ENROLMENT)
+
+
+@role_required("student")
+def my_documents(request):
+    student = get_object_or_404(Student.objects.select_related("programme", "school_class", "stream"), user=request.user)
+    finance_on = is_enabled("finance", getattr(request, "institution", None))
+    log_sensitive_view(request, "StudentDocuments", student.pk, "my_documents")
+    return render(request, "academics/student_documents.html", {
+        "student": student, "finance_on": finance_on,
+    })
+
+
 def _guardian_student(request, pk):
     return get_object_or_404(Student, pk=pk,
                              guardian_links__parent=request.user)

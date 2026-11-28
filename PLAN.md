@@ -766,7 +766,7 @@ Status legend: [ ] not started, [~] in progress, [x] done.
 - [~] 5. Fees: student/parent statement access added (`/finance/me/statement/`, ownership-checked statements), student portal shows instalments/credit and Pay CTA; further polish still possible.
 - [~] 6. Attendance: month calendar view with present/late/absent/excused totals and "explain this absence" form routed to class teacher approval/review added.
 - [~] 7. Learning: LMS assignments/quizzes/content/live classes exist; missing prominent Join now at class time and polished student notes view.
-- [~] 8. Digital ID and documents: ID card PDF, exam card, report/transcript PDFs, QR verification exist; missing proof-of-enrolment letter, unified documents page, fee statement QR verification check.
+- [~] 8. Digital ID and documents: ID card PDF, exam card, report/transcript PDFs, QR verification exist; added proof-of-enrolment PDF and unified `/me/documents/` page with fee statement links. Fee statement QR verification/unified verification polish still possible.
 - [~] 9. Request centre: student request centre added (`/me/requests/`) with categories, status tracking, staff review/detail, notifications; richer attachments/workflow rules still possible.
 - [~] 10. Goals and study planner: private goals and study plan items added (`/me/goals/`, `StudentGoal`, `StudyPlanItem`); reminders/calendar integration still basic.
 - [~] 11. Activities and achievements: student achievements page and CV export added (`/me/achievements/`, export); no public leaderboards/rankings.

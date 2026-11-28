@@ -1,12 +1,17 @@
-from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from academics.models import (
-    Programme, SchoolSettings, Student, StudentAchievement, StudentGoal,
-    StudentRequest, StudyPlanItem, WellbeingRequest,
+    Programme,
+    SchoolSettings,
+    Student,
+    StudentAchievement,
+    StudentGoal,
+    StudentRequest,
+    StudyPlanItem,
+    WellbeingRequest,
 )
 
 User = get_user_model()
@@ -122,3 +127,36 @@ class WellbeingRequestTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         req.refresh_from_db()
         self.assertEqual(req.status, WellbeingRequest.Status.ACKNOWLEDGED)
+
+
+class StudentFeatureIsolationTests(TestCase):
+    def test_student_request_isolated_by_tenant(self):
+        from core.models import Institution
+        from core.tenancy import use_institution
+
+        inst1 = Institution.objects.create(name="Inst1", slug="inst1-iso", type="college")
+        inst2 = Institution.objects.create(name="Inst2", slug="inst2-iso", type="college")
+        prog = Programme.objects.create(name="Dip", code="DIPI", level="diploma")
+        u1 = User.objects.create_user(username="iso1", password="pw123456", role="student")
+        u2 = User.objects.create_user(username="iso2", password="pw123456", role="student")
+        with use_institution(inst1):
+            s1 = Student.objects.create(user=u1, student_no="I1", status="enrolled", year_or_grade="1", programme=prog)
+            req = StudentRequest.objects.create(student=s1, category="other", subject="Help")
+        with use_institution(inst2):
+            Student.objects.create(user=u2, student_no="I2", status="enrolled", year_or_grade="1", programme=prog)
+            # direct access to other tenant object should be blocked by tenant scoping
+            self.assertEqual(StudentRequest.objects.filter(pk=req.pk).count(), 0)
+        with use_institution(inst1):
+            self.assertEqual(StudentRequest.objects.filter(pk=req.pk).count(), 1)
+
+
+class CalendarExportTests(TestCase):
+    def test_student_timetable_ics_exports(self):
+        user = User.objects.create_user(username="stu_ics", password="pw123456", role="student")
+        programme = Programme.objects.create(name="Dip", code="DIPICS", level="diploma")
+        Student.objects.create(user=user, student_no="ICS1", status="enrolled", year_or_grade="1", programme=programme)
+        self.client.force_login(user)
+        resp = self.client.get(reverse("my_student_timetable_ics"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/calendar", resp["Content-Type"])
+        self.assertIn("BEGIN:VCALENDAR", resp.content.decode("utf-8", errors="ignore"))

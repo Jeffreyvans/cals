@@ -82,6 +82,8 @@ urlpatterns = [
     path("me/report/", v.my_report, name="my_report"),
     path("me/report.pdf", v.my_report_pdf, name="my_report_pdf"),
     path("me/transcript.pdf", v.my_transcript_pdf, name="my_transcript_pdf"),
+    path("me/proof-of-enrolment.pdf", v.my_proof_of_enrolment_pdf, name="my_proof_of_enrolment_pdf"),
+    path("me/documents/", v.my_documents, name="my_documents"),
     path("me/exam-card/", v.my_exam_card, name="my_exam_card"),
     path("me/assignments/", v.my_assignments, name="my_assignments"),
     path("me/assignments/<int:pk>/submit/", v.assignment_submit,
