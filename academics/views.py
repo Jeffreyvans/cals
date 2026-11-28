@@ -2041,6 +2041,7 @@ def my_report(request):
         {"note": "Last viewed results summary. Connect for live updates.", "items": items,
          "gpa": str(ctx.get("gpa")) if ctx.get("gpa") is not None else ""},
         ensure_ascii=False).replace("<", "\\u003c")
+    log_sensitive_view(request, "StudentReport", s.pk, "my_report")
     return render(request, "academics/student_report.html", ctx)
 
 
@@ -2050,8 +2051,13 @@ def _academic_document_response(request, student, kind):
     verify_url = request.build_absolute_uri(
         reverse("verify_document", args=[document.token]))
     pdf = build_academic_document(student, context, kind, verify_url)
-    label = ("transcript" if kind == DocumentVerification.Kind.TRANSCRIPT
-             else "report-card")
+    labels = {
+        DocumentVerification.Kind.TRANSCRIPT: "transcript",
+        DocumentVerification.Kind.REPORT_CARD: "report-card",
+        DocumentVerification.Kind.PROOF_OF_ENROLMENT: "proof-of-enrolment",
+    }
+    label = labels.get(kind, "document")
+    log_sensitive_view(request, "AcademicDocument", f"{student.pk}:{kind}", f"export_{label}")
     response = HttpResponse(pdf, content_type="application/pdf")
     response["Content-Disposition"] = (
         f'attachment; filename="{label}-{student.student_no or student.pk}.pdf"')
@@ -2220,6 +2226,7 @@ def my_exam_card(request):
             .select_related("course", "subject")
             .order_by("course__code", "subject__code")
             if sitting else Enrollment.objects.none())
+    log_sensitive_view(request, "ExamCard", s.pk, "my_exam_card")
     return render(request, "academics/exam_card.html",
                   {"s": s, "sitting": sitting, "exam_rows": rows})
 
@@ -2550,6 +2557,7 @@ def student_request_review(request):
 @role_required("registrar", "admin")
 def student_request_review_detail(request, pk):
     obj = get_object_or_404(StudentRequest.objects.select_related("student__user"), pk=pk)
+    log_sensitive_view(request, "StudentRequest", obj.pk, "request_review_detail")
     if request.method == "POST":
         form = StudentRequestReviewForm(request.POST, instance=obj)
         if form.is_valid():

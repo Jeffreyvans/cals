@@ -1329,12 +1329,19 @@ def student_statement(request, pk):
 @module_required("finance")
 @login_required
 def student_statement_pdf(request, pk):
+    from academics.documents import issue_document
+    from academics.models import DocumentVerification
+    from core.audit import log_sensitive_view
+
     from .statements import build_statement_pdf
 
     student = get_object_or_404(Student, pk=pk)
     if not _can_view_student_finance(request, student):
         raise PermissionDenied("You do not have access to this statement.")
-    pdf = build_statement_pdf(student)
+    document = issue_document(student, DocumentVerification.Kind.FEE_STATEMENT, request.user, request=request)
+    verify_url = request.build_absolute_uri(reverse("verify_document", args=[document.token]))
+    pdf = build_statement_pdf(student, verify_url=verify_url)
+    log_sensitive_view(request, "FeeStatement", student.pk, "statement_pdf")
     response = HttpResponse(pdf, content_type="application/pdf")
     response["Content-Disposition"] = (
         f'attachment; filename="statement-{student.student_no or student.pk}.pdf"')

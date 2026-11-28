@@ -15,24 +15,18 @@
 <div class="grid2">
   <section class="card">
     <h2>Collections, last six months</h2>
-    {% if LOW_DATA %}
-      {% if month_rows %}
-      <table class="tbl"><tr><th>Month</th><th>Collected</th></tr>
-      {% for label, amount in month_rows %}<tr><td>{{ label }}</td><td>{{ CUR }}{{ amount|floatformat:2 }}</td></tr>{% endfor %}
-      </table>
-      {% else %}<p class="muted">No payments have been received in the last six months.</p>{% endif %}
-    {% elif month_labels %}<canvas id="collectionsChart" height="220"></canvas>
+    {% if month_rows %}
+    <table class="tbl"><tr><th>Month</th><th>Collected</th></tr>
+    {% for label, amount in month_rows %}<tr><td>{{ label }}</td><td>{{ CUR }}{{ amount|floatformat:2 }}</td></tr>{% endfor %}
+    </table>
     {% else %}<p class="muted">No payments have been received in the last six months.</p>{% endif %}
   </section>
   <section class="card">
     <h2>Active students by class</h2>
-    {% if LOW_DATA %}
-      {% if class_rows %}
-      <table class="tbl"><tr><th>Class</th><th>Students</th></tr>
-      {% for label, count in class_rows %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
-      </table>
-      {% else %}<p class="muted">No active students are placed in a class or year yet.</p>{% endif %}
-    {% elif class_labels %}<canvas id="classesChart" height="220"></canvas>
+    {% if class_rows %}
+    <table class="tbl"><tr><th>Class</th><th>Students</th></tr>
+    {% for label, count in class_rows %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
+    </table>
     {% else %}<p class="muted">No active students are placed in a class or year yet.</p>{% endif %}
   </section>
 </div>
@@ -67,43 +61,4 @@
 <h2>Announcements</h2>
 {% for a in announcements %}<div class="card"><b>{{ a.title }}</b> <span class="muted">{{ a.posted|date:"d M Y" }}</span><p>{{ a.body }}</p></div>
 {% empty %}<p class="muted">No announcements yet.</p>{% endfor %}
-{% endblock %}
-{% block js %}
-{% if not LOW_DATA %}
-{{ month_labels|json_script:"month-labels" }}
-{{ month_values|json_script:"month-values" }}
-{{ class_labels|json_script:"class-labels" }}
-{{ class_values|json_script:"class-values" }}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
-(function () {
-  if (typeof Chart === "undefined") return;
-  const read = (id) => JSON.parse(document.getElementById(id).textContent);
-  const months = read("month-labels"), money = read("month-values");
-  const classes = read("class-labels"), counts = read("class-values");
-  const moneyChart = document.getElementById("collectionsChart");
-  if (moneyChart) new Chart(moneyChart, {
-    type: "bar",
-    data: {labels: months, datasets: [{label: "Collected", data: money,
-      backgroundColor: "#3B82F6", hoverBackgroundColor: "#1E3A8A",
-      borderRadius: 6, maxBarThickness: 44}]},
-    options: {responsive: true, plugins: {legend: {display: false}},
-      scales: {
-        x: {grid: {display: false}, ticks: {color: "#64748B"}},
-        y: {beginAtZero: true, grid: {color: "#E2E8F0"}, ticks: {color: "#64748B"}}
-      }}
-  });
-  const classChart = document.getElementById("classesChart");
-  if (classChart) new Chart(classChart, {
-    type: "doughnut",
-    data: {labels: classes, datasets: [{data: counts,
-      backgroundColor: ["#1E3A8A", "#3B82F6", "#60A5FA", "#93C5FD", "#BFDBFE", "#DBEAFE"],
-      borderColor: "#ffffff", borderWidth: 2}]},
-    options: {responsive: true, cutout: "62%",
-      plugins: {legend: {position: "bottom",
-        labels: {color: "#64748B", boxWidth: 10, boxHeight: 10, padding: 14}}}}
-  });
-})();
-</script>
-{% endif %}
 {% endblock %}

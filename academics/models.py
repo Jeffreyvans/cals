@@ -1203,6 +1203,7 @@ class DocumentVerification(TenantModel):
         REPORT_CARD = "report_card", "Report card"
         TRANSCRIPT = "transcript", "Academic transcript"
         PROOF_OF_ENROLMENT = "proof_of_enrolment", "Proof of enrolment"
+        FEE_STATEMENT = "fee_statement", "Fee statement"
 
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     student = models.ForeignKey(Student, on_delete=models.CASCADE,

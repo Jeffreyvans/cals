@@ -2,12 +2,13 @@
 
 from io import BytesIO
 
+import qrcode
 from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from core.branding import primary_colour
 from core.document_header import build_header, platform_attribution
@@ -15,7 +16,17 @@ from core.document_header import build_header, platform_attribution
 from . import services
 
 
-def build_statement_pdf(student):
+def _qr_image(url):
+    code = qrcode.QRCode(box_size=4, border=1)
+    code.add_data(url)
+    code.make(fit=True)
+    img = code.make_image(fill_color="black", back_color="white").convert("RGB")
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return Image(BytesIO(buf.getvalue()), width=2.2 * cm, height=2.2 * cm)
+
+
+def build_statement_pdf(student, verify_url=""):
     institution = student.institution
     currency = institution.currency
     buffer = BytesIO()
@@ -69,6 +80,15 @@ def build_statement_pdf(student):
     if credit:
         story.append(Paragraph(
             f"Credit on account: {currency}{credit:.2f}", styles["BodyText"]))
+    if verify_url:
+        story.append(Spacer(1, 0.4 * cm))
+        qr = _qr_image(verify_url)
+        verify = Paragraph(
+            f"<b>Verify this statement</b><br/>Scan the code or visit {verify_url}",
+            styles["BodyText"])
+        vtable = Table([[qr, verify]], colWidths=[2.6 * cm, 14.4 * cm])
+        vtable.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
+        story.append(vtable)
     attribution = platform_attribution(institution)
     if attribution:
         story += [Spacer(1, 0.25 * cm), Paragraph(attribution, styles["BodyText"])]
