@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}My attendance · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>My attendance</h1>
+    <p class="muted">{{ month_label }} · {{ student.name }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn ghost" href="?year={{ prev_month.year }}&month={{ prev_month.month }}">Previous month</a>
+    <a class="btn ghost" href="?year={{ next_month.year }}&month={{ next_month.month }}">Next month</a>
+  </div>
+</div>
+
+<div class="dash-grid" aria-label="Attendance totals">
+  <div class="dash-card"><h2>Present</h2><div class="kpi">{{ totals.present }}</div></div>
+  <div class="dash-card"><h2>Late</h2><div class="kpi">{{ totals.late }}</div></div>
+  <div class="dash-card"><h2>Absent</h2><div class="kpi">{{ totals.absent }}</div></div>
+  <div class="dash-card"><h2>Excused</h2><div class="kpi">{{ totals.excused }}</div></div>
+</div>
+
+<h2>Month calendar</h2>
+<p class="muted">Calendar shows attendance recorded for each day. Select "Explain" on an absence or late record to send a note to your class teacher.</p>
+<div style="overflow-x:auto;">
+<table class="tbl" aria-label="Attendance calendar for {{ month_label }}">
+  <thead>
+    <tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>
+  </thead>
+  <tbody>
+  {% for week in weeks %}
+    <tr>
+    {% for cell in week %}
+      <td style="vertical-align:top;min-width:110px;{% if not cell.in_month %}opacity:.45;{% endif %}">
+        <div><strong>{{ cell.date.day }}</strong></div>
+        {% if cell.status %}
+          <div class="pill" aria-label="Status {{ cell.status }}">{{ cell.status|title }}</div>
+        {% endif %}
+        {% for item in cell.items %}
+          <div style="margin-top:6px;font-size:.9rem;">
+            <div>{{ item.enrollment.label }}</div>
+            <div class="muted">{{ item.get_status_display }}</div>
+            {% if item.status == 'absent' or item.status == 'excused' or item.status == 'late' %}
+              {% if item.explanation %}
+                <span class="muted">Explanation: {{ item.explanation.get_status_display }}</span>
+              {% else %}
+                <a href="{% url 'explain_absence' item.pk %}">Explain</a>
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endfor %}
+      </td>
+    {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Records this month</h2>
+<table class="tbl">
+  <tr><th>Date</th><th>Lesson</th><th>Status</th><th>Reason</th><th>Explanation</th></tr>
+  {% for row in attendance_rows %}
+  <tr>
+    <td>{{ row.date|date:"D, j M Y" }}</td>
+    <td>{{ row.enrollment.label }}</td>
+    <td>{{ row.get_status_display }}</td>
+    <td>{{ row.reason|default:"—" }}</td>
+    <td>
+      {% if row.explanation %}
+        {{ row.explanation.get_status_display }}
+      {% elif row.status == 'absent' or row.status == 'excused' or row.status == 'late' %}
+        <a class="btn ghost" href="{% url 'explain_absence' row.pk %}">Explain absence</a>
+      {% else %}
+        —
+      {% endif %}
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5" class="muted">No attendance records for this month.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

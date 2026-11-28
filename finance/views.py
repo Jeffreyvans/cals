@@ -1302,10 +1302,23 @@ def tax_rates(request):
         "institution": request.institution})
 
 
+def _can_view_student_finance(request, student):
+    user = request.user
+    if user_has_code(user, "finance.view_reports"):
+        return True
+    if getattr(user, "role", "") == "student":
+        return student.user_id == user.pk
+    if getattr(user, "role", "") == "parent":
+        return Guardian.objects.filter(parent=user, student=student).exists()
+    return False
+
+
 @module_required("finance")
-@permission_required_code("finance.view_reports")
+@login_required
 def student_statement(request, pk):
     student = get_object_or_404(Student, pk=pk)
+    if not _can_view_student_finance(request, student):
+        raise PermissionDenied("You do not have access to this statement.")
     invoices = student.invoices.prefetch_related("payments", "waivers", "discounts")
     return render(request, "finance/statement.html", {
         "s": student, "invoices": invoices,
@@ -1314,16 +1327,32 @@ def student_statement(request, pk):
 
 
 @module_required("finance")
-@permission_required_code("finance.view_reports")
+@login_required
 def student_statement_pdf(request, pk):
     from .statements import build_statement_pdf
 
     student = get_object_or_404(Student, pk=pk)
+    if not _can_view_student_finance(request, student):
+        raise PermissionDenied("You do not have access to this statement.")
     pdf = build_statement_pdf(student)
     response = HttpResponse(pdf, content_type="application/pdf")
     response["Content-Disposition"] = (
         f'attachment; filename="statement-{student.student_no or student.pk}.pdf"')
     return response
+
+
+@module_required("finance")
+@role_required("student")
+def my_statement(request):
+    student = get_object_or_404(Student, user=request.user)
+    return student_statement(request, student.pk)
+
+
+@module_required("finance")
+@role_required("student")
+def my_statement_pdf(request):
+    student = get_object_or_404(Student, user=request.user)
+    return student_statement_pdf(request, student.pk)
 
 
 @module_required("finance")

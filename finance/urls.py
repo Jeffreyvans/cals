@@ -109,6 +109,8 @@ urlpatterns = [
          name="student_statement"),
     path("students/<int:pk>/statement.pdf", v.student_statement_pdf,
          name="student_statement_pdf"),
+    path("me/statement/", v.my_statement, name="my_statement"),
+    path("me/statement.pdf", v.my_statement_pdf, name="my_statement_pdf"),
 
     path("verify/<uuid:token>/", v.verify_receipt, name="verify_receipt"),
     path("pay-online/<int:pk>/", v.pay_online, name="pay_online"),

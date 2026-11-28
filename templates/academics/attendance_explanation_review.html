@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Review explanation · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<h1>Review absence explanation</h1>
+<div class="card">
+  <p><strong>Student:</strong> {{ ex.student.name }}</p>
+  <p><strong>Date:</strong> {{ ex.attendance.date|date:"l, j F Y" }}</p>
+  <p><strong>Lesson:</strong> {{ ex.attendance.enrollment.label }}</p>
+  <p><strong>Attendance status:</strong> {{ ex.attendance.get_status_display }}</p>
+  <p><strong>Explanation:</strong></p>
+  <p>{{ ex.message }}</p>
+</div>
+<form method="post" class="card">{% csrf_token %}
+  {{ form.as_p }}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn">Save review</button>
+    <a class="btn ghost" href="{% url 'attendance_explanations' %}">Back</a>
+  </div>
+</form>
+{% endblock %}

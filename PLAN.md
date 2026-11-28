@@ -761,10 +761,10 @@ Status legend: [ ] not started, [~] in progress, [x] done.
 ### Inventory (existing before work)
 - [x] 1. Home dashboard: basic student portal exists (cademics.student_portal, 	emplates/academics/student_portal.html) with timetable, results, attendance summary, payments, assignments, activities, events, notices; missing modern card dashboard/quick actions/next class/calm empty states.
 - [~] 2. Navigation: sidebar + drawer + notification bell + global search page exist; missing mobile bottom tab bar (Home/Timetable/Results/Fees/More) and topbar global search.
-- [~] 3. Timetable: timetable views/PDF/student timetable exist; missing day/week toggle, change/cancellation highlighting, .ics export, reminders.
-- [~] 4. Results/progress: released-only marks, GPA/averages, report/transcript PDFs, fee withholding with polite message exist; missing GPA-over-time charts with text equivalents and "what do I need" calculator.
-- [~] 5. Fees: balance, invoices, instalments, online payment, receipts, statement PDF exist; missing student-facing polish and dashboard Pay CTA integration.
-- [~] 6. Attendance: register/summaries/absence reasons/notifications exist; missing month calendar and "explain this absence" form routed to class teacher approval.
+- [~] 3. Timetable: day/week toggle, .ics export, change/cancellation model+display+registrar management added; reminders still minimal/basic (ICS calendar export is the main reminder path).
+- [~] 4. Results/progress: released-only marks, GPA-over-time text-equivalent chart/table, grade explanations, "what do I need" calculator, class-position toggle (SchoolSettings.show_class_position) added; fee withholding remains polite and never shows amount beside marks.
+- [~] 5. Fees: student/parent statement access added (`/finance/me/statement/`, ownership-checked statements), student portal shows instalments/credit and Pay CTA; further polish still possible.
+- [~] 6. Attendance: month calendar view with present/late/absent/excused totals and "explain this absence" form routed to class teacher approval/review added.
 - [~] 7. Learning: LMS assignments/quizzes/content/live classes exist; missing prominent Join now at class time and polished student notes view.
 - [~] 8. Digital ID and documents: ID card PDF, exam card, report/transcript PDFs, QR verification exist; missing proof-of-enrolment letter, unified documents page, fee statement QR verification check.
 - [ ] 9. Request centre: missing.
@@ -780,6 +780,6 @@ Status legend: [ ] not started, [~] in progress, [x] done.
 
 ### Work parts
 - [~] Part A - Foundation: settings/preferences, nav shell, dashboard redesign, a11y/perf base. (UserPreference+migration, account settings/2FA, student shell/tabs/search/skip link, dashboard redesign, placeholders, my_data_access; email-check TESTING fix; ruff/migrations/targeted tests pass; full suite 2 unrelated env boot failures.)
-- [ ] Part B - Timetable, results/progress, fees, attendance.
+- [~] Part B - Timetable, results/progress, fees, attendance. (Day/week timetable + ICS + TimetableChange model/registrar management/display; GPA-over-time text equivalent, grade legend, "what do I need" calculator, class-position setting; student/parent-own statement access + portal instalments/credit; student attendance month calendar + absence explanation workflow to class teacher review; ruff/migrations/targeted tests pass; full suite pending.)
 - [ ] Part C - Learning/docs/request centre/goals/achievements/library/messages/wellbeing/privacy.
 - [ ] Part D - Tests, hardening, full suite/ruff/makemigrations/checks.

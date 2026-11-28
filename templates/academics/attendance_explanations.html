@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Attendance explanations · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Attendance explanations</h1>
+    <p class="muted">Review absence explanations submitted by students.</p>
+  </div>
+</div>
+<form method="get" class="filters">
+  <label>Status
+    <select name="status" onchange="this.form.submit()">
+      <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+      <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+      <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Not approved</option>
+    </select>
+  </label>
+</form>
+<table class="tbl">
+  <tr><th>Date</th><th>Student</th><th>Class</th><th>Lesson</th><th>Status</th><th></th></tr>
+  {% for row in rows %}
+  <tr>
+    <td>{{ row.attendance.date|date:"d M Y" }}</td>
+    <td>{{ row.student.name }}</td>
+    <td>{{ row.student.school_class|default:"—" }}</td>
+    <td>{{ row.attendance.enrollment.label }}</td>
+    <td>{{ row.get_status_display }}</td>
+    <td><a class="btn ghost" href="{% url 'attendance_explanation_review' row.pk %}">Review</a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="6" class="muted">No explanations found for this filter.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Timetable changes · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Timetable changes</h1>
+    <p class="muted">Record cancellations, moved lessons, or venue changes. Students and staff see these on the timetable.</p>
+  </div>
+  <a class="btn ghost" href="{% url 'timetable' %}">Back to timetable</a>
+</div>
+
+<h2>Add change</h2>
+<form method="post" class="card">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn">Save change</button>
+</form>
+
+<h2>Recent changes</h2>
+<table class="tbl">
+  <tr><th>Date</th><th>Lesson</th><th>Type</th><th>Details</th><th>By</th><th></th></tr>
+  {% for row in rows %}
+  <tr>
+    <td>{{ row.date|date:"d M Y" }}</td>
+    <td>{{ row.entry.title }} ({{ row.entry.group }})</td>
+    <td>{{ row.get_kind_display }}</td>
+    <td>{{ row.note|default:"—" }}{% if row.new_start_time %} {{ row.new_start_time|time:"H:i" }}–{{ row.new_end_time|time:"H:i" }}{% endif %}{% if row.new_venue %} Venue: {{ row.new_venue }}{% endif %}</td>
+    <td>{{ row.created_by.get_full_name|default:row.created_by.username|default:"—" }}</td>
+    <td>
+      <form method="post" style="display:inline;">{% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="change_id" value="{{ row.pk }}">
+        <button class="btn ghost" type="submit">Remove</button>
+      </form>
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="6" class="muted">No timetable changes recorded.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -9,6 +9,7 @@ from .models import (
     Activity,
     Announcement,
     AssessmentComponent,
+    AttendanceExplanation,
     AwardRule,
     CalendarEvent,
     ClassSubjectAllocation,
@@ -29,6 +30,7 @@ from .models import (
     Student,
     Subject,
     Term,
+    TimetableChange,
     TimetableEntry,
 )
 
@@ -465,7 +467,7 @@ class TimetableEntryForm(forms.ModelForm):
 class SchoolSettingsForm(forms.ModelForm):
     class Meta:
         model = SchoolSettings
-        fields = ["mode"]
+        fields = ["mode", "show_class_position"]
 
 
 class GradeBandForm(forms.ModelForm):
@@ -567,3 +569,50 @@ class GuardianForm(forms.Form):
             user.save()
         link, _ = Guardian.objects.get_or_create(parent=user, student=student)
         return link
+
+
+class AttendanceExplanationForm(forms.ModelForm):
+    class Meta:
+        model = AttendanceExplanation
+        fields = ["message"]
+        widgets = {"message": forms.Textarea(attrs={"rows": 4, "placeholder": "Explain why you were absent or late..."})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["message"].label = "Your explanation"
+        self.fields["message"].help_text = "This will be sent to your class teacher for review."
+
+
+class AttendanceExplanationReviewForm(forms.ModelForm):
+    class Meta:
+        model = AttendanceExplanation
+        fields = ["status", "review_note"]
+        widgets = {"review_note": forms.TextInput(attrs={"placeholder": "Optional note to student"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["status"].choices = [
+            (AttendanceExplanation.Status.APPROVED, "Approved"),
+            (AttendanceExplanation.Status.REJECTED, "Not approved"),
+            (AttendanceExplanation.Status.PENDING, "Pending review"),
+        ]
+
+
+class TimetableChangeForm(forms.ModelForm):
+    class Meta:
+        model = TimetableChange
+        fields = ["entry", "date", "kind", "new_start_time", "new_end_time", "new_venue", "note"]
+        widgets = {
+            "date": forms.DateInput(attrs={"type": "date"}),
+            "new_start_time": forms.TimeInput(attrs={"type": "time"}),
+            "new_end_time": forms.TimeInput(attrs={"type": "time"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["entry"].queryset = TimetableEntry.objects.select_related(
+            "subject", "course", "school_class", "stream").order_by("day", "start_time")
+        self.fields["new_start_time"].required = False
+        self.fields["new_end_time"].required = False
+        self.fields["new_venue"].required = False
+        self.fields["note"].required = False

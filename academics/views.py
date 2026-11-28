@@ -29,6 +29,8 @@ from .forms import (
     AnnouncementForm,
     AssessmentComponentForm,
     AssignmentSubmissionForm,
+    AttendanceExplanationForm,
+    AttendanceExplanationReviewForm,
     AwardRuleForm,
     CalendarEventForm,
     ClassSubjectAllocationForm,
@@ -50,6 +52,7 @@ from .forms import (
     StudentRegistrationForm,
     SubjectForm,
     TermForm,
+    TimetableChangeForm,
     TimetableEntryForm,
     YearForm,
 )
@@ -62,6 +65,7 @@ from .models import (
     AssessmentMark,
     AssignmentSubmission,
     Attendance,
+    AttendanceExplanation,
     AwardRule,
     CalendarEvent,
     ClassTeacher,
@@ -83,6 +87,7 @@ from .models import (
     Student,
     Subject,
     Term,
+    TimetableChange,
     TimetableEntry,
     balances_by_student,
 )
@@ -127,6 +132,51 @@ def _by_day(entries):
 
 def _current_term():
     return Term.objects.filter(is_current=True).first()
+
+
+def _timetable_date(request):
+    raw = (request.GET.get("date") or "").strip()
+    if raw:
+        try:
+            return date.fromisoformat(raw)
+        except ValueError:
+            pass
+    return timezone.localdate()
+
+
+def _timetable_view(request, entries):
+    mode = (request.GET.get("view") or "week").strip().lower()
+    if mode not in {"day", "week"}:
+        mode = "week"
+    selected = _timetable_date(request)
+    day_num = selected.isoweekday()
+    entry_ids = [e.pk for e in entries]
+    change_map = {}
+    if entry_ids:
+        for ch in TimetableChange.objects.filter(entry_id__in=entry_ids, date=selected).select_related("entry"):
+            change_map[ch.entry_id] = ch
+    for e in entries:
+        e.day_change = change_map.get(e.pk)
+    if mode == "day":
+        day_entries = [e for e in entries if e.day == day_num]
+        label = next((lbl for d, lbl in DAY_CHOICES if d == day_num), selected.strftime("%A"))
+        groups = [(label, day_entries)] if day_entries else []
+    else:
+        groups = _by_day(entries)
+    upcoming_changes = []
+    if entry_ids:
+        upcoming_changes = list(
+            TimetableChange.objects.filter(entry_id__in=entry_ids, date__gte=timezone.localdate())
+            .select_related("entry", "entry__subject", "entry__course", "entry__school_class")
+            .order_by("date", "entry__start_time")[:10])
+    return {
+        "view_mode": mode,
+        "selected_date": selected,
+        "prev_date": selected - timedelta(days=1),
+        "next_date": selected + timedelta(days=1),
+        "groups": groups,
+        "upcoming_changes": upcoming_changes,
+    }
 
 
 def _sitting_for(student):
@@ -294,7 +344,7 @@ def _annotate_result_state(rows, student, user):
             e.result_state, e.result_note = "shown", ""
 
 
-def _report_context(s, user):
+def _report_context(s, user, request=None):
     """Context for a student's report card. Lecturers only see their own rows."""
     rows = list(s.enrollments.select_related("course", "subject", "offering__course")
                 .order_by("term", "course__code", "subject__code"))
@@ -337,6 +387,48 @@ def _report_context(s, user):
                    if e.mark is not None and e.result_state == "withheld")
     award = None if hidden else award_classification(s, shown, bands)
     can_clear = user.role in ("bursar", "admin") and s.balance > 0
+    show_position = True
+    try:
+        ss = SchoolSettings.get()
+        show_position = bool(ss.show_class_position) if ss else True
+    except Exception:
+        show_position = True
+    gpa_series = []
+    for term, _term_obj, _trows, _sessions, _present, _pct, tavg, tgpa, _pos, _cohort, t_hidden in term_rows:
+        gpa_series.append({
+            "label": term,
+            "average": None if t_hidden else tavg,
+            "gpa": None if t_hidden else tgpa,
+            "hidden": t_hidden,
+        })
+    grade_legend = [{"letter": b.letter, "min_mark": b.min_mark, "points": b.points} for b in bands]
+    if not grade_legend:
+        grade_legend = [{"letter": "A", "min_mark": 75, "points": 4}, {"letter": "B", "min_mark": 65, "points": 3},
+                        {"letter": "C", "min_mark": 55, "points": 2}, {"letter": "D", "min_mark": 50, "points": 1},
+                        {"letter": "F", "min_mark": 0, "points": 0}]
+    calculator = None
+    if request is not None:
+        target_raw = (request.GET.get("target_average") or "").strip()
+        remaining_raw = (request.GET.get("remaining_results") or "").strip()
+        if target_raw and remaining_raw:
+            try:
+                target_avg = float(target_raw)
+                remaining_count = int(remaining_raw)
+                marked_count = sum(1 for e in visible if e.mark is not None and e.result_state == "shown")
+                current_avg = summary["average"]
+                if remaining_count > 0 and marked_count > 0 and current_avg is not None and 0 <= target_avg <= 100:
+                    current_sum = float(current_avg) * marked_count
+                    needed = (target_avg * (marked_count + remaining_count) - current_sum) / remaining_count
+                    calculator = {
+                        "target": target_avg,
+                        "remaining": remaining_count,
+                        "marked": marked_count,
+                        "current": current_avg,
+                        "needed": round(needed, 2),
+                        "possible": 0 <= needed <= 100,
+                    }
+            except (ValueError, TypeError, ZeroDivisionError):
+                calculator = None
     return {"s": s, "terms": term_rows, "bands": bands,
             "marked": sum(1 for e in visible if e.mark is not None),
             "total": len(visible),
@@ -351,7 +443,11 @@ def _report_context(s, user):
             "attendance_sessions": total_sessions,
             "attendance_present": total_present,
             "attendance_pct": (round(total_present * 100 / total_sessions)
-                               if total_sessions else None)}
+                               if total_sessions else None),
+            "show_class_position": show_position,
+            "gpa_series": gpa_series,
+            "grade_legend": grade_legend,
+            "calculator": calculator}
 
 
 # ---------- dashboard ----------
@@ -1097,27 +1193,51 @@ def timetable(request):
         form.save()
         messages.success(request, "Lesson added to the timetable.")
         return redirect("timetable")
+    view_ctx = _timetable_view(request, list(entries))
     return render(request, "academics/timetable.html", {
-        "groups": _by_day(entries), "form": form, "can_add": True,
+        **view_ctx, "form": form, "can_add": True,
         "page_title": "Timetable", "term": _current_term(),
         "classes": SchoolClass.objects.all(),
         "lecturers": User.tenant_objects.filter(role__in=("lecturer", "admin"), is_active=True)
                                  .order_by("first_name"),
         "filter_class": request.GET.get("class", ""),
         "filter_lecturer": request.GET.get("lecturer", ""),
-        "filter_query": request.GET.urlencode()})
+        "filter_query": request.GET.urlencode(),
+        "pdf_url_name": "timetable_pdf",
+        "ics_url_name": "timetable_ics",
+    })
 
 
-@role_required("lecturer")
-def my_timetable(request):
-    entries = TimetableEntry.objects.filter(lecturer=request.user).select_related(
-        "subject", "course", "course__programme", "school_class", "stream", "term")
+def _my_timetable_entries(request):
+    user = request.user
     term = _current_term()
+    if getattr(user, "role", "") == "student":
+        student = get_object_or_404(Student, user=user)
+        entries = list(TimetableEntry.for_student(student))
+        title = f"{student.name} – timetable"
+        return entries, term, title
+    entries = TimetableEntry.objects.filter(lecturer=user).select_related(
+        "subject", "course", "course__programme", "school_class", "stream", "term")
     if term:
         entries = entries.filter(term=term)
+    entries = list(entries)
+    name = user.get_full_name() or user.username
+    return entries, term, f"{name} – timetable"
+
+
+@role_required("lecturer", "student")
+def my_timetable(request):
+    entries, term, title = _my_timetable_entries(request)
+    view_ctx = _timetable_view(request, entries)
+    is_student = getattr(request.user, "role", "") == "student"
+    pdf_url_name = "my_student_timetable_pdf" if is_student else "my_timetable_pdf"
+    ics_url_name = "my_student_timetable_ics" if is_student else "my_timetable_ics"
     return render(request, "academics/timetable.html", {
-        "groups": _by_day(entries), "can_add": False,
-        "page_title": "My timetable", "term": term})
+        **view_ctx, "can_add": False,
+        "page_title": "My timetable", "term": term,
+        "pdf_url_name": pdf_url_name,
+        "ics_url_name": ics_url_name,
+    })
 
 
 def _timetable_pdf_response(request, title, entries, term, subtitle=""):
@@ -1125,6 +1245,90 @@ def _timetable_pdf_response(request, title, entries, term, subtitle=""):
     response = HttpResponse(pdf, content_type="application/pdf")
     response["Content-Disposition"] = 'attachment; filename="timetable.pdf"'
     return response
+
+
+def _ics_escape(value):
+    text = str(value or "")
+    return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def _timetable_ics_response(entries, term, name):
+    now = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Vanpere//Timetable//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        f"X-WR-CALNAME:{_ics_escape(name)}",
+    ]
+    until = ""
+    if term and term.end_date:
+        until = term.end_date.strftime("%Y%m%dT235959Z")
+    dtstart_base = term.start_date if term and term.start_date else timezone.localdate()
+    changes_by_entry = {}
+    entry_ids = [e.pk for e in entries]
+    if entry_ids:
+        for ch in TimetableChange.objects.filter(entry_id__in=entry_ids).select_related("entry"):
+            changes_by_entry.setdefault(ch.entry_id, []).append(ch)
+    for e in entries:
+        # Find first occurrence on/after term start for this weekday
+        days_ahead = (e.day - dtstart_base.isoweekday()) % 7
+        first = dtstart_base + timedelta(days=days_ahead)
+        dtstart = datetime.combine(first, e.start_time).strftime("%Y%m%dT%H%M%S")
+        dtend = datetime.combine(first, e.end_time).strftime("%Y%m%dT%H%M%S")
+        uid = f"timetable-{e.pk}-{first.isoformat()}@vanpere"
+        byday = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"][e.day - 1]
+        rrule = f"RRULE:FREQ=WEEKLY;BYDAY={byday}"
+        if until:
+            rrule += f";UNTIL={until}"
+        desc = f"{e.group} · {e.lecturer.get_full_name() or e.lecturer.username}"
+        lines.extend([
+            "BEGIN:VEVENT",
+            f"UID:{_ics_escape(uid)}",
+            f"DTSTAMP:{now}",
+            f"DTSTART:{dtstart}",
+            f"DTEND:{dtend}",
+            rrule,
+        ])
+        exdates = []
+        for ch in changes_by_entry.get(e.pk, []):
+            exdates.append(datetime.combine(ch.date, e.start_time).strftime("%Y%m%dT%H%M%S"))
+            # Add a replacement single event for moved/venue changes
+            if ch.kind in (TimetableChange.Kind.MOVED, TimetableChange.Kind.VENUE):
+                new_start = ch.new_start_time or e.start_time
+                new_end = ch.new_end_time or e.end_time
+                ndtstart = datetime.combine(ch.date, new_start).strftime("%Y%m%dT%H%M%S")
+                ndtend = datetime.combine(ch.date, new_end).strftime("%Y%m%dT%H%M%S")
+                ndesc = desc
+                if ch.note:
+                    ndesc += f" · {ch.note}"
+                lines.extend([
+                    "BEGIN:VEVENT",
+                    f"UID:{_ics_escape(f'timetable-{e.pk}-{ch.date.isoformat()}-change@vanpere')}",
+                    f"DTSTAMP:{now}",
+                    f"DTSTART:{ndtstart}",
+                    f"DTEND:{ndtend}",
+                    f"SUMMARY:{_ics_escape(e.title + ' (' + ch.get_kind_display() + ')')}",
+                    f"LOCATION:{_ics_escape(ch.new_venue or e.venue or '')}",
+                    f"DESCRIPTION:{_ics_escape(ndesc)}",
+                    "END:VEVENT",
+                ])
+            elif ch.note:
+                desc += f" · {ch.date.isoformat()}: {ch.note}"
+        if exdates:
+            lines.append("EXDATE:" + ",".join(exdates))
+        lines.extend([
+            f"SUMMARY:{_ics_escape(e.title)}",
+            f"LOCATION:{_ics_escape(e.venue or '')}",
+            f"DESCRIPTION:{_ics_escape(desc)}",
+            "END:VEVENT",
+        ])
+    lines.append("END:VCALENDAR")
+    body = "\r\n".join(lines) + "\r\n"
+    resp = HttpResponse(body, content_type="text/calendar; charset=utf-8")
+    resp["Content-Disposition"] = 'attachment; filename="timetable.ics"'
+    return resp
 
 
 @role_required("registrar")
@@ -1162,14 +1366,8 @@ def timetable_pdf(request):
 
 @role_required("lecturer")
 def my_timetable_pdf(request):
-    entries = TimetableEntry.objects.filter(lecturer=request.user).select_related(
-        "subject", "course", "course__programme", "school_class", "stream", "term")
-    term = _current_term()
-    if term:
-        entries = entries.filter(term=term)
-    name = request.user.get_full_name() or request.user.username
-    return _timetable_pdf_response(
-        request, f"{name} – timetable", list(entries), term)
+    entries, term, title = _my_timetable_entries(request)
+    return _timetable_pdf_response(request, title, entries, term)
 
 
 @role_required("student")
@@ -1178,6 +1376,61 @@ def my_student_timetable_pdf(request):
     term = _current_term()
     return _timetable_pdf_response(
         request, f"{s.name} – timetable", list(TimetableEntry.for_student(s)), term)
+
+
+@role_required("registrar")
+def timetable_ics(request):
+    entries = TimetableEntry.objects.select_related(
+        "subject", "course", "course__programme", "lecturer", "school_class", "stream", "term")
+    from .hierarchy import filter_hierarchy
+    entries = filter_hierarchy(
+        entries, request, school_field="school_class__school",
+        department_field="school_class__department",
+        level_field="school_class__grade_level", class_field="school_class")
+    term = _current_term()
+    if term:
+        entries = entries.filter(term=term)
+    if request.GET.get("class"):
+        entries = entries.filter(school_class_id=request.GET["class"])
+    if request.GET.get("lecturer"):
+        entries = entries.filter(lecturer_id=request.GET["lecturer"])
+    return _timetable_ics_response(list(entries), term, "Timetable")
+
+
+@role_required("lecturer")
+def my_timetable_ics(request):
+    entries, term, title = _my_timetable_entries(request)
+    return _timetable_ics_response(entries, term, title)
+
+
+@role_required("student")
+def my_student_timetable_ics(request):
+    s = get_object_or_404(Student, user=request.user)
+    term = _current_term()
+    return _timetable_ics_response(list(TimetableEntry.for_student(s)), term, f"{s.name} – timetable")
+
+
+@role_required("registrar")
+def timetable_changes(request):
+    form = TimetableChangeForm(request.POST or None)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "delete":
+            pk = request.POST.get("change_id")
+            change = get_object_or_404(TimetableChange, pk=pk)
+            change.delete()
+            messages.success(request, "Timetable change removed.")
+            return redirect("timetable_changes")
+        if form.is_valid():
+            change = form.save(commit=False)
+            change.created_by = request.user
+            change.save()
+            messages.success(request, "Timetable change saved. Students and staff will see it on the timetable.")
+            return redirect("timetable_changes")
+    rows = TimetableChange.objects.select_related(
+        "entry__subject", "entry__course", "entry__school_class", "entry__lecturer", "created_by"
+    ).order_by("-date", "-created_at")[:200]
+    return render(request, "academics/timetable_changes.html", {"form": form, "rows": rows})
 
 
 @role_required()
@@ -1555,6 +1808,166 @@ def attendance_register(request, kind, pk):
         "per_date": per_date, "sessions": len(dates), "back": back})
 
 
+@role_required("student")
+def my_attendance(request):
+    import calendar
+
+    student = get_object_or_404(Student.objects.select_related("school_class", "stream"), user=request.user)
+    today = timezone.localdate()
+    try:
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+        if month < 1 or month > 12:
+            raise ValueError
+    except ValueError:
+        year, month = today.year, today.month
+    month_start = date(year, month, 1)
+    month_end = date(year, month, calendar.monthrange(year, month)[1])
+
+    enrollments = list(student.enrollments.select_related("course", "subject", "term"))
+    attendance_rows = list(
+        Attendance.objects.filter(enrollment__in=enrollments, date__gte=month_start, date__lte=month_end)
+        .select_related("enrollment__course", "enrollment__subject")
+        .order_by("date", "pk")
+    )
+    explanations = {
+        ex.attendance_id: ex
+        for ex in AttendanceExplanation.objects.filter(student=student, attendance__date__gte=month_start, attendance__date__lte=month_end)
+        .select_related("attendance")
+    }
+    by_date = {}
+    for row in attendance_rows:
+        by_date.setdefault(row.date, []).append(row)
+        row.explanation = explanations.get(row.pk)
+
+    cal = calendar.Calendar(firstweekday=0)
+    weeks = []
+    for week in cal.monthdatescalendar(year, month):
+        week_cells = []
+        for day in week:
+            items = by_date.get(day, [])
+            # Summarize day status: worst status wins for simplicity
+            status = None
+            if items:
+                statuses = {i.status for i in items}
+                for s in (Attendance.Status.ABSENT, Attendance.Status.LATE, Attendance.Status.EXCUSED, Attendance.Status.PRESENT):
+                    if s in statuses:
+                        status = s
+                        break
+            week_cells.append({"date": day, "in_month": day.month == month, "items": items, "status": status})
+        weeks.append(week_cells)
+
+    totals = {"present": 0, "late": 0, "absent": 0, "excused": 0}
+    for row in attendance_rows:
+        if row.status in totals:
+            totals[row.status] += 1
+    prev_month = (month_start - timedelta(days=1)).replace(day=1)
+    next_month = (month_end + timedelta(days=1)).replace(day=1)
+    return render(request, "academics/student_attendance.html", {
+        "student": student,
+        "weeks": weeks,
+        "month_start": month_start,
+        "prev_month": prev_month,
+        "next_month": next_month,
+        "totals": totals,
+        "attendance_rows": attendance_rows,
+        "month_label": month_start.strftime("%B %Y"),
+    })
+
+
+@role_required("student")
+def explain_absence(request, pk):
+    student = get_object_or_404(Student, user=request.user)
+    attendance = get_object_or_404(
+        Attendance.objects.select_related("enrollment__student", "enrollment__course", "enrollment__subject"),
+        pk=pk, enrollment__student=student)
+    if attendance.status not in Attendance.MISSED and attendance.status != Attendance.Status.LATE:
+        messages.error(request, "You can only explain absences, excused absences, or late arrivals.")
+        return redirect("my_attendance")
+    existing = AttendanceExplanation.objects.filter(attendance=attendance, student=student).order_by("-created_at").first()
+    if request.method == "POST":
+        if existing and existing.status == AttendanceExplanation.Status.PENDING:
+            messages.info(request, "Your explanation is already pending review.")
+            return redirect("my_attendance")
+        form = AttendanceExplanationForm(request.POST)
+        if form.is_valid():
+            ex = form.save(commit=False)
+            ex.attendance = attendance
+            ex.student = student
+            ex.submitted_by = request.user
+            ex.save()
+            # Notify class teacher(s)
+            class_teachers = ClassTeacher.objects.filter(school_class=student.school_class).select_related("teacher")
+            for ct in class_teachers:
+                try:
+                    from core.notifications import notify
+                    notify(ct.teacher, "Absence explanation submitted",
+                           f"{student.name} submitted an explanation for {attendance.date:%d %b %Y}.", request=request)
+                except Exception:
+                    pass
+            messages.success(request, "Your explanation has been sent to your class teacher for review.")
+            return redirect("my_attendance")
+    else:
+        form = AttendanceExplanationForm(initial={"message": existing.message if existing else ""})
+    return render(request, "academics/explain_absence.html", {
+        "student": student, "attendance": attendance, "form": form, "existing": existing,
+    })
+
+
+@role_required("lecturer", "registrar", "admin")
+def attendance_explanations(request):
+    qs = AttendanceExplanation.objects.select_related(
+        "attendance__enrollment__course", "attendance__enrollment__subject",
+        "student__user", "student__school_class", "reviewed_by")
+    user = request.user
+    if user.role == "lecturer":
+        class_ids = ClassTeacher.objects.filter(teacher=user).values_list("school_class_id", flat=True)
+        qs = qs.filter(student__school_class_id__in=class_ids)
+    status_filter = (request.GET.get("status") or "pending").strip()
+    if status_filter in {"pending", "approved", "rejected"}:
+        qs = qs.filter(status=status_filter)
+    return render(request, "academics/attendance_explanations.html", {
+        "rows": qs[:200], "status_filter": status_filter,
+    })
+
+
+@role_required("lecturer", "registrar", "admin")
+def attendance_explanation_review(request, pk):
+    qs = AttendanceExplanation.objects.select_related("attendance", "student__school_class", "student__user")
+    ex = get_object_or_404(qs, pk=pk)
+    user = request.user
+    if user.role == "lecturer":
+        allowed = ClassTeacher.objects.filter(teacher=user, school_class=ex.student.school_class).exists()
+        if not allowed:
+            raise PermissionDenied("You can only review explanations for your class.")
+    if request.method == "POST":
+        form = AttendanceExplanationReviewForm(request.POST, instance=ex)
+        if form.is_valid():
+            review = form.save(commit=False)
+            review.reviewed_by = user
+            review.reviewed_at = timezone.now()
+            review.save()
+            if review.status == AttendanceExplanation.Status.APPROVED:
+                att = review.attendance
+                if att.status == Attendance.Status.ABSENT:
+                    att.status = Attendance.Status.EXCUSED
+                    att.reason = (att.reason + " | " if att.reason else "") + "Explanation approved"
+                    att.save(update_fields=["status", "present", "reason"])
+            try:
+                from core.notifications import notify
+                if review.student.user_id:
+                    notify(review.student.user, "Attendance explanation reviewed",
+                           f"Your explanation for {review.attendance.date:%d %b %Y} was {review.get_status_display().lower()}.",
+                           request=request)
+            except Exception:
+                pass
+            messages.success(request, "Explanation review saved.")
+            return redirect("attendance_explanations")
+    else:
+        form = AttendanceExplanationReviewForm(instance=ex)
+    return render(request, "academics/attendance_explanation_review.html", {"ex": ex, "form": form})
+
+
 @role_required("registrar", "bursar", "lecturer")
 def student_report(request, pk):
     s = get_object_or_404(Student.objects.select_related("user", "programme",
@@ -1577,7 +1990,7 @@ def student_report(request, pk):
                 messages.success(
                     request, f"Results for {term} released despite the fee balance.")
         return redirect("student_report", pk=pk)
-    return render(request, "academics/student_report.html", _report_context(s, request.user))
+    return render(request, "academics/student_report.html", _report_context(s, request.user, request))
 
 
 @role_required("student")
@@ -1585,11 +1998,11 @@ def my_report(request):
     s = get_object_or_404(Student.objects.select_related("user", "programme",
                                                         "school_class", "stream"),
                           user=request.user)
-    return render(request, "academics/student_report.html", _report_context(s, request.user))
+    return render(request, "academics/student_report.html", _report_context(s, request.user, request))
 
 
 def _academic_document_response(request, student, kind):
-    context = _report_context(student, request.user)
+    context = _report_context(student, request.user, request)
     document = issue_document(student, kind, request.user, request=request)
     verify_url = request.build_absolute_uri(
         reverse("verify_document", args=[document.token]))
@@ -1923,6 +2336,22 @@ def student_portal(request):
     invoices = list(s.invoices.prefetch_related("payments").all())
     finance_on = is_enabled("finance", getattr(request, "institution", None))
     next_invoice = next((i for i in invoices if i.balance > 0), None)
+    instalments = []
+    credit_balance = 0
+    if finance_on:
+        try:
+            from decimal import Decimal as _Decimal
+
+            from finance import services as finance_services
+            from finance.models import Instalment
+            instalments = list(
+                Instalment.objects.filter(plan__student=s, plan__is_active=True)
+                .select_related("plan", "plan__term").order_by("due_date")[:12])
+            credit_balance = finance_services.credit_balance(s)
+        except Exception:
+            from decimal import Decimal as _Decimal
+            instalments = []
+            credit_balance = _Decimal("0.00")
 
     return render(request, "academics/student_portal.html", {
         "s": s,
@@ -1935,6 +2364,8 @@ def student_portal(request):
         "activities": s.activities.all()[:10],
         "invoices": invoices,
         "next_invoice": next_invoice,
+        "instalments": instalments,
+        "credit_balance": credit_balance,
         "timetable": timetable_all,
         "todays_lessons": todays_lessons,
         "next_class": next_class,

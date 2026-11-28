@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Explain absence · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<h1>Explain absence</h1>
+<p class="muted">{{ attendance.date|date:"l, j F Y" }} · {{ attendance.enrollment.label }} · {{ attendance.get_status_display }}</p>
+{% if existing %}
+  <div class="card">
+    <p><strong>Current explanation status:</strong> {{ existing.get_status_display }}</p>
+    <p>{{ existing.message }}</p>
+    {% if existing.review_note %}<p class="muted">Teacher note: {{ existing.review_note }}</p>{% endif %}
+  </div>
+{% endif %}
+<form method="post" class="card">{% csrf_token %}
+  {{ form.as_p }}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn">Send explanation</button>
+    <a class="btn ghost" href="{% url 'my_attendance' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

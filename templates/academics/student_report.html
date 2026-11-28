@@ -16,8 +16,63 @@
 {% if user.role == 'lecturer' %}<p class="muted">This report only shows the courses and subjects you teach.</p>{% endif %}
 {% if withheld %}<p class="card"><b>Results withheld.</b> {{ withheld }} result{{ withheld|pluralize }} cannot be shown because fees are outstanding. The bursar can release them for a term with a written reason.</p>{% endif %}
 {% if pending %}<p class="muted">{{ pending }} result{{ pending|pluralize }} still awaiting moderation or release.</p>{% endif %}
+
+{% if gpa_series %}
+<div class="card" style="margin:16px 0;">
+  <h2>Progress over time</h2>
+  <p class="muted">GPA and average mark by term. Hidden or withheld terms are shown as unavailable.</p>
+  <div role="img" aria-label="GPA over time chart. Use the data table below for exact values." style="overflow-x:auto;">
+    <table class="tbl" aria-hidden="true" style="max-width:700px;">
+      <tr><th>Term</th><th>GPA trend</th><th class="r">GPA</th></tr>
+      {% for row in gpa_series %}
+      <tr>
+        <td>{{ row.label }}</td>
+        <td>
+          {% if row.gpa != None %}
+            <div style="background:#e5e7eb;border-radius:4px;overflow:hidden;max-width:320px;"><div style="width:{% widthratio row.gpa 4 100 %}%;background:#2563eb;color:#fff;padding:2px 6px;font-size:12px;min-width:2px;">&nbsp;</div></div>
+          {% else %}
+            <span class="muted">Unavailable</span>
+          {% endif %}
+        </td>
+        <td class="r">{% if row.gpa != None %}{{ row.gpa }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  <table class="tbl" aria-label="GPA over time data table">
+    <tr><th>Term</th><th class="r">Average</th><th class="r">GPA</th><th>Status</th></tr>
+    {% for row in gpa_series %}
+    <tr><td>{{ row.label }}</td><td class="r">{% if row.hidden %}—{% else %}{{ row.average|default:"—" }}{% endif %}</td><td class="r">{% if row.hidden %}—{% else %}{{ row.gpa|default:"—" }}{% endif %}</td><td>{% if row.hidden %}Unavailable until released{% else %}Available{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<div class="card" style="margin:16px 0;">
+  <h2>What do I need?</h2>
+  <p class="muted">Estimate the average mark you need on remaining results to reach a target overall average. This uses currently visible marks only.</p>
+  <form method="get" class="inline">
+    <label>Target average <input type="number" name="target_average" min="0" max="100" step="0.01" value="{{ request.GET.target_average }}"></label>
+    <label>Remaining results <input type="number" name="remaining_results" min="1" step="1" value="{{ request.GET.remaining_results }}"></label>
+    <button class="btn">Calculate</button>
+  </form>
+  {% if calculator %}
+    <p style="margin-top:10px;"><strong>Result:</strong> With {{ calculator.marked }} marked result{{ calculator.marked|pluralize }} averaging {{ calculator.current }}, you need an average of <strong>{{ calculator.needed }}</strong> on {{ calculator.remaining }} remaining result{{ calculator.remaining|pluralize }} to reach {{ calculator.target }}.</p>
+    {% if not calculator.possible %}<p class="muted">That target may not be possible with the remaining results.</p>{% endif %}
+  {% endif %}
+</div>
+
+<div class="card" style="margin:16px 0;">
+  <h2>Grade explanations</h2>
+  <table class="tbl"><tr><th>Grade</th><th class="r">Minimum mark</th><th class="r">Points</th><th>Meaning</th></tr>
+    {% for g in grade_legend %}
+    <tr><td>{{ g.letter }}</td><td class="r">{{ g.min_mark }}</td><td class="r">{{ g.points }}</td><td>{% if g.min_mark >= 75 %}Excellent performance{% elif g.min_mark >= 65 %}Very good performance{% elif g.min_mark >= 55 %}Satisfactory performance{% elif g.min_mark >= 50 %}Pass{% else %}Needs improvement{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
 {% for term, term_obj, rows, sessions, present, pct, term_average, term_gpa, position, cohort_size, term_hidden in terms %}<h2>{{ term }}</h2>
-<p class="muted">{% if not term_hidden %}Term average: {{ term_average|default:"—" }} · GPA: {{ term_gpa|default:"—" }}{% if position %} · Class position: {{ position }} of {{ cohort_size }}{% endif %} · {% endif %}{% if term_hidden %}Results awaiting release or withheld · {% endif %}Attendance: {{ present }} of {{ sessions }} sessions{% if pct %} ({{ pct }}%){% endif %}</p>
+<p class="muted">{% if not term_hidden %}Term average: {{ term_average|default:"—" }} · GPA: {{ term_gpa|default:"—" }}{% if show_class_position and position %} · Class position: {{ position }} of {{ cohort_size }}{% endif %} · {% endif %}{% if term_hidden %}Results awaiting release or withheld · {% endif %}Attendance: {{ present }} of {{ sessions }} sessions{% if pct %} ({{ pct }}%){% endif %}</p>
 {% if term_obj and can_clear %}<div class="noprint">
 {% if term_obj.pk in cleared_term_ids %}<p class="muted">Fee override recorded for this term.</p>
 {% else %}<form method="post" action="{% url 'student_report' s.pk %}">{% csrf_token %}
@@ -25,11 +80,11 @@
 <input type="text" name="reason" placeholder="Reason for releasing these results" required>
 <button class="btn">Release {{ term }} results</button></form>{% endif %}
 </div>{% endif %}
-<table class="tbl"><tr><th>Course or subject</th><th class="r">Mark</th><th>Grade</th><th class="r">Position</th></tr>
+<table class="tbl"><tr><th>Course or subject</th><th class="r">Mark</th><th>Grade</th>{% if show_class_position %}<th class="r">Position</th>{% endif %}</tr>
 {% for e in rows %}<tr><td>{{ e.label }}</td><td class="r">{% if e.result_state == 'shown' %}{{ e.mark|default_if_none:"—" }}{% else %}{{ e.result_note }}{% endif %}</td>
 <td><span class="grade">{% if e.result_state == 'shown' %}{{ e.grade }}{% else %}—{% endif %}</span></td>
-<td class="r">{% if e.result_state == 'shown' %}{{ e.position|default:"—" }}{% if e.cohort_size %} of {{ e.cohort_size }}{% endif %}{% else %}—{% endif %}</td></tr>
-{% empty %}<tr><td colspan="4" class="muted">No enrolments for this term.</td></tr>{% endfor %}</table>
+{% if show_class_position %}<td class="r">{% if e.result_state == 'shown' %}{{ e.position|default:"—" }}{% if e.cohort_size %} of {{ e.cohort_size }}{% endif %}{% else %}—{% endif %}</td>{% endif %}</tr>
+{% empty %}<tr><td colspan="{% if show_class_position %}4{% else %}3{% endif %}" class="muted">No enrolments for this term.</td></tr>{% endfor %}</table>
 {% empty %}<p class="muted">No results yet. Marks appear here once a teacher enters them.</p>{% endfor %}
 <p class="muted">Position compares marks for the same course or subject in the same term. Class position compares term averages within the student's class or cohort.</p>
 {% endblock %}

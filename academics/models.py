@@ -82,6 +82,8 @@ class SchoolSettings(TenantModel):
         SCHOOL = "school", "School mode: classes, grades and subjects"
         COLLEGE = "college", "College mode: programmes, years and credits"
     mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.COLLEGE)
+    show_class_position = models.BooleanField(
+        default=True, help_text="Show class/cohort position to students and parents.")
 
     class Meta:
         constraints = [
@@ -463,6 +465,31 @@ class TimetableEntry(TenantModel):
                                  "course__programme").distinct()
 
     def __str__(self): return f"{self.get_day_display()} {self.start_time:%H:%M} {self.title}"
+
+
+class TimetableChange(TenantModel):
+    class Kind(models.TextChoices):
+        CANCELLED = "cancelled", "Cancelled"
+        MOVED = "moved", "Moved"
+        VENUE = "venue", "Venue change"
+
+    entry = models.ForeignKey(TimetableEntry, on_delete=models.CASCADE, related_name="changes")
+    date = models.DateField(help_text="The affected lesson date.")
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.CANCELLED)
+    new_start_time = models.TimeField(null=True, blank=True)
+    new_end_time = models.TimeField(null=True, blank=True)
+    new_venue = models.CharField(max_length=60, blank=True)
+    note = models.CharField(max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="timetable_changes_created")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["date", "entry__start_time"]
+        constraints = [models.UniqueConstraint(fields=["institution", "entry", "date"], name="unique_timetable_change")]
+
+    def __str__(self):
+        return f"{self.entry} {self.date} ({self.get_kind_display()})"
 
 
 class Programme(TenantModel):
@@ -1351,6 +1378,30 @@ class Attendance(TenantModel):
                                        status__in=cls.MISSED)
                        .select_related("enrollment__course", "enrollment__subject")
                        .order_by("-date", "pk")[:limit])
+
+
+class AttendanceExplanation(TenantModel):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending review"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Not approved"
+
+    attendance = models.ForeignKey(Attendance, on_delete=models.CASCADE, related_name="explanations")
+    student = models.ForeignKey("academics.Student", on_delete=models.CASCADE, related_name="attendance_explanations")
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="submitted_attendance_explanations")
+    message = models.TextField(help_text="Student explanation for the absence.")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.SET_NULL, related_name="reviewed_attendance_explanations")
+    review_note = models.CharField(max_length=255, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.student} {self.attendance.date} ({self.get_status_display()})"
 
 
 class Announcement(TenantModel):

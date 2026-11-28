@@ -2,11 +2,32 @@
 <div class="head">
   <div><h1>{{ page_title }}</h1>
     <p class="muted">{% if term %}Showing {{ term }}.{% else %}No current term is set, so all terms are shown.{% endif %}</p></div>
-  <a class="btn ghost" href="{% url 'timetable_pdf' %}{% if filter_query %}?{{ filter_query }}{% endif %}">Printable PDF</a>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    {% if ics_url_name %}<a class="btn ghost" href="{% url ics_url_name %}{% if filter_query %}?{{ filter_query }}{% endif %}">Add to calendar (.ics)</a>{% endif %}
+    <a class="btn ghost" href="{% url pdf_url_name|default:'timetable_pdf' %}{% if filter_query %}?{{ filter_query }}{% endif %}">Printable PDF</a>
+    {% if can_add %}<a class="btn ghost" href="{% url 'timetable_changes' %}">Manage changes</a>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+    <strong>View:</strong>
+    <a class="btn {% if view_mode == 'day' %}primary{% else %}ghost{% endif %}" href="?view=day&date={{ selected_date|date:'Y-m-d' }}{% if filter_class %}&class={{ filter_class }}{% endif %}{% if filter_lecturer %}&lecturer={{ filter_lecturer }}{% endif %}">Day</a>
+    <a class="btn {% if view_mode != 'day' %}primary{% else %}ghost{% endif %}" href="?view=week&date={{ selected_date|date:'Y-m-d' }}{% if filter_class %}&class={{ filter_class }}{% endif %}{% if filter_lecturer %}&lecturer={{ filter_lecturer }}{% endif %}">Week</a>
+    {% if view_mode == 'day' %}
+      <a class="btn ghost" href="?view=day&date={{ prev_date|date:'Y-m-d' }}{% if filter_class %}&class={{ filter_class }}{% endif %}{% if filter_lecturer %}&lecturer={{ filter_lecturer }}{% endif %}">Previous day</a>
+      <span class="muted">{{ selected_date|date:"l, j F Y" }}</span>
+      <a class="btn ghost" href="?view=day&date={{ next_date|date:'Y-m-d' }}{% if filter_class %}&class={{ filter_class }}{% endif %}{% if filter_lecturer %}&lecturer={{ filter_lecturer }}{% endif %}">Next day</a>
+    {% else %}
+      <span class="muted">Week view shows all scheduled lessons for the term.</span>
+    {% endif %}
+  </div>
 </div>
 
 {% if form %}
 <form method="get" class="filters">
+  <input type="hidden" name="view" value="{{ view_mode|default:'week' }}">
+  <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
   {% hierarchy_filters %}
   <select name="class" onchange="this.form.submit()" aria-label="Filter by class">
     <option value="">All classes</option>
@@ -16,7 +37,7 @@
     <option value="">All teachers</option>
     {% for l in lecturers %}<option value="{{ l.pk }}" {% if filter_lecturer == l.pk|stringformat:"s" %}selected{% endif %}>{{ l.get_full_name|default:l.username }}</option>{% endfor %}
   </select>
-  {% if filter_class or filter_lecturer %}<a class="btn ghost" href="{% url 'timetable' %}">Clear filters</a>{% endif %}
+  {% if filter_class or filter_lecturer %}<a class="btn ghost" href="{% url 'timetable' %}?view={{ view_mode|default:'week' }}&date={{ selected_date|date:'Y-m-d' }}">Clear filters</a>{% endif %}
 </form>
 
 <h2>Add a lesson</h2>
@@ -24,19 +45,37 @@
 <p class="muted">Clashes are checked for you: a teacher cannot teach two groups at once, a class cannot have two lessons at once, and a venue cannot be double booked.</p>
 {% endif %}
 
+{% if upcoming_changes %}
+<div class="card" style="margin-bottom:16px;">
+  <h2>Upcoming changes</h2>
+  <table class="tbl">
+    <tr><th>Date</th><th>Lesson</th><th>Change</th><th>Note</th></tr>
+    {% for ch in upcoming_changes %}
+    <tr>
+      <td>{{ ch.date|date:"D, j M Y" }}</td>
+      <td>{{ ch.entry.title }} ({{ ch.entry.group }})</td>
+      <td><span class="pill">{{ ch.get_kind_display }}</span></td>
+      <td>{{ ch.note|default:"—" }}{% if ch.kind == 'moved' and ch.new_start_time %} New time: {{ ch.new_start_time|time:"H:i" }}–{{ ch.new_end_time|time:"H:i" }}.{% endif %}{% if ch.new_venue %} Venue: {{ ch.new_venue }}.{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
 {% for label, entries in groups %}
 <h2>{{ label }}</h2>
 <table class="tbl">
-  <tr><th>Time</th><th>Group</th><th>Lesson</th><th>Teacher</th><th>Venue</th></tr>
-  {% for e in entries %}<tr>
-    <td>{{ e.start_time|time:"H:i" }} – {{ e.end_time|time:"H:i" }}</td>
+  <tr><th>Time</th><th>Group</th><th>Lesson</th><th>Teacher</th><th>Venue</th><th>Status</th></tr>
+  {% for e in entries %}<tr{% if e.day_change %} style="{% if e.day_change.kind == 'cancelled' %}opacity:.65;{% endif %}"{% endif %}>
+    <td>{% if e.day_change and e.day_change.kind == 'moved' and e.day_change.new_start_time %}{{ e.day_change.new_start_time|time:"H:i" }} – {{ e.day_change.new_end_time|time:"H:i" }}{% else %}{{ e.start_time|time:"H:i" }} – {{ e.end_time|time:"H:i" }}{% endif %}</td>
     <td>{{ e.group }}</td>
-    <td>{{ e.title }}</td>
+    <td>{{ e.title }}{% if e.day_change %} <span class="pill">{{ e.day_change.get_kind_display }}</span>{% endif %}</td>
     <td>{{ e.lecturer.get_full_name|default:e.lecturer.username }}</td>
-    <td>{{ e.venue|default:"—" }}</td>
+    <td>{% if e.day_change and e.day_change.new_venue %}{{ e.day_change.new_venue }}{% else %}{{ e.venue|default:"—" }}{% endif %}</td>
+    <td>{% if e.day_change %}{{ e.day_change.note|default:e.day_change.get_kind_display }}{% else %}Scheduled{% endif %}</td>
   </tr>{% endfor %}
 </table>
 {% empty %}
-<p class="muted">Nothing on the timetable yet. {% if can_add %}Add the first lesson above.{% else %}Ask the registrar to add lessons for your classes.{% endif %}</p>
+<p class="muted">Nothing on the timetable for this view. {% if can_add %}Add a lesson above or switch view.{% else %}Try week view or check with the registrar.{% endif %}</p>
 {% endfor %}
 {% endblock %}

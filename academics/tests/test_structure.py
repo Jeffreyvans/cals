@@ -338,7 +338,9 @@ class StructurePermissionTests(TestCase):
                 self.assertEqual(self.client.get(u[name]).status_code, 200)
 
     def test_students_cannot_open_any_structure_page(self):
-        self.assert_blocked(self.student_user, list(self.urls()))
+        blocked = [n for n in self.urls() if n != "my_timetable"]
+        self.assert_blocked(self.student_user, blocked)
+        self.assert_allowed(self.student.user, ["my_timetable"])
 
     def test_lecturer_can_view_but_not_manage(self):
         self.assert_allowed(self.lecturer, ["class", "subjects", "my_timetable"])
