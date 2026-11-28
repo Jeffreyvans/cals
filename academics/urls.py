@@ -91,6 +91,11 @@ urlpatterns = [
     path("me/wellbeing/", v.student_wellbeing, name="student_wellbeing"),
     path("me/goals/", v.student_goals, name="student_goals"),
     path("me/achievements/", v.student_achievements, name="student_achievements"),
+    path("me/achievements/export/", v.student_achievements_export, name="student_achievements_export"),
     path("me/library/", v.student_library, name="student_library"),
     path("me/messages/", v.student_messages, name="student_messages"),
+    path("requests/review/", v.student_request_review, name="student_request_review"),
+    path("requests/review/<int:pk>/", v.student_request_review_detail, name="student_request_review_detail"),
+    path("wellbeing/review/", v.wellbeing_request_review, name="wellbeing_request_review"),
+    path("wellbeing/review/<int:pk>/", v.wellbeing_request_review_detail, name="wellbeing_request_review_detail"),
 ]

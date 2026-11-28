@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Wellbeing requests · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Wellbeing requests</h1><p class="muted">Private requests. Access is logged.</p></div></div>
+<form method="get" class="filters">
+  <label>Status <select name="status" onchange="this.form.submit()"><option value="">All</option>{% for value,label in statuses %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+</form>
+<table class="tbl">
+  <tr><th>Date</th><th>Student</th><th>Status</th><th></th></tr>
+  {% for row in rows %}
+  <tr><td>{{ row.created_at|date:"d M Y" }}</td><td>{{ row.student.name }}</td><td>{{ row.get_status_display }}</td><td><a class="btn ghost" href="{% url 'wellbeing_request_review_detail' row.pk %}">Open</a></td></tr>
+  {% empty %}<tr><td colspan="4" class="muted">No wellbeing requests found.</td></tr>{% endfor %}
+</table>
+{% endblock %}

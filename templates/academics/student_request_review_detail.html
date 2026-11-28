@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Review request · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<h1>Review request</h1>
+<div class="card">
+  <p><strong>Student:</strong> {{ obj.student.name }} ({{ obj.student.student_no }})</p>
+  <p><strong>Category:</strong> {{ obj.get_category_display }}</p>
+  <p><strong>Subject:</strong> {{ obj.subject }}</p>
+  <p><strong>Detail:</strong> {{ obj.detail|default:"—"|linebreaksbr }}</p>
+  <p><strong>Submitted:</strong> {{ obj.created_at|date:"d M Y H:i" }}</p>
+</div>
+<form method="post" class="card">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn">Save update</button>
+  <a class="btn ghost" href="{% url 'student_request_review' %}">Back</a>
+</form>
+{% endblock %}

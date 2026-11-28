@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Student requests · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Student requests</h1><p class="muted">Review and update student requests.</p></div></div>
+<form method="get" class="filters">
+  <label>Status
+    <select name="status" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for value,label in statuses %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+</form>
+<table class="tbl">
+  <tr><th>Date</th><th>Student</th><th>Category</th><th>Subject</th><th>Status</th><th></th></tr>
+  {% for row in rows %}
+  <tr>
+    <td>{{ row.created_at|date:"d M Y" }}</td>
+    <td>{{ row.student.name }}</td>
+    <td>{{ row.get_category_display }}</td>
+    <td>{{ row.subject }}</td>
+    <td>{{ row.get_status_display }}</td>
+    <td><a class="btn ghost" href="{% url 'student_request_review_detail' row.pk %}">Review</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="6" class="muted">No requests found.</td></tr>{% endfor %}
+</table>
+{% endblock %}

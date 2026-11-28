@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Wellbeing support · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Wellbeing support</h1><p class="muted">Private support, only when you ask for it.</p></div></div>
+{% if not enabled %}
+  <div class="card"><p>This service is not currently enabled by your institution.</p></div>
+{% else %}
+  <div class="card">
+    <p><strong>Privacy:</strong> Your request is private. It is only visible to the counselling team. Every access is logged. Nothing appears in public areas of the system.</p>
+  </div>
+  <section class="card">
+    <h2>Request support</h2>
+    <form method="post">{% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn">Send private request</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>My requests</h2>
+    <table class="tbl">
+      <tr><th>Date</th><th>Status</th><th>Preferred contact</th></tr>
+      {% for row in rows %}
+      <tr><td>{{ row.created_at|date:"d M Y" }}</td><td>{{ row.get_status_display }}</td><td>{{ row.preferred_contact|default:"—" }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">No requests yet.</td></tr>{% endfor %}
+    </table>
+  </section>
+{% endif %}
+{% endblock %}

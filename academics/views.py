@@ -19,6 +19,7 @@ from core.access import (
     permission_required_code,
     user_has_code,
 )
+from core.audit import log_action, log_sensitive_view
 from core.branding import brand_variables
 from core.modules import is_enabled
 from finance.models import Invoice
@@ -49,11 +50,18 @@ from .forms import (
     SchoolClassForm,
     SchoolSettingsForm,
     StreamForm,
+    StudentAchievementForm,
+    StudentGoalForm,
     StudentRegistrationForm,
+    StudentRequestForm,
+    StudentRequestReviewForm,
+    StudyPlanItemForm,
     SubjectForm,
     TermForm,
     TimetableChangeForm,
     TimetableEntryForm,
+    WellbeingRequestForm,
+    WellbeingRequestReviewForm,
     YearForm,
 )
 from .models import (
@@ -85,10 +93,15 @@ from .models import (
     SchoolClass,
     SchoolSettings,
     Student,
+    StudentAchievement,
+    StudentGoal,
+    StudentRequest,
+    StudyPlanItem,
     Subject,
     Term,
     TimetableChange,
     TimetableEntry,
+    WellbeingRequest,
     balances_by_student,
 )
 from .risk import compute_at_risk
@@ -2433,60 +2446,253 @@ def student_more(request):
     })
 
 
-def _student_placeholder(request, title, subtitle, message, items=None):
-    return render(request, "academics/student_placeholder.html", {
-        "title": title, "subtitle": subtitle, "message": message, "items": items or [],
+@role_required("student")
+def student_requests(request):
+    student = get_object_or_404(Student, user=request.user)
+    if request.method == "POST":
+        form = StudentRequestForm(request.POST)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            obj.student = student
+            obj.save()
+            log_action(request.user, "Student request submitted", instance=obj,
+                       before={}, after={"status": obj.status, "category": obj.category},
+                       request=request)
+            try:
+                from core.notifications import notify
+                for u in User.objects.filter(role__in=["admin", "registrar"], is_active=True)[:20]:
+                    notify(u, "New student request",
+                           f"{student.name} submitted: {obj.subject}", request=request)
+            except Exception:
+                pass
+            messages.success(request, "Your request has been submitted. You can track its status here.")
+            return redirect("student_requests")
+    else:
+        form = StudentRequestForm()
+    rows = StudentRequest.objects.filter(student=student).order_by("-created_at")
+    return render(request, "academics/student_requests.html", {"student": student, "form": form, "rows": rows})
+
+
+@role_required("registrar", "admin")
+def student_request_review(request):
+    rows = StudentRequest.objects.select_related("student__user", "assigned_to", "reviewed_by").order_by("-created_at")
+    status_filter = (request.GET.get("status") or "").strip()
+    if status_filter:
+        rows = rows.filter(status=status_filter)
+    return render(request, "academics/student_request_review.html", {
+        "rows": rows[:200], "status_filter": status_filter, "statuses": StudentRequest.Status.choices,
     })
 
 
-@role_required("student")
-def student_requests(request):
-    get_object_or_404(Student, user=request.user)
-    return _student_placeholder(request, "Request centre",
-        "Request documents and track their progress.",
-        "This feature is being set up. You will be able to request transcripts, letters, deferment or detail changes here.",
-        ["Transcripts and letters", "Deferment or detail changes", "Status tracking and notifications"])
+@role_required("registrar", "admin")
+def student_request_review_detail(request, pk):
+    obj = get_object_or_404(StudentRequest.objects.select_related("student__user"), pk=pk)
+    if request.method == "POST":
+        form = StudentRequestReviewForm(request.POST, instance=obj)
+        if form.is_valid():
+            before = {"status": obj.status, "staff_note": obj.staff_note}
+            review = form.save(commit=False)
+            review.reviewed_by = request.user
+            review.reviewed_at = timezone.now()
+            review.save()
+            log_action(request.user, "Student request reviewed", instance=obj,
+                       before=before, after={"status": review.status}, request=request)
+            try:
+                from core.notifications import notify
+                if obj.student.user_id:
+                    notify(obj.student.user, "Request update",
+                           f"Your request '{obj.subject}' is now {review.get_status_display().lower()}.",
+                           request=request)
+            except Exception:
+                pass
+            messages.success(request, "Request updated.")
+            return redirect("student_request_review")
+    else:
+        form = StudentRequestReviewForm(instance=obj)
+    return render(request, "academics/student_request_review_detail.html", {"obj": obj, "form": form})
 
 
 @role_required("student")
 def student_wellbeing(request):
-    get_object_or_404(Student, user=request.user)
-    return _student_placeholder(request, "Wellbeing support",
-        "Private support, only when you ask for it.",
-        "This feature is being set up. When enabled by your institution, you will be able to privately request to talk to a counsellor here.",
-        ["Private request to talk to a counsellor", "Nothing appears elsewhere", "Every access is logged"])
+    student = get_object_or_404(Student, user=request.user)
+    settings_obj = SchoolSettings.get(getattr(request, "institution", None))
+    enabled = bool(settings_obj and settings_obj.wellbeing_enabled)
+    if enabled:
+        log_sensitive_view(request, "Wellbeing", student.pk, "student_wellbeing")
+    if request.method == "POST":
+        if not enabled:
+            raise PermissionDenied("Wellbeing support is not enabled for this institution.")
+        form = WellbeingRequestForm(request.POST)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            obj.student = student
+            obj.save()
+            log_action(request.user, "Wellbeing request submitted", instance=obj,
+                       before={}, after={"status": obj.status}, request=request)
+            try:
+                from core.notifications import notify
+                for u in User.objects.filter(role__in=["admin", "counsellor"], is_active=True)[:20]:
+                    notify(u, "Private wellbeing request received",
+                           "A student has requested wellbeing support. Open the wellbeing review queue.",
+                           request=request)
+            except Exception:
+                pass
+            messages.success(request, "Your private request has been sent. A counsellor will follow up.")
+            return redirect("student_wellbeing")
+    else:
+        form = WellbeingRequestForm()
+    rows = WellbeingRequest.objects.filter(student=student).order_by("-created_at") if enabled else []
+    return render(request, "academics/student_wellbeing.html", {
+        "student": student, "form": form, "rows": rows, "enabled": enabled,
+    })
+
+
+@role_required("admin", "registrar", "counsellor")
+def wellbeing_request_review(request):
+    settings_obj = SchoolSettings.get(getattr(request, "institution", None))
+    if not (settings_obj and settings_obj.wellbeing_enabled):
+        raise PermissionDenied("Wellbeing support is not enabled.")
+    log_sensitive_view(request, "WellbeingRequest", "queue", "wellbeing_request_review")
+    rows = WellbeingRequest.objects.select_related("student__user", "assigned_counsellor").order_by("-created_at")
+    status_filter = (request.GET.get("status") or "").strip()
+    if status_filter:
+        rows = rows.filter(status=status_filter)
+    return render(request, "academics/wellbeing_request_review.html", {
+        "rows": rows[:200], "status_filter": status_filter, "statuses": WellbeingRequest.Status.choices,
+    })
+
+
+@role_required("admin", "registrar", "counsellor")
+def wellbeing_request_review_detail(request, pk):
+    settings_obj = SchoolSettings.get(getattr(request, "institution", None))
+    if not (settings_obj and settings_obj.wellbeing_enabled):
+        raise PermissionDenied("Wellbeing support is not enabled.")
+    obj = get_object_or_404(WellbeingRequest.objects.select_related("student__user"), pk=pk)
+    log_sensitive_view(request, "WellbeingRequest", obj.pk, "wellbeing_request_review_detail")
+    if request.method == "POST":
+        form = WellbeingRequestReviewForm(request.POST, instance=obj)
+        if form.is_valid():
+            before = {"status": obj.status}
+            review = form.save(commit=False)
+            if not review.assigned_counsellor and request.user.role in ("counsellor", "admin", "registrar"):
+                review.assigned_counsellor = request.user
+            review.save()
+            log_action(request.user, "Wellbeing request reviewed", instance=obj,
+                       before=before, after={"status": review.status}, request=request)
+            try:
+                from core.notifications import notify
+                if obj.student.user_id:
+                    notify(obj.student.user, "Wellbeing support update",
+                           "There is an update to your private wellbeing request. Please check your wellbeing page.",
+                           request=request)
+            except Exception:
+                pass
+            messages.success(request, "Wellbeing request updated.")
+            return redirect("wellbeing_request_review")
+    else:
+        form = WellbeingRequestReviewForm(instance=obj)
+    return render(request, "academics/wellbeing_request_review_detail.html", {"obj": obj, "form": form})
 
 
 @role_required("student")
 def student_goals(request):
-    get_object_or_404(Student, user=request.user)
-    return _student_placeholder(request, "Goals and study planner",
-        "Plan your study and track your targets.",
-        "This feature is being set up. You will be able to set target grades, plan study time, and track deadlines here.",
-        ["Target grades", "Exam and deadline calendar", "Weekly study plan and reminders"])
+    student = get_object_or_404(Student, user=request.user)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "add_goal":
+            form = StudentGoalForm(request.POST)
+            plan_form = StudyPlanItemForm()
+            if form.is_valid():
+                obj = form.save(commit=False)
+                obj.student = student
+                obj.save()
+                messages.success(request, "Goal saved.")
+                return redirect("student_goals")
+        elif action == "add_plan":
+            plan_form = StudyPlanItemForm(request.POST)
+            form = StudentGoalForm()
+            if plan_form.is_valid():
+                obj = plan_form.save(commit=False)
+                obj.student = student
+                obj.save()
+                messages.success(request, "Study plan item saved.")
+                return redirect("student_goals")
+        elif action == "toggle_plan":
+            item = get_object_or_404(StudyPlanItem, pk=request.POST.get("item_id"), student=student)
+            item.completed = not item.completed
+            item.save(update_fields=["completed"])
+            return redirect("student_goals")
+        elif action == "delete_goal":
+            StudentGoal.objects.filter(pk=request.POST.get("goal_id"), student=student).delete()
+            return redirect("student_goals")
+        elif action == "delete_plan":
+            StudyPlanItem.objects.filter(pk=request.POST.get("item_id"), student=student).delete()
+            return redirect("student_goals")
+        else:
+            form = StudentGoalForm()
+            plan_form = StudyPlanItemForm()
+    else:
+        form = StudentGoalForm()
+        plan_form = StudyPlanItemForm()
+    goals = StudentGoal.objects.filter(student=student)
+    plan_items = StudyPlanItem.objects.filter(student=student)
+    return render(request, "academics/student_goals.html", {
+        "student": student, "form": form, "plan_form": plan_form, "goals": goals, "plan_items": plan_items,
+    })
 
 
 @role_required("student")
 def student_achievements(request):
-    get_object_or_404(Student, user=request.user)
-    return _student_placeholder(request, "Achievements and activities",
-        "Your activities, awards and certificates.",
-        "This feature is being set up. You will be able to see clubs, sports, awards, volunteering and certificates here.",
-        ["Clubs, sports, awards and volunteering", "Certificates", "Export as CV"])
+    student = get_object_or_404(Student, user=request.user)
+    if request.method == "POST":
+        form = StudentAchievementForm(request.POST, request.FILES)
+        if form.is_valid():
+            obj = form.save(commit=False)
+            obj.student = student
+            obj.save()
+            messages.success(request, "Achievement saved.")
+            return redirect("student_achievements")
+    else:
+        form = StudentAchievementForm()
+    rows = StudentAchievement.objects.filter(student=student)
+    return render(request, "academics/student_achievements.html", {"student": student, "form": form, "rows": rows})
+
+
+@role_required("student")
+def student_achievements_export(request):
+    student = get_object_or_404(Student.objects.select_related("user", "programme", "school_class"), user=request.user)
+    rows = StudentAchievement.objects.filter(student=student).order_by("-date_awarded", "-created_at")
+    resp = render(request, "academics/student_cv_export.html", {"student": student, "rows": rows})
+    resp["Content-Disposition"] = f'attachment; filename="{student.student_no or student.pk}-cv.html"'
+    return resp
 
 
 @role_required("student")
 def student_library(request):
-    get_object_or_404(Student, user=request.user)
-    return _student_placeholder(request, "Library and resources",
-        "Books, loans and downloads.",
-        "This feature is being set up. You will be able to search the library, view loans, renewals, fines and downloads here.")
+    student = get_object_or_404(Student, user=request.user)
+    loans = []
+    resources = []
+    try:
+        from library.models import Book, Loan
+        loans = list(Loan.objects.filter(student=student).select_related("book").order_by("-borrowed_at")[:20])
+        resources = list(Book.objects.all().order_by("title")[:20])
+    except Exception:
+        pass
+    return render(request, "academics/student_library.html", {
+        "student": student, "loans": loans, "resources": resources,
+    })
 
 
 @role_required("student")
 def student_messages(request):
-    get_object_or_404(Student, user=request.user)
-    return _student_placeholder(request, "Messages",
-        "Messages with teachers and the office.",
-        "This feature is being set up. You will be able to send moderated messages to teachers and the office here.",
-        ["Moderated messaging", "Rules shown clearly", "Logged for safety"])
+    student = get_object_or_404(Student, user=request.user)
+    threads = []
+    try:
+        from lms.models import MessageThread
+        threads = list(MessageThread.objects.filter(participants=request.user).order_by("-updated_at")[:20])
+    except Exception:
+        pass
+    teachers = User.objects.filter(role__in=["lecturer", "teacher"], is_active=True).order_by("first_name", "last_name")[:30]
+    return render(request, "academics/student_messages.html", {
+        "student": student, "threads": threads, "teachers": teachers,
+    })

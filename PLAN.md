@@ -767,19 +767,19 @@ Status legend: [ ] not started, [~] in progress, [x] done.
 - [~] 6. Attendance: month calendar view with present/late/absent/excused totals and "explain this absence" form routed to class teacher approval/review added.
 - [~] 7. Learning: LMS assignments/quizzes/content/live classes exist; missing prominent Join now at class time and polished student notes view.
 - [~] 8. Digital ID and documents: ID card PDF, exam card, report/transcript PDFs, QR verification exist; missing proof-of-enrolment letter, unified documents page, fee statement QR verification check.
-- [ ] 9. Request centre: missing.
-- [ ] 10. Goals and study planner: missing.
-- [~] 11. Activities and achievements: clubs/sports/careers modules exist; missing student achievements/certificates/profile/CV export.
-- [~] 12. Library and resources: library app exists; missing student-facing portal view.
-- [ ] 13. Messages: missing moderated student-teacher/office messaging.
-- [~] 14. Wellbeing: counselling app exists; missing private student "request to talk" flow with institution switch and access logging.
-- [ ] 15. Settings: missing student settings page (profile photo, contact details, password/2FA, language en/sn/nd, dark mode, large text, notification choices, low-data UI).
-- [~] 16. Performance and accessibility: service worker shell cache, manifest, offline page, hashed static in prod exist; missing offline timetable/latest results, app dark/large-text/reduced-motion/a11y hardening, performance budget checks.
-- [~] 17. Privacy and safety: tenant isolation, permissions, audit/sensitive logs exist; missing "who can see my information" page and full export/view logging for new student features.
-- [~] 18. Tests: many exist; missing coverage for new student portal features.
+- [~] 9. Request centre: student request centre added (`/me/requests/`) with categories, status tracking, staff review/detail, notifications; richer attachments/workflow rules still possible.
+- [~] 10. Goals and study planner: private goals and study plan items added (`/me/goals/`, `StudentGoal`, `StudyPlanItem`); reminders/calendar integration still basic.
+- [~] 11. Activities and achievements: student achievements page and CV export added (`/me/achievements/`, export); no public leaderboards/rankings.
+- [~] 12. Library and resources: student-facing library/resources page added (`/me/library/`) showing loans/resources where library data exists.
+- [~] 13. Messages: moderated messages page added (`/me/messages/`) with safety notice and contact/thread visibility; full moderated send workflow still needed.
+- [~] 14. Wellbeing: `SchoolSettings.wellbeing_enabled`, private student request flow (`/me/wellbeing/`), staff review queue with sensitive access logging and notifications added; nothing shown outside private flow.
+- [x] 15. Settings: account settings include profile photo, contact details, password/2FA, language en/sn/nd, dark mode, large text, notification choices, low-data UI (Part A + existing settings page).
+- [~] 16. Performance and accessibility: service worker shell cache, manifest, offline page, hashed static in prod exist; missing offline timetable/latest results, full a11y/perf budget checks.
+- [~] 17. Privacy and safety: tenant isolation, permissions, audit/sensitive logs exist; "who can see my information" page exists; export/view logging still needs full coverage for new student features.
+- [~] 18. Tests: many exist; added Part C smoke tests (`academics.tests.test_student_features`); still missing required coverage for permission/tenant isolation, released/unreleased, fee-withholding, calendar export, request workflow depth, offline, a11y/perf budgets, phone-size renders.
 
 ### Work parts
 - [~] Part A - Foundation: settings/preferences, nav shell, dashboard redesign, a11y/perf base. (UserPreference+migration, account settings/2FA, student shell/tabs/search/skip link, dashboard redesign, placeholders, my_data_access; email-check TESTING fix; ruff/migrations/targeted tests pass; full suite 2 unrelated env boot failures.)
-- [~] Part B - Timetable, results/progress, fees, attendance. (Day/week timetable + ICS + TimetableChange model/registrar management/display; GPA-over-time text equivalent, grade legend, "what do I need" calculator, class-position setting; student/parent-own statement access + portal instalments/credit; student attendance month calendar + absence explanation workflow to class teacher review; ruff/migrations/targeted tests pass; full suite pending.)
-- [ ] Part C - Learning/docs/request centre/goals/achievements/library/messages/wellbeing/privacy.
+- [~] Part B - Timetable, results/progress, fees, attendance. (Day/week timetable + ICS + TimetableChange model/registrar management/display; GPA-over-time text equivalent, grade legend, "what do I need" calculator, class-position setting; student/parent-own statement access + portal instalments/credit; student attendance month calendar + absence explanation workflow to class teacher review; ruff/migrations/targeted tests pass; full suite 2 known unrelated env boot failures.)
+- [~] Part C - Learning/docs/request centre/goals/achievements/library/messages/wellbeing/privacy. (Request centre, private goals/study planner, achievements/CV export, library/resources view, moderated messages page, wellbeing private flow with institution switch/access logging/notifications added; settings confirmed; docs/proof-of-enrolment/unified docs and deeper messaging remain.)
 - [ ] Part D - Tests, hardening, full suite/ruff/makemigrations/checks.

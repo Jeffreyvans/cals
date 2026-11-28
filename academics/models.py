@@ -84,6 +84,8 @@ class SchoolSettings(TenantModel):
     mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.COLLEGE)
     show_class_position = models.BooleanField(
         default=True, help_text="Show class/cohort position to students and parents.")
+    wellbeing_enabled = models.BooleanField(
+        default=False, help_text="Allow students to submit private wellbeing support requests.")
 
     class Meta:
         constraints = [
@@ -1580,3 +1582,123 @@ class ExamSitting(TenantModel):
             have.add(st.pk)
             added += 1
         return added
+
+
+class StudentRequest(TenantModel):
+    class Category(models.TextChoices):
+        TRANSCRIPT = "transcript", "Transcript or letter"
+        DEFERMENT = "deferment", "Deferment or leave"
+        DETAIL_CHANGE = "detail_change", "Change my details"
+        FEES = "fees", "Fees query"
+        ACADEMIC = "academic", "Academic support"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        SUBMITTED = "submitted", "Submitted"
+        IN_REVIEW = "in_review", "In review"
+        COMPLETED = "completed", "Completed"
+        DECLINED = "declined", "Declined"
+
+    student = models.ForeignKey("academics.Student", on_delete=models.CASCADE, related_name="requests")
+    category = models.CharField(max_length=30, choices=Category.choices, default=Category.OTHER)
+    subject = models.CharField(max_length=150)
+    detail = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
+    staff_note = models.TextField(blank=True)
+    assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.SET_NULL, related_name="assigned_student_requests")
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.SET_NULL, related_name="reviewed_student_requests")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.student} - {self.subject}"
+
+
+class StudentGoal(TenantModel):
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        DONE = "done", "Done"
+        PAUSED = "paused", "Paused"
+
+    student = models.ForeignKey("academics.Student", on_delete=models.CASCADE, related_name="goals")
+    title = models.CharField(max_length=150)
+    target_grade = models.CharField(max_length=20, blank=True)
+    due_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["status", "due_date", "-created_at"]
+
+    def __str__(self):
+        return f"{self.student}: {self.title}"
+
+
+class StudyPlanItem(TenantModel):
+    student = models.ForeignKey("academics.Student", on_delete=models.CASCADE, related_name="study_plan_items")
+    title = models.CharField(max_length=150)
+    planned_for = models.DateField(null=True, blank=True)
+    duration_minutes = models.PositiveIntegerField(default=30)
+    completed = models.BooleanField(default=False)
+    notes = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["completed", "planned_for", "-created_at"]
+
+    def __str__(self):
+        return self.title
+
+
+class StudentAchievement(TenantModel):
+    class Kind(models.TextChoices):
+        ACADEMIC = "academic", "Academic"
+        SPORT = "sport", "Sport"
+        CLUB = "club", "Club"
+        VOLUNTEERING = "volunteering", "Volunteering"
+        AWARD = "award", "Award"
+        OTHER = "other", "Other"
+
+    student = models.ForeignKey("academics.Student", on_delete=models.CASCADE, related_name="achievements")
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.OTHER)
+    title = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+    date_awarded = models.DateField(null=True, blank=True)
+    certificate_file = models.FileField(upload_to="achievements/", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date_awarded", "-created_at"]
+
+    def __str__(self):
+        return f"{self.student}: {self.title}"
+
+
+class WellbeingRequest(TenantModel):
+    class Status(models.TextChoices):
+        SUBMITTED = "submitted", "Submitted"
+        ACKNOWLEDGED = "acknowledged", "Acknowledged"
+        CLOSED = "closed", "Closed"
+
+    student = models.ForeignKey("academics.Student", on_delete=models.CASCADE, related_name="wellbeing_requests")
+    preferred_contact = models.CharField(max_length=120, blank=True, help_text="How you would like to be contacted.")
+    message = models.TextField(help_text="Private message for the counsellor.")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
+    assigned_counsellor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                            on_delete=models.SET_NULL, related_name="assigned_wellbeing_requests")
+    staff_note = models.TextField(blank=True, help_text="Private staff note, not shown to student.")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Wellbeing request {self.pk} for {self.student}"

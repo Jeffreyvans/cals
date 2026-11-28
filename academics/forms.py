@@ -28,10 +28,15 @@ from .models import (
     SchoolSettings,
     Stream,
     Student,
+    StudentAchievement,
+    StudentGoal,
+    StudentRequest,
+    StudyPlanItem,
     Subject,
     Term,
     TimetableChange,
     TimetableEntry,
+    WellbeingRequest,
 )
 
 
@@ -467,7 +472,8 @@ class TimetableEntryForm(forms.ModelForm):
 class SchoolSettingsForm(forms.ModelForm):
     class Meta:
         model = SchoolSettings
-        fields = ["mode", "show_class_position"]
+        fields = ["mode", "show_class_position", "wellbeing_enabled"]
+        labels = {"wellbeing_enabled": "Enable private wellbeing support requests"}
 
 
 class GradeBandForm(forms.ModelForm):
@@ -616,3 +622,63 @@ class TimetableChangeForm(forms.ModelForm):
         self.fields["new_end_time"].required = False
         self.fields["new_venue"].required = False
         self.fields["note"].required = False
+
+
+class StudentRequestForm(forms.ModelForm):
+    class Meta:
+        model = StudentRequest
+        fields = ["category", "subject", "detail"]
+        widgets = {"detail": forms.Textarea(attrs={"rows": 4})}
+
+
+class StudentRequestReviewForm(forms.ModelForm):
+    class Meta:
+        model = StudentRequest
+        fields = ["status", "staff_note"]
+        widgets = {"staff_note": forms.Textarea(attrs={"rows": 3})}
+
+
+class StudentGoalForm(forms.ModelForm):
+    class Meta:
+        model = StudentGoal
+        fields = ["title", "target_grade", "due_date", "status", "notes"]
+        widgets = {
+            "due_date": forms.DateInput(attrs={"type": "date"}),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+
+
+class StudyPlanItemForm(forms.ModelForm):
+    class Meta:
+        model = StudyPlanItem
+        fields = ["title", "planned_for", "duration_minutes", "completed", "notes"]
+        widgets = {"planned_for": forms.DateInput(attrs={"type": "date"})}
+
+
+class StudentAchievementForm(forms.ModelForm):
+    class Meta:
+        model = StudentAchievement
+        fields = ["kind", "title", "description", "date_awarded", "certificate_file"]
+        widgets = {
+            "date_awarded": forms.DateInput(attrs={"type": "date"}),
+            "description": forms.Textarea(attrs={"rows": 3}),
+        }
+
+
+class WellbeingRequestForm(forms.ModelForm):
+    class Meta:
+        model = WellbeingRequest
+        fields = ["preferred_contact", "message"]
+        widgets = {"message": forms.Textarea(attrs={"rows": 5})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["message"].label = "Private message"
+        self.fields["message"].help_text = "Only the counselling team can see this request."
+
+
+class WellbeingRequestReviewForm(forms.ModelForm):
+    class Meta:
+        model = WellbeingRequest
+        fields = ["status", "staff_note"]
+        widgets = {"staff_note": forms.Textarea(attrs={"rows": 3})}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Achievements · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Achievements and activities</h1><p class="muted">Your activities, awards and certificates. No public leaderboards.</p></div>
+  <div><a class="btn ghost" href="{% url 'student_achievements_export' %}">Export CV</a></div>
+</div>
+<div class="stack">
+  <section class="card">
+    <h2>Add achievement</h2>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn">Save achievement</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>My achievements</h2>
+    <table class="tbl">
+      <tr><th>Date</th><th>Type</th><th>Title</th><th>Certificate</th></tr>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.date_awarded|date:"d M Y"|default:"—" }}</td>
+        <td>{{ row.get_kind_display }}</td>
+        <td>{{ row.title }}{% if row.description %}<div class="muted">{{ row.description }}</div>{% endif %}</td>
+        <td>{% if row.certificate_file %}<a href="{{ row.certificate_file.url }}">Download</a>{% else %}—{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="4" class="muted">No achievements yet.</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+{% endblock %}

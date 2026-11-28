@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Wellbeing request · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<h1>Private wellbeing request</h1>
+<div class="card">
+  <p><strong>Student:</strong> {{ obj.student.name }}</p>
+  <p><strong>Preferred contact:</strong> {{ obj.preferred_contact|default:"—" }}</p>
+  <p><strong>Message:</strong></p>
+  <p>{{ obj.message|linebreaksbr }}</p>
+</div>
+<form method="post" class="card">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn">Save update</button>
+  <a class="btn ghost" href="{% url 'wellbeing_request_review' %}">Back</a>
+</form>
+{% endblock %}

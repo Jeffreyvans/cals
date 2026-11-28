@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Request centre · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Request centre</h1><p class="muted">Submit requests and track their status.</p></div></div>
+<div class="stack">
+  <section class="card">
+    <h2>New request</h2>
+    <form method="post">{% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn">Submit request</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>My requests</h2>
+    <table class="tbl">
+      <tr><th>Submitted</th><th>Category</th><th>Subject</th><th>Status</th><th>Update</th></tr>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.created_at|date:"d M Y" }}</td>
+        <td>{{ row.get_category_display }}</td>
+        <td>{{ row.subject }}</td>
+        <td><span class="pill">{{ row.get_status_display }}</span></td>
+        <td>{{ row.staff_note|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="muted">No requests yet.</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+</div>
+{% endblock %}
