@@ -87,4 +87,5 @@
 {% empty %}<tr><td colspan="{% if show_class_position %}4{% else %}3{% endif %}" class="muted">No enrolments for this term.</td></tr>{% endfor %}</table>
 {% empty %}<p class="muted">No results yet. Marks appear here once a teacher enters them.</p>{% endfor %}
 <p class="muted">Position compares marks for the same course or subject in the same term. Class position compares term averages within the student's class or cohort.</p>
+{% if offline_snapshot_json %}<script type="application/json" data-offline-snapshot="results">{{ offline_snapshot_json|safe }}</script>{% endif %}
 {% endblock %}

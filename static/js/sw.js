@@ -5,13 +5,14 @@
  * caches HTML pages that belong to a signed-in person and never touches a POST.
  */
 // Changing the cache name on a rebrand forces browsers to fetch fresh assets.
-const CACHE = "vanpere-shell-v2";
+const CACHE = "vanpere-shell-v3";
 const SHELL = [
   "/static/css/app.css",
   "/static/css/public.css",
   "/static/js/app.js",
   "/static/js/landing.js",
   "/static/js/error-handling.js",
+  "/static/js/offline-snapshot.js",
   "/errors/catalogue.js",
   "/offline/"
 ];

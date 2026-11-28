@@ -86,6 +86,8 @@ class SchoolSettings(TenantModel):
         default=True, help_text="Show class/cohort position to students and parents.")
     wellbeing_enabled = models.BooleanField(
         default=False, help_text="Allow students to submit private wellbeing support requests.")
+    allow_student_student_messages = models.BooleanField(
+        default=False, help_text="Allow students to message other students. Staff moderation still applies.")
 
     class Meta:
         constraints = [
@@ -1604,6 +1606,9 @@ class StudentRequest(TenantModel):
     category = models.CharField(max_length=30, choices=Category.choices, default=Category.OTHER)
     subject = models.CharField(max_length=150)
     detail = models.TextField(blank=True)
+    attachment = models.FileField(
+        upload_to="student_requests/", blank=True, validators=[document_upload_validator],
+        help_text="Optional supporting document.")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
     staff_note = models.TextField(blank=True)
     assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
@@ -1703,3 +1708,41 @@ class WellbeingRequest(TenantModel):
 
     def __str__(self):
         return f"Wellbeing request {self.pk} for {self.student}"
+
+
+class StudentMessageThread(TenantModel):
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        CLOSED = "closed", "Closed"
+
+    student = models.ForeignKey(
+        "academics.Student", on_delete=models.CASCADE, related_name="message_threads")
+    subject = models.CharField(max_length=150)
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="received_student_message_threads",
+        help_text="Staff member or office contact for this conversation.")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-created_at"]
+
+    def __str__(self):
+        return self.subject
+
+
+class StudentMessage(TenantModel):
+    thread = models.ForeignKey(
+        StudentMessageThread, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="student_messages_sent")
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"Message {self.pk} in {self.thread_id}"

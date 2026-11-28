@@ -627,7 +627,7 @@ class TimetableChangeForm(forms.ModelForm):
 class StudentRequestForm(forms.ModelForm):
     class Meta:
         model = StudentRequest
-        fields = ["category", "subject", "detail"]
+        fields = ["category", "subject", "detail", "attachment"]
         widgets = {"detail": forms.Textarea(attrs={"rows": 4})}
 
 
@@ -682,3 +682,27 @@ class WellbeingRequestReviewForm(forms.ModelForm):
         model = WellbeingRequest
         fields = ["status", "staff_note"]
         widgets = {"staff_note": forms.Textarea(attrs={"rows": 3})}
+
+class StudentMessageComposeForm(forms.Form):
+    recipient = forms.ModelChoiceField(queryset=None, label="To")
+    subject = forms.CharField(max_length=150)
+    body = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}), label="Message")
+
+    def __init__(self, *args, user=None, institution=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        qs = User.objects.filter(is_active=True).exclude(role__in=["student", "parent"])
+        if institution is not None:
+            try:
+                qs = qs.filter(institution=institution)
+            except Exception:
+                pass
+        self.fields["recipient"].queryset = qs.order_by("first_name", "last_name", "username")
+        self.fields["recipient"].label_from_instance = (
+            lambda u: f"{u.get_full_name() or u.username} ({u.get_role_display() if hasattr(u, 'get_role_display') else u.role})"
+        )
+
+
+class StudentMessageReplyForm(forms.Form):
+    body = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), label="Reply")

@@ -78,4 +78,5 @@
 {% empty %}
 <p class="muted">Nothing on the timetable for this view. {% if can_add %}Add a lesson above or switch view.{% else %}Try week view or check with the registrar.{% endif %}</p>
 {% endfor %}
+{% if offline_snapshot_json %}<script type="application/json" data-offline-snapshot="timetable">{{ offline_snapshot_json|safe }}</script>{% endif %}
 {% endblock %}

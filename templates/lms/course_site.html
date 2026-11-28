@@ -21,9 +21,15 @@
 <h2>{{ section.title }}</h2>
 {% if section.description %}<p class="muted">{{ section.description }}</p>{% endif %}
 {% for item in section.visible_items %}
-<div class="card"><b>{{ item.title }}</b> <span class="muted">{{ item.get_kind_display }}</span>
-{% if item.body %}<p>{{ item.body|linebreaksbr }}</p>{% endif %}
-{% if item.target_url %}<p><a href="{{ item.target_url }}" target="_blank" rel="noopener">Open resource</a></p>{% endif %}</div>
+<div class="card">
+  <b>{{ item.title }}</b> <span class="muted">{{ item.get_kind_display }}</span>
+  {% if item.body %}<div>{{ item.body|linebreaksbr }}</div>{% endif %}
+  {% if item.kind == "file" and item.file %}
+    <p><a class="btn ghost" href="{{ item.file.url }}" download>Download file</a> <span class="muted">{{ item.file.name|cut:"lms/content/" }}</span></p>
+  {% elif item.target_url %}
+    <p><a class="btn ghost" href="{{ item.target_url }}" target="_blank" rel="noopener">{% if item.kind == "video" %}Watch video{% else %}Open resource{% endif %}</a></p>
+  {% endif %}
+</div>
 {% empty %}<p class="muted">No content in this section.</p>{% endfor %}
 {% empty %}<p class="muted">No sections have been added yet.</p>{% endfor %}
 
@@ -47,8 +53,17 @@
 
 <h2>Live classes</h2>
 {% for session in live_sessions %}
-<div class="card"><b>{{ session.title }}</b> <span class="muted">{{ session.get_provider_display }} &middot; {{ session.starts_at|date:"d M Y H:i" }}</span>
-{% if session.can_join %}<a class="btn ghost" href="{% url 'lms:live_join' session.pk %}">Join</a>{% else %}<span class="muted">Join link opens 15 minutes before the class.</span>{% endif %}</div>
+<div class="card">
+  <b>{{ session.title }}</b>
+  <span class="muted">{{ session.get_provider_display }} &middot; {{ session.starts_at|date:"d M Y H:i" }}–{{ session.ends_at|date:"H:i" }}</span>
+  {% if session.is_live %}
+    <p><a class="btn" href="{% url 'lms:live_join' session.pk %}" target="_blank" rel="noopener">Join now</a> <span class="pill">Live now</span></p>
+  {% elif session.can_join %}
+    <p><a class="btn ghost" href="{% url 'lms:live_join' session.pk %}" target="_blank" rel="noopener">Join class</a> <span class="muted">Starting soon.</span></p>
+  {% else %}
+    <p class="muted">Join opens 15 minutes before the class.</p>
+  {% endif %}
+</div>
 {% empty %}<p class="muted">No live classes scheduled.</p>{% endfor %}
 
 <p><a class="btn" href="{% url 'lms:gradebook' site.pk %}">Open gradebook</a></p>

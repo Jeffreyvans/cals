@@ -160,3 +160,30 @@ class CalendarExportTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("text/calendar", resp["Content-Type"])
         self.assertIn("BEGIN:VCALENDAR", resp.content.decode("utf-8", errors="ignore"))
+
+
+class StudentMessagingTests(TestCase):
+    def setUp(self):
+        self.student_user = User.objects.create_user(username="stu_msg", password="pw123456", role="student")
+        self.staff = User.objects.create_user(username="staff_msg", password="pw123456", role="lecturer")
+        self.other_student = User.objects.create_user(username="stu_other", password="pw123456", role="student")
+        self.programme = Programme.objects.create(name="Dip", code="DIPMSG", level="diploma")
+        self.student = Student.objects.create(user=self.student_user, student_no="MSG1", status="enrolled", year_or_grade="1", programme=self.programme)
+
+    def test_student_can_send_message_to_staff(self):
+        self.client.force_login(self.student_user)
+        resp = self.client.post(reverse("student_messages"), {
+            "recipient": self.staff.pk, "subject": "Help", "body": "I need help"})
+        self.assertEqual(resp.status_code, 302)
+        from academics.models import StudentMessageThread
+        thread = StudentMessageThread.objects.get(student=self.student)
+        self.assertEqual(thread.subject, "Help")
+        self.assertEqual(thread.messages.count(), 1)
+
+    def test_student_message_thread_is_private(self):
+        from academics.models import StudentMessage, StudentMessageThread
+        thread = StudentMessageThread.objects.create(student=self.student, subject="Private", recipient=self.staff)
+        StudentMessage.objects.create(thread=thread, sender=self.student_user, body="Secret")
+        self.client.force_login(self.other_student)
+        resp = self.client.get(reverse("student_message_thread", args=[thread.pk]))
+        self.assertEqual(resp.status_code, 404)

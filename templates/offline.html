@@ -22,9 +22,12 @@
         <li>This offline help page.</li>
         <li>The public home page and sign-in page, if you visited them while online.</li>
         <li>Pages already open in another browser tab.</li>
+        <li>Your last saved timetable or results summary, if you opened them on this device while signed in.</li>
       </ul>
-      <p><strong>Not available offline:</strong> signed-in pages, records, payments and registrations.
-        We never store another person's data or a signed-in page in the offline cache.</p>
+      <p><strong>Not available offline:</strong> live signed-in pages, payments and registrations.
+        Signed-in pages are not stored in the shared offline cache. Your own last-viewed timetable/results summary may be saved on this device only and is cleared when you sign out.</p>
+      <div id="offline-snapshots"></div>
+      <p><button type="button" class="btn ghost" id="offline-snapshots-clear">Clear saved offline data</button></p>
       <div class="error-actions">
         <button type="button" class="btn btn-deep" data-retry data-retry-url="/">Try again</button>
         <noscript><a class="btn btn-deep" href="/">Try again</a></noscript>

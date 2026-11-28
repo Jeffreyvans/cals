@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Student messages · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Student messages</h1><p class="muted">Moderated student conversations. Access is logged.</p></div></div>
+<section class="card">
+  <table class="tbl">
+    <tr><th>Updated</th><th>Student</th><th>Subject</th><th>Assigned to</th><th>Status</th></tr>
+    {% for t in threads %}
+    <tr>
+      <td>{{ t.updated_at|date:"d M Y H:i" }}</td>
+      <td>{{ t.student.name }}</td>
+      <td><a href="{% url 'student_message_review_detail' t.pk %}">{{ t.subject }}</a></td>
+      <td>{{ t.recipient.get_full_name|default:t.recipient.username|default:"Unassigned" }}</td>
+      <td><span class="pill">{{ t.get_status_display }}</span></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="muted">No student messages.</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

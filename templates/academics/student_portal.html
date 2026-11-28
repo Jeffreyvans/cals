@@ -20,6 +20,23 @@
   <a class="btn ghost" href="{% url 'student_requests' %}">Request a letter</a>
 </div>
 
+{% if live_now_sessions %}
+<section class="card" aria-label="Live classes now" style="border-left:4px solid var(--accent,#2563eb);">
+  <h2>Live class now</h2>
+  {% for session in live_now_sessions %}
+    <p>
+      <strong>{{ session.title }}</strong>
+      <span class="muted">{{ session.site.course.code|default:"" }} · {{ session.starts_at|date:"H:i" }}–{{ session.ends_at|date:"H:i" }}</span>
+      {% if session.is_live %}
+        <a class="btn" href="{% url 'lms:live_join' session.pk %}" target="_blank" rel="noopener">Join now</a>
+      {% elif session.can_join %}
+        <a class="btn ghost" href="{% url 'lms:live_join' session.pk %}" target="_blank" rel="noopener">Join class</a>
+      {% endif %}
+    </p>
+  {% endfor %}
+</section>
+{% endif %}
+
 <div class="dash-grid" aria-label="Dashboard">
   <section class="dash-card">
     <h2>Today's timetable</h2>

@@ -1,22 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Messages · {{ INSTITUTION }}{% endblock %}
 {% block content %}
-<div class="head"><div><h1>Messages</h1><p class="muted">Moderated communication with teachers and the office. Messages are logged for safety.</p></div></div>
-<section class="card">
-  <h2>Message threads</h2>
-  {% if threads %}
-  <table class="tbl"><tr><th>Subject</th><th>Updated</th></tr>
-    {% for t in threads %}<tr><td>{{ t.subject|default:"Conversation" }}</td><td>{{ t.updated_at|date:"d M Y H:i"|default:"—" }}</td></tr>{% endfor %}
-  </table>
-  {% else %}
-  <p class="muted">No message threads available. You can contact your teachers or the office through the official channels listed below.</p>
-  {% endif %}
-</section>
-<section class="card">
-  <h2>Teachers and office</h2>
-  <p class="muted">Use official channels for academic and administrative queries. Student-to-student messaging is disabled unless enabled by your institution.</p>
-  <table class="tbl"><tr><th>Name</th><th>Role</th></tr>
-    {% for t in teachers %}<tr><td>{{ t.get_full_name|default:t.username }}</td><td>{{ t.get_role_display|default:t.role }}</td></tr>{% empty %}<tr><td colspan="2" class="muted">No staff contacts found.</td></tr>{% endfor %}
-  </table>
-</section>
+<div class="head"><div><h1>Messages</h1><p class="muted">Moderated communication with teachers and office staff. Messages are logged for safety. Student-to-student messaging is not available unless your institution enables it.</p></div></div>
+<div class="stack">
+  <section class="card">
+    <h2>New message</h2>
+    <form method="post">{% csrf_token %}
+      {{ compose.as_p }}
+      <button class="btn">Send message</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>My conversations</h2>
+    <table class="tbl">
+      <tr><th>Subject</th><th>To</th><th>Updated</th><th>Status</th></tr>
+      {% for t in threads %}
+      <tr>
+        <td><a href="{% url 'student_message_thread' t.pk %}">{{ t.subject }}</a></td>
+        <td>{{ t.recipient.get_full_name|default:t.recipient.username|default:"Office" }}</td>
+        <td>{{ t.updated_at|date:"d M Y H:i" }}</td>
+        <td><span class="pill">{{ t.get_status_display }}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="muted">No conversations yet. Use the form above to contact a teacher or the office.</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+</div>
 {% endblock %}

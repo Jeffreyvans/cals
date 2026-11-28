@@ -52,6 +52,8 @@ from .forms import (
     StreamForm,
     StudentAchievementForm,
     StudentGoalForm,
+    StudentMessageComposeForm,
+    StudentMessageReplyForm,
     StudentRegistrationForm,
     StudentRequestForm,
     StudentRequestReviewForm,
@@ -95,6 +97,8 @@ from .models import (
     Student,
     StudentAchievement,
     StudentGoal,
+    StudentMessage,
+    StudentMessageThread,
     StudentRequest,
     StudyPlanItem,
     Subject,
@@ -1245,11 +1249,22 @@ def my_timetable(request):
     is_student = getattr(request.user, "role", "") == "student"
     pdf_url_name = "my_student_timetable_pdf" if is_student else "my_timetable_pdf"
     ics_url_name = "my_student_timetable_ics" if is_student else "my_timetable_ics"
+    offline_snapshot_json = ""
+    if is_student:
+        import json
+        items = []
+        for e in entries[:40]:
+            when = f"{e.get_day_display()} {e.start_time:%H:%M}-{e.end_time:%H:%M}" if e.start_time and e.end_time else e.get_day_display()
+            items.append({"when": when, "title": getattr(e, "title", ""), "venue": e.venue or ""})
+        offline_snapshot_json = json.dumps(
+            {"note": "Last viewed timetable. Connect for live updates.", "items": items},
+            ensure_ascii=False).replace("<", "\\u003c")
     return render(request, "academics/timetable.html", {
         **view_ctx, "can_add": False,
         "page_title": "My timetable", "term": term,
         "pdf_url_name": pdf_url_name,
         "ics_url_name": ics_url_name,
+        "offline_snapshot_json": offline_snapshot_json,
     })
 
 
@@ -2011,7 +2026,22 @@ def my_report(request):
     s = get_object_or_404(Student.objects.select_related("user", "programme",
                                                         "school_class", "stream"),
                           user=request.user)
-    return render(request, "academics/student_report.html", _report_context(s, request.user, request))
+    ctx = _report_context(s, request.user, request)
+    import json
+    items = []
+    for term, _term_obj, _trows, _sessions, _present, _pct, tavg, tgpa, _pos, _cohort, t_hidden in ctx.get("terms", [])[:8]:
+        if t_hidden:
+            items.append({"label": term, "value": "Results withheld/released pending"})
+        else:
+            val = f"Average {tavg}" if tavg is not None else "No average"
+            if tgpa is not None:
+                val += f", GPA {tgpa}"
+            items.append({"label": term, "value": val})
+    ctx["offline_snapshot_json"] = json.dumps(
+        {"note": "Last viewed results summary. Connect for live updates.", "items": items,
+         "gpa": str(ctx.get("gpa")) if ctx.get("gpa") is not None else ""},
+        ensure_ascii=False).replace("<", "\\u003c")
+    return render(request, "academics/student_report.html", ctx)
 
 
 def _academic_document_response(request, student, kind):
@@ -2383,6 +2413,21 @@ def student_portal(request):
             instalments = []
             credit_balance = _Decimal("0.00")
 
+    live_now_sessions = []
+    try:
+        from datetime import timedelta
+
+        from lms.models import LiveSession
+        course_ids = [e.course_id for e in enrollments if e.course_id]
+        live_now_sessions = list(
+            LiveSession.objects.filter(
+                is_published=True, site__course_id__in=course_ids,
+                starts_at__lte=now + timedelta(minutes=15), ends_at__gte=now,
+            ).select_related("site__course").order_by("starts_at")[:5]
+        )
+    except Exception:
+        live_now_sessions = []
+
     return render(request, "academics/student_portal.html", {
         "s": s,
         "enrollments": enrollments,
@@ -2406,6 +2451,7 @@ def student_portal(request):
         "assignments": assignments,
         "assignment_rows": assignment_rows,
         "due_assignments": due_assignments,
+        "live_now_sessions": live_now_sessions,
     })
 
 
@@ -2467,7 +2513,7 @@ def student_more(request):
 def student_requests(request):
     student = get_object_or_404(Student, user=request.user)
     if request.method == "POST":
-        form = StudentRequestForm(request.POST)
+        form = StudentRequestForm(request.POST, request.FILES)
         if form.is_valid():
             obj = form.save(commit=False)
             obj.student = student
@@ -2703,13 +2749,105 @@ def student_library(request):
 @role_required("student")
 def student_messages(request):
     student = get_object_or_404(Student, user=request.user)
-    threads = []
-    try:
-        from lms.models import MessageThread
-        threads = list(MessageThread.objects.filter(participants=request.user).order_by("-updated_at")[:20])
-    except Exception:
-        pass
-    teachers = User.objects.filter(role__in=["lecturer", "teacher"], is_active=True).order_by("first_name", "last_name")[:30]
+    compose = StudentMessageComposeForm(
+        request.POST or None, user=request.user, institution=getattr(request, "institution", None))
+    if request.method == "POST" and compose.is_valid():
+        recipient = compose.cleaned_data["recipient"]
+        if recipient.role in ("student", "parent"):
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied("Student-to-student messaging is not allowed.")
+        thread = StudentMessageThread.objects.create(
+            student=student, subject=compose.cleaned_data["subject"], recipient=recipient)
+        StudentMessage.objects.create(
+            thread=thread, sender=request.user, body=compose.cleaned_data["body"])
+        log_action(request.user, "student_message.sent", thread, request=request,
+                   after={"recipient": recipient.pk, "subject": thread.subject})
+        try:
+            from core.notifications import notify
+            notify(recipient, "New student message",
+                   f"{student.name} sent: {thread.subject}", request=request)
+        except Exception:
+            pass
+        messages.success(request, "Message sent. Replies will appear in this thread.")
+        return redirect("student_messages")
+    threads = (StudentMessageThread.objects.filter(student=student)
+               .select_related("recipient").prefetch_related("messages__sender"))
     return render(request, "academics/student_messages.html", {
-        "student": student, "threads": threads, "teachers": teachers,
+        "student": student, "threads": threads, "compose": compose,
     })
+
+
+@role_required("student")
+def student_message_thread(request, pk):
+    student = get_object_or_404(Student, user=request.user)
+    thread = get_object_or_404(
+        StudentMessageThread.objects.select_related("recipient").prefetch_related("messages__sender"),
+        pk=pk, student=student)
+    reply = StudentMessageReplyForm(request.POST or None)
+    if request.method == "POST" and reply.is_valid():
+        if thread.status == StudentMessageThread.Status.CLOSED:
+            messages.error(request, "This conversation is closed.")
+        else:
+            StudentMessage.objects.create(thread=thread, sender=request.user, body=reply.cleaned_data["body"])
+            thread.updated_at = timezone.now()
+            thread.save(update_fields=["updated_at"])
+            log_action(request.user, "student_message.reply", thread, request=request)
+            if thread.recipient_id:
+                try:
+                    from core.notifications import notify
+                    notify(thread.recipient, "Student message reply",
+                           f"{student.name} replied: {thread.subject}", request=request)
+                except Exception:
+                    pass
+            messages.success(request, "Reply sent.")
+        return redirect("student_message_thread", pk=thread.pk)
+    return render(request, "academics/student_message_thread.html", {
+        "student": student, "thread": thread, "reply": reply,
+    })
+
+
+@role_required("admin", "registrar", "lecturer", "counsellor", "hod", "dean", "finance")
+def student_message_review(request):
+    qs = StudentMessageThread.objects.select_related("student", "recipient").order_by("-updated_at")
+    if request.user.role not in ("admin", "registrar"):
+        qs = qs.filter(Q(recipient=request.user) | Q(recipient__isnull=True))
+    return render(request, "academics/student_message_review.html", {"threads": qs[:100]})
+
+
+@role_required("admin", "registrar", "lecturer", "counsellor", "hod", "dean", "finance")
+def student_message_review_detail(request, pk):
+    thread = get_object_or_404(
+        StudentMessageThread.objects.select_related("student", "recipient").prefetch_related("messages__sender"),
+        pk=pk)
+    if request.user.role not in ("admin", "registrar") and thread.recipient_id not in (None, request.user.pk):
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied("You can only view messages assigned to you.")
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "reply":
+            body = (request.POST.get("body") or "").strip()
+            if body:
+                StudentMessage.objects.create(thread=thread, sender=request.user, body=body)
+                thread.updated_at = timezone.now()
+                if thread.recipient_id is None:
+                    thread.recipient = request.user
+                thread.save(update_fields=["updated_at", "recipient"])
+                log_action(request.user, "student_message.staff_reply", thread, request=request)
+                try:
+                    from core.notifications import notify
+                    if thread.student.user_id:
+                        notify(thread.student.user, "Message reply",
+                               f"Reply received: {thread.subject}", request=request)
+                except Exception:
+                    pass
+                messages.success(request, "Reply sent.")
+            else:
+                messages.error(request, "Reply cannot be empty.")
+        elif action == "close":
+            thread.status = StudentMessageThread.Status.CLOSED
+            thread.save(update_fields=["status", "updated_at"])
+            log_action(request.user, "student_message.closed", thread, request=request)
+            messages.success(request, "Conversation closed.")
+        return redirect("student_message_review_detail", pk=thread.pk)
+    log_sensitive_view(request, "StudentMessageThread", thread.pk, "staff_message_review")
+    return render(request, "academics/student_message_review_detail.html", {"thread": thread})

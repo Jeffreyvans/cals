@@ -7,7 +7,7 @@
 <!-- Fonts are served locally by the browser/system stack to avoid third-party requests. -->
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 <style>:root{ {% for name, value in BRAND.items %}{{ name }}:{{ value }};{% endfor %}}</style></head>
-<body class="{% if USER_PREFS and USER_PREFS.large_text %}large-text {% endif %}{% if LOW_DATA %}low-data{% endif %}">
+<body class="{% if USER_PREFS and USER_PREFS.large_text %}large-text {% endif %}{% if LOW_DATA %}low-data{% endif %}"{% if user.is_authenticated %} data-snapshot-user="{{ user.pk }}"{% endif %}>
 <a class="skip-link" href="#main-content">Skip to content</a>
 {% include "errors/banner.html" %}
 <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
@@ -259,5 +259,6 @@
 <script src="{% static 'js/app.js' %}"></script>
 <script src="{% static 'js/credentials.js' %}"></script>
 <script src="{% static 'js/username-check.js' %}"></script>
+<script src="{% static 'js/offline-snapshot.js' %}" defer></script>
 {% block js %}{% endblock %}
 </body></html>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Message review · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'student_message_review' %}">← Back to student messages</a></p>
+<div class="head"><div><h1>{{ thread.subject }}</h1><p class="muted">Student: {{ thread.student.name }} · Assigned: {{ thread.recipient.get_full_name|default:thread.recipient.username|default:"Unassigned" }} · {{ thread.get_status_display }}</p></div></div>
+<section class="card">
+  <h2>Conversation</h2>
+  {% for m in thread.messages.all %}
+  <div style="padding:.75rem 0;border-bottom:1px solid var(--border,#e5e7eb);">
+    <p><strong>{{ m.sender.get_full_name|default:m.sender.username }}</strong> <span class="muted">{{ m.created_at|date:"d M Y H:i" }}</span></p>
+    <div>{{ m.body|linebreaksbr }}</div>
+  </div>
+  {% empty %}
+  <p class="muted">No messages.</p>
+  {% endfor %}
+</section>
+{% if thread.status == "open" %}
+<section class="card">
+  <h2>Reply</h2>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="reply">
+    <p><label for="id_body">Reply</label><br><textarea id="id_body" name="body" rows="4" class="input" style="width:100%"></textarea></p>
+    <button class="btn">Send reply</button>
+  </form>
+  <form method="post" style="margin-top:.75rem">{% csrf_token %}
+    <input type="hidden" name="action" value="close">
+    <button class="btn ghost" type="submit">Close conversation</button>
+  </form>
+</section>
+{% else %}
+<p class="muted">This conversation is closed.</p>
+{% endif %}
+{% endblock %}

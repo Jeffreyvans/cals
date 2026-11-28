@@ -5,7 +5,7 @@
 <div class="stack">
   <section class="card">
     <h2>New request</h2>
-    <form method="post">{% csrf_token %}
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
       {{ form.as_p }}
       <button class="btn">Submit request</button>
     </form>
@@ -13,17 +13,18 @@
   <section class="card">
     <h2>My requests</h2>
     <table class="tbl">
-      <tr><th>Submitted</th><th>Category</th><th>Subject</th><th>Status</th><th>Update</th></tr>
+      <tr><th>Submitted</th><th>Category</th><th>Subject</th><th>Status</th><th>Attachment</th><th>Update</th></tr>
       {% for row in rows %}
       <tr>
         <td>{{ row.created_at|date:"d M Y" }}</td>
         <td>{{ row.get_category_display }}</td>
-        <td>{{ row.subject }}</td>
+        <td>{{ row.subject }}{% if row.detail %}<div class="muted">{{ row.detail|truncatechars:80 }}</div>{% endif %}</td>
         <td><span class="pill">{{ row.get_status_display }}</span></td>
+        <td>{% if row.attachment %}<a href="{{ row.attachment.url }}" target="_blank" rel="noopener">View</a>{% else %}<span class="muted">—</span>{% endif %}</td>
         <td>{{ row.staff_note|default:"—" }}</td>
       </tr>
       {% empty %}
-      <tr><td colspan="5" class="muted">No requests yet.</td></tr>
+      <tr><td colspan="6" class="muted">No requests yet.</td></tr>
       {% endfor %}
     </table>
   </section>
