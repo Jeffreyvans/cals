@@ -1,6 +1,8 @@
 """Screens for the foundation: settings, roles, notifications and the audit log."""
 
 import csv
+import hashlib
+import json
 from pathlib import Path
 
 from django.conf import settings
@@ -9,6 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
 
 from core.access import user_has_code
@@ -33,6 +36,43 @@ for _code, _desc, _cat in PERMISSIONS:
         PERM_CATEGORIES.append(_cat)
 
 
+# The small, shared shell the worker keeps on the device. Static URLs are
+# resolved at request time so a collected (hashed) build is used in production.
+SHELL_FILES = (
+    "css/app.css",
+    "css/public.css",
+    "css/navigation.css",
+    "js/app.js",
+    "js/landing.js",
+    "js/error-handling.js",
+    "js/offline-snapshot.js",
+    "js/prepaint.js",
+    "js/navigation.js",
+)
+SHELL_ROUTES = ("/errors/catalogue.js", "/offline/")
+
+
+def _service_worker_shell():
+    """Return the precache list, using static() for every bundled asset."""
+    return [static(name) for name in SHELL_FILES] + list(SHELL_ROUTES)
+
+
+def _shell_cache_name(urls):
+    """Derive a stable cache name from the resolved URLs and file contents."""
+    digest = hashlib.sha256()
+    prefix = str(settings.STATIC_URL)
+    for url in urls:
+        digest.update(url.encode("utf-8"))
+        plain = url.split("?", 1)[0].split("#", 1)[0]
+        if prefix and plain.startswith(prefix):
+            source = Path(settings.BASE_DIR) / "static" / plain[len(prefix):]
+            try:
+                digest.update(source.read_bytes())
+            except OSError:  # hashed build names have no source file on disk
+                pass
+    return "vanpere-shell-" + digest.hexdigest()[:12]
+
+
 def service_worker(request):
     """Serve the worker from the site root so it can control every page."""
     path = Path(settings.BASE_DIR) / "static" / "js" / "sw.js"
@@ -40,6 +80,9 @@ def service_worker(request):
         body = path.read_text(encoding="utf-8")
     except OSError:  # a source checkout without the file must not 500
         body = "/* service worker unavailable */\n"
+    urls = _service_worker_shell()
+    body = body.replace("__CACHE__", _shell_cache_name(urls))
+    body = body.replace("__SHELL__", json.dumps(urls))
     response = HttpResponse(body, content_type="application/javascript")
     response["Cache-Control"] = "no-cache"
     response["Service-Worker-Allowed"] = "/"
@@ -155,6 +198,31 @@ def settings_view(request):
                               "logo": bool(inst.logo)},
                        request=request)
             messages.success(request, "Branding saved.")
+            return redirect("institution_settings")
+        if action == "appearance":
+            _require(request, "admin.manage_branding")
+            from core.icons import normalise_style
+
+            values = inst.settings if isinstance(inst.settings, dict) else {}
+            values = dict(values)
+            style = normalise_style(
+                str(request.POST.get("icon_style", "emoji")).strip().lower()
+            )
+            formal = str(request.POST.get("formal_mode", "")).strip().lower() in {
+                "on", "1", "true", "yes"
+            }
+            values["icon_style"] = style
+            values["formal_mode"] = formal
+            inst.settings = values
+            inst.save(update_fields=["settings"])
+            log_action(
+                request.user,
+                "institution.appearance_updated",
+                inst,
+                after={"icon_style": style, "formal_mode": formal},
+                request=request,
+            )
+            messages.success(request, "Appearance settings saved.")
             return redirect("institution_settings")
         if action == "vat":
             inst.vat_status = request.POST.get("vat_status", inst.vat_status)[:20]
@@ -289,8 +357,16 @@ def settings_view(request):
     from core.numbering import formats_for
 
     number_formats = formats_for(inst)
+    from core.icons import normalise_style
+
+    saved_appearance = inst.settings if isinstance(inst.settings, dict) else {}
+    appearance = {
+        "icon_style": normalise_style(saved_appearance.get("icon_style")),
+        "formal_mode": bool(saved_appearance.get("formal_mode")),
+    }
     return render(request, "core/institution_settings.html", {
         "inst": inst,
+        "appearance": appearance,
         "switches": switches,
         "modules": ALL_MODULES,
         "terms": terms,

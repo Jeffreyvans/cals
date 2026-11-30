@@ -24,6 +24,7 @@ from django.utils import timezone
 
 from config.brand import PRODUCT_NAME
 from core.email_types import ADMIN_ERROR, EMAIL_TYPE_CODES, GENERAL
+from core.icons import strip_emoji
 from core.models import EmailSuppression, Notification, OutboundMessage
 
 logger = logging.getLogger(__name__)
@@ -86,7 +87,7 @@ class DjangoEmailProvider(BaseProvider):
              from_email=None, reply_to=None):
         connection = get_connection()
         email = EmailMultiAlternatives(
-            subject or "(no subject)",
+            strip_emoji(subject) or "(no subject)",
             body,
             from_email or _from_email(),
             [recipient],
@@ -286,6 +287,10 @@ def queue_message(
 
     if email_type not in EMAIL_TYPE_CODES:
         raise ValueError(f"Unknown email type: {email_type!r}")
+    # Subjects are plain text in every mail client and on every PDF-like
+    # archive. Emoji belong in the app interface (and optional HTML bodies),
+    # never here.
+    subject = strip_emoji(subject)
     institution_id = institution.pk if institution is not None else current_institution_id()
     obj_type = ""
     obj_id = ""

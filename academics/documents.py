@@ -22,6 +22,7 @@ from reportlab.platypus import (
 from core.audit import log_action
 from core.branding import accent_colour, primary_colour, readable_text
 from core.document_header import build_header, platform_attribution
+from core.icons import strip_emoji
 
 from .models import DAY_CHOICES, DocumentVerification, GradeBand
 from .services import enrollment_credits
@@ -43,7 +44,7 @@ def issue_document(student, kind, user, request=None):
 
 
 def _safe(value):
-    return html.escape(str(value if value is not None else ""))
+    return html.escape(strip_emoji(value))
 
 
 def _number(value):

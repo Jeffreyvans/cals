@@ -1,0 +1,388 @@
+/* ==========================================================================
+   Navigation shell: one icon glyph system, a collapsible desktop rail, a
+   compact drawer and phone tabs. Loaded after app.css so the small additions
+   here can override the older shell rules without touching them.
+   ========================================================================== */
+
+.icon-glyph {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.45em;
+  height: 1.45em;
+  padding: 0.12em;
+  border-radius: 7px;
+  background: var(--blue-soft, #eff6ff);
+  color: var(--blue-dark, #2563eb);
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  vertical-align: -0.16em;
+}
+
+.icon-glyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.icon-glyph.icon-fallback {
+  opacity: 0.75;
+}
+
+.dark .icon-glyph {
+  background: rgba(59, 130, 246, 0.18);
+  color: #bfdbfe;
+}
+
+.side .icon-glyph {
+  width: 1.75em;
+  height: 1.75em;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--side-text, #fff);
+  font-size: 1.05rem;
+}
+
+.side nav a .icon-glyph,
+.mobile-tab .icon-glyph {
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.side nav a:hover .icon-glyph,
+.side nav a:focus-visible .icon-glyph,
+.side nav a.active .icon-glyph {
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
+}
+
+/* The desktop collapse control. */
+.nav-collapse {
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 38px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: var(--radius-xs, 8px);
+  background: var(--card, #fff);
+  color: var(--ink, #0f172a);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nav-collapse:hover {
+  border-color: var(--blue-line, #bfdbfe);
+  background: var(--blue-soft, #eff6ff);
+}
+
+.nav-collapse .icon-glyph {
+  background: transparent;
+  font-size: 0.85rem;
+}
+
+@media (min-width: 1025px) {
+  .nav-collapse {
+    display: inline-flex;
+  }
+}
+
+/* Group headings are real buttons, so keyboard users can fold sections. */
+.nav-group {
+  display: block;
+}
+
+.nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 1rem 0.6rem 0.3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.52);
+  font: inherit;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.nav-group:first-of-type .nav-group-toggle {
+  margin-top: 0.25rem;
+}
+
+.nav-group-toggle:hover,
+.nav-group-toggle:focus-visible {
+  color: #fff;
+}
+
+.nav-chevron {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform 0.15s ease;
+}
+
+.nav-group.collapsed .nav-chevron {
+  transform: rotate(-45deg) translate(1px, 1px);
+}
+
+.nav-group.collapsed .nav-group-body {
+  display: none;
+}
+
+/* Current page uses a bar, a dot and bold text as well as colour. */
+.side nav a.active {
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--accent, #3b82f6);
+}
+
+.side nav a.active::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--accent, #3b82f6);
+}
+
+.mobile-tab.active {
+  font-weight: 700;
+  box-shadow: inset 0 3px 0 var(--accent, #3b82f6);
+}
+
+.mobile-tab.active::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent, #3b82f6);
+}
+
+/* ---------- collapsed desktop rail ---------- */
+@media (min-width: 1025px) {
+  html.nav-collapsed {
+    --side-w: 76px;
+  }
+
+  html.nav-collapsed .side {
+    align-items: center;
+    padding-right: 0.55rem;
+    padding-left: 0.55rem;
+  }
+
+  html.nav-collapsed .brand {
+    justify-content: center;
+    width: 100%;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  html.nav-collapsed .brand-text,
+  html.nav-collapsed .nav-label-text,
+  html.nav-collapsed .nav-chevron,
+  html.nav-collapsed .nav-text,
+  html.nav-collapsed .who-meta,
+  html.nav-collapsed .platform-footer {
+    display: none;
+  }
+
+  html.nav-collapsed .nav-group-toggle {
+    display: none;
+  }
+
+  html.nav-collapsed .nav-group + .nav-group {
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  /* A folded group stays folded when expanded, but the rail always shows its
+     links so an icon-only bar never has an unexplained gap. */
+  html.nav-collapsed .nav-group-body[hidden] {
+    display: block !important;
+  }
+
+  html.nav-collapsed .side nav,
+  html.nav-collapsed .side nav a {
+    width: 100%;
+  }
+
+  html.nav-collapsed .side nav a {
+    position: relative;
+    justify-content: center;
+    padding: 0.58rem 0.3rem;
+  }
+
+  html.nav-collapsed .side nav a .icon-glyph {
+    width: 34px;
+    height: 34px;
+    font-size: 1.25rem;
+  }
+
+  html.nav-collapsed .side nav a::after {
+    margin-left: 0;
+  }
+
+  html.nav-collapsed .side nav a:hover::after,
+  html.nav-collapsed .side nav a:focus-visible::after {
+    content: attr(title);
+    position: absolute;
+    left: calc(100% + 8px);
+    z-index: 60;
+    width: max-content;
+    max-width: 200px;
+    margin: 0;
+    padding: 0.35rem 0.55rem;
+    border-radius: 6px;
+    background: var(--ink, #0f172a);
+    color: var(--card, #fff);
+    font-size: 0.74rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    box-shadow: var(--shadow, 0 6px 22px rgba(15, 23, 42, 0.07));
+  }
+
+  html.nav-collapsed .who {
+    justify-content: center;
+  }
+
+  html.nav-collapsed .who form {
+    display: none;
+  }
+}
+
+/* ---------- compact drawer ---------- */
+@media (max-width: 1024px) {
+  .side {
+    width: min(88vw, 320px);
+    transform: translateX(-102%);
+    transition: transform 0.24s ease;
+    box-shadow: var(--shadow-lg, 0 24px 60px rgba(15, 23, 42, 0.16));
+  }
+
+  .side.open {
+    transform: none;
+  }
+
+  .menu {
+    display: inline-flex;
+  }
+
+  .nav-collapse {
+    display: none;
+  }
+
+  body.nav-open {
+    overflow: hidden;
+  }
+
+  /* A stored desktop rail preference must not shrink the phone drawer. */
+  html.nav-collapsed {
+    --side-w: 268px;
+  }
+
+  html.nav-collapsed .side {
+    align-items: stretch;
+    padding: 1.1rem 0.9rem 1rem;
+  }
+
+  html.nav-collapsed .brand-text {
+    display: flex;
+  }
+
+  html.nav-collapsed .nav-label-text,
+  html.nav-collapsed .nav-text,
+  html.nav-collapsed .who-meta {
+    display: inline;
+  }
+
+  html.nav-collapsed .nav-chevron {
+    display: block;
+  }
+
+  html.nav-collapsed .platform-footer {
+    display: block;
+  }
+
+  html.nav-collapsed .brand,
+  html.nav-collapsed .nav-group-toggle,
+  html.nav-collapsed .side nav a,
+  html.nav-collapsed .who {
+    justify-content: flex-start;
+  }
+
+  html.nav-collapsed .nav-group-toggle {
+    display: flex;
+    width: 100%;
+    margin: 1rem 0.6rem 0.3rem;
+    padding: 0;
+    border-top: 0;
+  }
+
+  html.nav-collapsed .side nav a {
+    padding: 0.54rem 0.65rem;
+  }
+}
+
+/* ---------- phone tabs ---------- */
+@media (max-width: 860px) {
+  .mobile-tab {
+    position: relative;
+  }
+}
+
+/* ---------- keyboard and no-JavaScript fallbacks ---------- */
+:where(.side nav a, .mobile-tab, .nav-group-toggle, .nav-collapse, .menu):focus-visible {
+  outline: 2px solid var(--accent, #3b82f6);
+  outline-offset: 2px;
+}
+
+html.no-js .nav-collapse,
+html.no-js .menu,
+html.no-js .side-overlay {
+  display: none !important;
+}
+
+@media (max-width: 1024px) {
+  html.no-js .side {
+    position: static;
+    width: 100%;
+    min-height: auto;
+    transform: none !important;
+    box-shadow: none;
+  }
+
+  html.no-js main {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side,
+  .side-overlay,
+  .nav-chevron,
+  .side nav a .icon-glyph,
+  .mobile-tab .icon-glyph {
+    transition: none !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}

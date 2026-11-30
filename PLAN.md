@@ -867,3 +867,60 @@ Missing groups implemented in the new `studentportal` app:
       shows only the expected `core.email.W001`; `python manage.py
       makemigrations --check --dry-run` reports "No changes detected"; full
       suite **1,928 passed, 236 warnings in 653.64s**.
+
+## PHASE 20 - Accessible navigation shell and one icon registry (session 46, 2026-11-30)
+Status: complete. Every signed-in role keeps the same working navigation
+structure; public pages keep the simple brown header. No database migration is
+needed.
+
+- [x] Rebuilt `templates/base.html` around one labelled shell: skip link,
+  labelled navigation landmark, grouped links, notification/search controls,
+  bottom tabs and a real collapse button with `aria-expanded`/`aria-controls`.
+- [x] Desktop (`>=1025px`) collapses to an icon-only rail from the top toggle or
+  the `[` shortcut. The state is per user in `localStorage`
+  (`edusphere.nav.collapsed.<user pk>`), read by external `static/js/prepaint.js`
+  before first paint. CSS defaults to expanded; `no-js` keeps the sidebar
+  visible. Collapsed headings are hidden, links keep `title` tooltips and
+  `aria-label`s, and groups remember their folded state.
+- [x] Tablet/phone (`<=1024px`) hides the sidebar until the top-bar menu opens
+  it as a drawer with an overlay. It closes on outside tap, Escape, link choice,
+  left swipe, resize, or the menu button, and traps Tab focus while open.
+  Phone (`<=860px`) shows five primary tabs; the agreed student destinations are
+  Home, Timetable, Results, Fees and More. Other roles get an equivalent five.
+- [x] Current page uses `aria-current="page"`, bold text, a bar and a dot, not
+  colour alone. Keyboard focus is visible, motion respects
+  `prefers-reduced-motion`, and decorative icons are never announced.
+- [x] Built one registry in `core/icons.py` with the `{% icon %}` tag in
+  `core/templatetags/icons.py`. Templates request concepts by key only; no emoji
+  is typed into a template. EMOJI and LINE styles share shapes and labels;
+  unknown keys fall back safely; only Unicode 12 or older emoji are used.
+- [x] `core/appearance.py` reads the platform default `APP_ICON_STYLE` and the
+  per-institution `settings["icon_style"]`/`settings["formal_mode"]` override.
+  `?formal=1` gives a decoration-free view without changing saved settings.
+  The institution settings screen saves the override behind
+  `admin.manage_branding` and writes an audit entry.
+- [x] Applied the registry to navigation, crumbs, dashboard cards, notices,
+  403/empty states, user lists, buttons, status badges, table actions, the
+  generic HTML email and the brown public header. Decorative icons carry
+  `aria-hidden="true"`; standalone icons carry a registry `aria-label`.
+- [x] Hardened document and email text: `strip_emoji()` sanitises every email
+  subject (queued and sent) and all shared PDF text helpers. No emoji is used in
+  PDFs, receipts, report cards, certificates, ID cards, fiscal documents or
+  email subjects; the optional notice icon is HTML-body only with a plain-text
+  alternative.
+- [x] Kept CSP intact: all new scripts are external, small and cached. The
+  service worker is served dynamically from `core.views.service_worker()` with
+  a cache name derived from the resolved static URLs and file contents, and it
+  deletes old caches on activation. The new shell files were added to the
+  precache list without caching signed-in HTML.
+- [x] Added `core/tests/test_navigation_shell.py` (30 tests) covering aria
+  states, external/no-inline scripts, JS-off fallbacks, registry keys and
+  fallbacks, decorative `aria-hidden`, line-icon replacement, formal mode,
+  appearance settings, PDF/email-subject exclusions, service worker generation
+  and a signed-in render sweep for six roles.
+- [x] Verification: focused shell suite **30 passed**; full suite **1,958
+  passed, 236 warnings in 1344.94s**; `ruff check .` clean; `python manage.py
+  check` shows only the expected `core.email.W001`; `makemigrations
+  --check --dry-run` reports "No changes detected"; template compile and
+  template emoji scans pass. Manual hand-test steps are recorded in
+  `PROGRESS.md`.

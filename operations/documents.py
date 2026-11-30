@@ -12,10 +12,11 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from core.branding import primary_colour
 from core.document_header import platform_attribution
+from core.icons import strip_emoji
 
 
 def _safe(value):
-    return html.escape(str(value if value is not None else ""))
+    return html.escape(strip_emoji(value))
 
 
 def _money(value):

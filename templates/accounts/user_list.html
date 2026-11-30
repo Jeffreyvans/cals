@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load hierarchy_tags %}
+{% extends "base.html" %}{% load hierarchy_tags icons %}
 {% block title %}Users{% endblock %}
 {% block content %}
 <div class="head">
@@ -98,10 +98,10 @@
         {% elif account.must_change_password %}<span class="badge warn">Must change password</span>
         {% else %}<span class="badge ok">Active</span>{% endif %}
       </td>
-      <td>{% if account.email_verified %}<span class="badge ok">Verified</span>{% else %}<span class="muted">Not verified</span>{% endif %}</td>
+      <td>{% if account.email_verified %}<span class="badge ok">{% icon "success" %} Verified</span>{% else %}<span class="muted">Not verified</span>{% endif %}</td>
       <td class="actions">
         <a class="btn ghost" href="{% url 'user_detail' account.pk %}">View</a>
-        <a class="btn ghost" href="{% url 'user_edit' account.pk %}">Edit</a>
+        <a class="btn ghost" href="{% url 'user_edit' account.pk %}">{% icon "users" %} Edit</a>
         <a class="btn ghost" href="{% url 'user_edit' account.pk %}#role">Change role</a>
         <form method="post" action="{% url 'user_action' account.pk %}" class="inline">
           {% csrf_token %}

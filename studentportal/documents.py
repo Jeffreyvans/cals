@@ -13,10 +13,11 @@ from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Tabl
 
 from core.branding import primary_colour
 from core.document_header import build_header, platform_attribution
+from core.icons import strip_emoji
 
 
 def _safe(value):
-    return escape(str(value if value is not None else ""))
+    return escape(strip_emoji(value))
 
 
 def _qr(url):

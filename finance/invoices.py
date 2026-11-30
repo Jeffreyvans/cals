@@ -19,6 +19,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from core.branding import primary_colour
 from core.document_header import build_header, platform_attribution
+from core.icons import strip_emoji
 
 INK = colors.HexColor("#0f172a")
 MUTED = colors.HexColor("#64748b")
@@ -26,7 +27,7 @@ RULE = colors.HexColor("#e2e8f0")
 
 
 def _safe(value):
-    return html.escape(str(value if value is not None else ""))
+    return html.escape(strip_emoji(value))
 
 
 def _styles(primary):

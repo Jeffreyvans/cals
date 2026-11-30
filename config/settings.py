@@ -22,6 +22,12 @@ load_dotenv(BASE_DIR / ".env")
 BRAND_NAME = brand.PRODUCT_NAME
 BRAND_COMPANY = brand.COMPANY_NAME
 
+# Interface icons: "emoji" (default) or "line" for schools that prefer a plain
+# inline SVG set. An institution overrides this in its own settings screen.
+APP_ICON_STYLE = env_str("APP_ICON_STYLE", "emoji").strip().lower()
+if APP_ICON_STYLE not in {"emoji", "line"}:
+    APP_ICON_STYLE = "emoji"
+
 
 def _first(*names, default=""):
     """The first environment variable that is set to a non-blank value.
@@ -186,6 +192,7 @@ TEMPLATES = [{
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
         "academics.context.institution",
+        "core.appearance.appearance",
         "platform_admin.context.platform_context",
         "core.errors.support_context",
         "config.brand.brand_context",

@@ -1,29 +1,29 @@
-{% extends "platform_admin/base_platform.html" %}{% load branding %}
+{% extends "platform_admin/base_platform.html" %}{% load branding icons %}
 {% block platform_title %}Platform home{% endblock %}
 {% block platform_heading %}{% brand_name %} platform{% endblock %}
 {% block platform_content %}
 <div class="cards" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:14px;">
-  <div class="panel"><h2>{{ institution_count }}</h2><p class="muted">Institutions</p></div>
-  <div class="panel"><h2>{{ active_institution_count }}</h2><p class="muted">Active institutions</p></div>
-  <div class="panel"><h2>{{ suspended_count }}</h2><p class="muted">Suspended</p></div>
-  <div class="panel"><h2>{{ application_count }}</h2><p class="muted">Open applications</p></div>
-  <div class="panel"><h2>{{ pending_access_count }}</h2><p class="muted">Waiting consent requests</p></div>
-  <div class="panel"><h2>{{ open_request_count }}</h2><p class="muted">Open platform requests</p></div>
+  <div class="panel">{% icon "institutions" %}<h2>{{ institution_count }}</h2><p class="muted">Institutions</p></div>
+  <div class="panel">{% icon "institutions" %}<h2>{{ active_institution_count }}</h2><p class="muted">Active institutions</p></div>
+  <div class="panel">{% icon "warning" %}<h2>{{ suspended_count }}</h2><p class="muted">Suspended</p></div>
+  <div class="panel">{% icon "approvals" %}<h2>{{ application_count }}</h2><p class="muted">Open applications</p></div>
+  <div class="panel">{% icon "grants" %}<h2>{{ pending_access_count }}</h2><p class="muted">Waiting consent requests</p></div>
+  <div class="panel">{% icon "requests" %}<h2>{{ open_request_count }}</h2><p class="muted">Open platform requests</p></div>
 </div>
 
 {% if PLATFORM_PASSWORD_FROM_ENV %}
 <div class="msg warning" style="font-weight:600;">
-  This platform administrator still uses the password set from the deployment
+  {% icon "warning" %} This platform administrator still uses the password set from the deployment
   environment. Change it now from
   <a href="{% url 'platform_admin:security' %}">Two-factor and password</a>.
 </div>
 {% endif %}
 
 {% if not chain_ok %}
-<div class="msg error">The platform audit chain could not be verified. Tell the compliance lead at once.</div>
+<div class="msg error">{% icon "error" %} The platform audit chain could not be verified. Tell the compliance lead at once.</div>
 {% endif %}
 
-<h2>Active consent grants</h2>
+<h2>{% icon "grants" %} Active consent grants</h2>
 <table class="tbl">
   <tr><th>Institution</th><th>Platform staff</th><th>Categories</th><th>Mode</th><th>Until</th></tr>
   {% for grant in active_grants %}

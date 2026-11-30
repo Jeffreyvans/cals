@@ -1,5 +1,5 @@
-{% load branding %}{% load static %}{% load error_ui %}<!doctype html>
-<html lang="en">
+{% load branding %}{% load static %}{% load error_ui %}{% load icons %}<!doctype html>
+<html lang="en" data-theme-storage="edusphere.public.theme">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,18 +17,7 @@
   <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
   <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/landing/hero-classroom-1040.jpg' %}{% endblock %}">
   <meta name="twitter:card" content="summary_large_image">
-  <script>
-    /* Apply a remembered theme before paint so the page never flashes. */
-    (function () {
-      try {
-        var key = "edusphere.public.theme";
-        var choice = window.localStorage.getItem(key);
-        if (choice === "dark" || choice === "light") {
-          document.documentElement.setAttribute("data-theme", choice);
-        }
-      } catch (error) { /* storage blocked: fall back to the system setting */ }
-    })();
-  </script>
+  <script src="{% static 'js/prepaint.js' %}"></script>
   <!-- System font stack used to avoid third-party requests. -->
   <link rel="stylesheet" href="{% static 'css/public.css' %}">
   {% block head %}{% endblock %}
@@ -63,18 +52,18 @@
 <header class="site-head public-head" data-site-head>
   <div class="wrap">
     <a class="wordmark" href="{% url 'login' %}" aria-label="{% brand_name %} home">
-      <span class="wordmark-mark" aria-hidden="true"><svg><use href="#i-logo"/></svg></span>
+      <span class="wordmark-mark" aria-hidden="true">{% icon "graduation" %}</span>
       <span>{% brand_name %}<small>School management</small></span>
     </a>
     <button class="nav-toggle" type="button" data-nav-toggle aria-controls="siteNav" aria-expanded="false" aria-label="Open menu">
-      <svg aria-hidden="true"><use href="#i-menu"/></svg>
+      {% icon "menu" standalone=True %}
     </button>
     <nav class="site-nav" id="siteNav" aria-label="Main navigation">
-      <a href="{% url 'learn_features' %}">Features</a>
-      <a href="{% url 'learn_for_schools' %}">For schools</a>
-      <a href="{% url 'learn_for_colleges' %}">For colleges</a>
+      <a href="{% url 'learn_features' %}">{% icon "services" %} Features</a>
+      <a href="{% url 'learn_for_schools' %}">{% icon "institutions" %} For schools</a>
+      <a href="{% url 'learn_for_colleges' %}">{% icon "graduation" %} For colleges</a>
       <details class="nav-more">
-        <summary>All learn pages</summary>
+        <summary>{% icon "more" %} All learn pages</summary>
         <div class="nav-more-panel">
           <a href="{% url 'learn_features' %}">Features</a>
           <a href="{% url 'learn_for_schools' %}">For schools</a>
@@ -108,7 +97,7 @@
     <div class="foot-grid">
       <div>
         <a class="wordmark" href="{% url 'login' %}">
-          <span class="wordmark-mark" aria-hidden="true"><svg><use href="#i-logo"/></svg></span>
+          <span class="wordmark-mark" aria-hidden="true">{% icon "graduation" %}</span>
           <span>{% brand_name %}</span>
         </a>
         <p>One place to run admissions, academics, attendance, fees and communication for your institution.</p>

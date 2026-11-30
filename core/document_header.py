@@ -27,6 +27,7 @@ from reportlab.platypus import Image, Paragraph, Table, TableStyle
 
 from config.brand import POWERED_BY
 from core.branding import primary_colour, readable_text
+from core.icons import strip_emoji
 from core.logo import institution_logo_bytes, institution_logo_url, logo_flowable
 
 # The 512 px file is used for print; the 160 px file for screens and email.
@@ -45,7 +46,7 @@ def platform_attribution(institution):
 
 def safe(value):
     """HTML-escape one value, keeping empty values empty rather than ``None``."""
-    return html.escape(str(value if value is not None else ""))
+    return html.escape(strip_emoji(value))
 
 
 def institution_details(institution):

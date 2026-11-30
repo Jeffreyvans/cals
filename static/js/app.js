@@ -25,35 +25,10 @@ function initSearch(){
 }
 
 /* ------------------------------------------------------------------
-   Shell enhancements: mobile drawer, active navigation, table wrappers.
-   Nothing here changes what a form, link or button does.
+   Table wrappers and chart defaults. The navigation shell lives in
+   navigation.js; nothing here changes what a form, link or button does.
    ------------------------------------------------------------------ */
 (function () {
-  function markActiveNav() {
-    const links = Array.from(document.querySelectorAll(".side nav a"));
-    if (!links.length) return;
-    const here = location.pathname.replace(/\/+$/, "") || "/";
-    let best = null;
-    let bestLength = -1;
-    links.forEach(function (link) {
-      let path;
-      try {
-        path = new URL(link.href, location.origin).pathname.replace(/\/+$/, "") || "/";
-      } catch (error) {
-        return;
-      }
-      const matches = path === "/" ? here === "/" : here === path || here.indexOf(path + "/") === 0;
-      if (matches && path.length > bestLength) {
-        best = link;
-        bestLength = path.length;
-      }
-    });
-    if (best) {
-      best.classList.add("active");
-      best.setAttribute("aria-current", "page");
-    }
-  }
-
   function wrapTables() {
     document.querySelectorAll("table.tbl").forEach(function (table) {
       const parent = table.parentElement;
@@ -67,45 +42,6 @@ function initSearch(){
     });
   }
 
-  function setUpDrawer() {
-    const toggle = document.getElementById("menuToggle");
-    const side = document.getElementById("side");
-    const overlay = document.getElementById("sideOverlay");
-    if (!toggle || !side) return;
-
-    function setOpen(open) {
-      side.classList.toggle("open", open);
-      if (overlay) overlay.classList.toggle("show", open);
-      document.body.classList.toggle("nav-open", open);
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-    }
-
-    toggle.addEventListener("click", function () {
-      setOpen(!side.classList.contains("open"));
-    });
-
-    if (overlay) {
-      overlay.addEventListener("click", function () {
-        setOpen(false);
-      });
-    }
-
-    side.querySelectorAll("nav a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        if (window.matchMedia("(max-width: 1024px)").matches) setOpen(false);
-      });
-    });
-
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") setOpen(false);
-    });
-
-    window.addEventListener("resize", function () {
-      if (window.innerWidth > 1024) setOpen(false);
-    });
-  }
-
   function chartDefaults() {
     if (!window.Chart) return;
     window.Chart.defaults.font.family =
@@ -115,9 +51,7 @@ function initSearch(){
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    markActiveNav();
     wrapTables();
-    setUpDrawer();
     chartDefaults();
   });
 })();

@@ -1,6 +1,6 @@
 # PROGRESS.md
 
-Started: 2026-10-21. Session 1. Last updated: 2026-11-30 (session 45, Zimbabwean university student portal extension part 1 complete).
+Started: 2026-10-21. Session 1. Last updated: 2026-11-30 (session 46, accessible navigation shell and one icon registry complete).
 
 ## Summary of existing state (read)
 - Apps: `accounts` (User with role admin/registrar/bursar/lecturer/student/parent + `role_required`), `academics` (Programme/Course/Enrollment/Attendance/Activity/Announcement/TimetableEntry/SchoolClass/Subject/AcademicYear/Term/ExamSitting/GradeBand/Guardian + balances_by_student, student search API, portals for student/parent/lecturer), `finance` (Invoice/Payment/Waiver/MoneyLog with overpayment/waiver guards + receipt numbers, audit + reports + exports).
@@ -1311,3 +1311,118 @@ institutional email and sign out everywhere.
       showed only the expected `core.email.W001`; `python manage.py
       makemigrations --check --dry-run` reported "No changes detected"; full
       `python -m pytest -q` suite **1,928 passed, 236 warnings in 653.64s**.
+
+
+## Session 46 - Accessible navigation shell and one icon registry (2026-11-30)
+
+The brief was one navigation pattern for every signed-in role, one icon registry
+for both signed-in and public surfaces, and no emoji in documents or email
+subjects. The existing pages, permissions, tenant rules and workflows were kept;
+the shell and the icon table were rebuilt around them.
+
+### Decisions
+- [x] The single registry lives in `core/icons.py`; templates request a concept
+      key and never type an emoji. `{% icon %}`, `{% icon_for %}`,
+      `{% icon_style %}` and `|icon_name` live in
+      `core/templatetags/icons.py`.
+- [x] The two styles are `emoji` (default, system emoji font stack) and `line`
+      (small inline SVG from a shared path table). `APP_ICON_STYLE` sets the
+      platform default; `Institution.settings["icon_style"]` overrides it;
+      `settings["formal_mode"]` or `?formal=1` hides decoration. Both are read
+      by `core.appearance.appearance` and used from template context.
+- [x] Health uses the older hospital symbol (`U+1F3E5`) instead of the
+      Unicode 13 stethoscope, so older Android phones in the target market do
+      not show a missing glyph. No emoji newer than Unicode 12 is registered.
+- [x] Navigation state is per user: `edusphere.nav.collapsed.<user pk>` and
+      `edusphere.nav.groups.<user pk>`. `static/js/prepaint.js` applies the
+      theme and rail state in `<head>` before paint; `static/js/navigation.js`
+      owns the toggle, drawer, focus trap, groups, swipe and tabs. Both are
+      external files, so no inline-script CSP allowance was added.
+- [x] The service worker is served dynamically from `core.views.service_worker()`
+      with placeholders in `static/js/sw.js`. Its cache name is derived from
+      the resolved static URLs plus readable file contents, so a rebrand or
+      hashed deploy gets a new name and activation deletes the old caches.
+
+### Built and verified
+- [x] Desktop sidebar collapses from the top button or `[` to an icon rail.
+      Titles and aria-labels remain on the links; headings fold and remember
+      their state; the current page has `aria-current`, bold text, a bar and a
+      dot. CSS defaults to expanded and `no-js` keeps the sidebar visible.
+- [x] Tablet/phone drawer opens from the top menu with an overlay, an
+      `aria-expanded` toggle and a Tab focus trap. It closes on outside tap,
+      Escape, link choice, left swipe, resize and the menu button. Phone tabs
+      show Home, Timetable, Results, Fees and More for students, with an
+      equivalent five for other roles and platform staff.
+- [x] Applied the registry to sidebar and public links, page crumbs, dashboard
+      cards, notices, user lists, the 403 empty state, buttons, badges, table
+      actions, the generic HTML email and the brown public header. Decorative
+      icons are `aria-hidden="true"`; the one icon-only public menu button has a
+      registry `aria-label`. No message announces a graduation cap before menu
+      items.
+- [x] Added the appearance section to the institution settings screen behind
+      `admin.manage_branding`; saving merges into the existing JSON settings and
+      writes `institution.appearance_updated` without secrets.
+- [x] `strip_emoji()` is called on queued and sent subjects and on every shared
+      PDF text helper (`core.document_header`, finance receipts/invoices,
+      academics/admissions/finance/studentportal/operations documents). The
+      optional email icon is HTML-body only; the plain-text body is unchanged.
+- [x] Added `core/tests/test_navigation_shell.py` (30 tests): aria state
+      contracts, external/no-inline scripts, JS-off fallbacks, registry keys,
+      emoji/SVG fallbacks, formal mode, responsive breakpoints and reduced
+      motion, settings/audit, PDF/email subjects, service worker cache, no emoji
+      literals in templates, and a six-role signed-in render sweep.
+- [x] Fixed two issues found while hardening: the public dark-mode icon rule
+      was applying even when the visitor had explicitly chosen light, and the
+      collapsed rail hid links belonging to a folded group. Both are corrected
+      and covered by the CSS/source checks.
+- [x] Verification: focused suite **30 passed**; full `python -m pytest -q
+      --disable-warnings` suite **1,958 passed, 236 warnings in 1344.94s**;
+      `python -m ruff check .` clean; `python manage.py check` shows only the
+      expected `core.email.W001`; `python manage.py makemigrations --check
+      --dry-run` reports "No changes detected"; all templates compile and a
+      scan of `templates/**/*.html` finds zero emoji code points.
+
+### Manual hand-test script
+1. Desktop at 1280px: sign in as each of admin, registrar, bursar, lecturer,
+   student and parent. The sidebar is expanded and every link shows an icon plus
+   text. Press `[` outside an input (or click Collapse): only icons remain,
+   tooltips appear on hover/focus, and the current page keeps its bar/dot/bold
+   marker. Reload; the rail state is unchanged. Press `[` again to expand.
+2. Still on desktop: fold a heading (for example Finance), reload, then check
+   it stayed folded. Collapse the rail with that group folded: its links are
+   still visible as icons. Expand again: the group is still folded.
+3. Keyboard only: Tab to the skip link and activate it; focus lands on main.
+   Tab to the menu/collapse buttons and check the visible focus ring and that
+   `aria-expanded` changes. With the phone drawer open, Tab cycles only inside
+   the drawer; Escape closes it and returns focus to the menu button.
+4. Tablet at 900px: the sidebar is hidden. Click the top menu; the drawer slides
+   in, the overlay shows and `aria-expanded="true"`. Click the overlay, press
+   Escape, click a link, swipe left from the drawer edge, and resize the window
+   one at a time; each closes the drawer and `aria-expanded` becomes false.
+5. Phone at 390px: the five bottom tabs are visible. For a student they read
+   Home, Timetable, Results, Fees and More; the active tab has the bar/dot/bold
+   marker. Tap each tab and confirm the destination and active marker.
+6. Public pages at phone width: the brown header still shows the wordmark,
+   theme button and a labelled menu button. Open/close the menu and confirm the
+   icon is announced as Menu, not as an unlabelled glyph. Toggle dark mode and
+   reload; no inline script appears in view-source and there is no theme flash.
+7. Institution settings as an administrator with `admin.manage_branding`:
+   choose Simple line icons, save and reload any signed-in page. Every registry
+   icon is now a small line SVG and no emoji remains in the page text. Tick
+   Formal mode and save; decorative icons disappear while text labels and any
+   standalone labelled icon remain. Append `?formal=1`; the same decoration-free
+   view appears without changing the saved setting. Switch back to Emoji.
+8. Documents and email: generate a receipt, invoice, report card, certificate,
+   ID card and fee statement PDF, plus a fee-reminder email. No emoji appears in
+   any PDF, receipt, subject line or certificate. Send a plain notice email and
+   confirm the HTML body may carry one small registry icon while the plain-text
+   part and subject stays clean.
+9. Service worker: register `/sw.js`, load the app once online, note the
+   `vanpere-shell-...` cache name in DevTools, change a shell file and reload.
+   The new cache name appears, the old cache is deleted on activation, offline
+   navigation still falls back to `/offline/`, and no signed-in HTML page is
+   cached.
+10. Disable JavaScript and reload a signed-in page: the sidebar and all links
+    are visible and usable; the drawer/collapse controls are hidden. Re-enable
+    JavaScript and confirm the remembered rail and group states return without
+    a flash.
