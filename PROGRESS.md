@@ -1297,4 +1297,17 @@ institutional email and sign out everywhere.
       `python manage.py check` showed only the expected `core.email.W001`;
       `python manage.py makemigrations --check --dry-run` reported "No changes
       detected"; full `python -m pytest -q` suite **1,928 passed, 236 warnings
-      in 1292.49s**.
+      in 1292.49s**. Part 2 was committed locally as `7997370`.
+
+### Part 3 - Manual test report and cleanup
+- [x] Added `docs/STUDENT_PORTAL_MANUAL_TESTS.md`. It lists prerequisites,
+      module-switch setup, staff permissions and settings; gives one step-by-step
+      hand test for each of the 17 feature groups with negative checks; and
+      records cross-cutting switch/tenant checks and the verification commands.
+- [x] Confirmed the temporary baseline worktree was clean and removed
+      `C:\Users\Jeffrey\AppData\Local\Temp\opencode\edusphere-baseline`. Only the
+      main worktree remains.
+- [x] Final verification: `python -m ruff check .` passed; `python manage.py check`
+      showed only the expected `core.email.W001`; `python manage.py
+      makemigrations --check --dry-run` reported "No changes detected"; full
+      `python -m pytest -q` suite **1,928 passed, 236 warnings in 653.64s**.

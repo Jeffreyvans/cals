@@ -785,8 +785,8 @@ Status legend: [ ] not started, [~] in progress, [x] done.
 - [ ] Part D - Tests, hardening, full suite/ruff/makemigrations/checks.
 
 ## PHASE 19 - Zimbabwean university student portal extension (2026-11-30)
-Status: parts 1-2 complete, part 3 pending. Every new feature is off by default
-and is switched on per institution with an `InstitutionModule` row.
+Status: all three parts complete. Every new feature is off by default and is
+switched on per institution with an `InstitutionModule` row.
 
 ### Inventory done before building
 Existing foundations were kept and reused; none was rebuilt:
@@ -856,3 +856,14 @@ Missing groups implemented in the new `studentportal` app:
       makemigrations --check --dry-run` reports "No changes detected";
       focused suite **18 passed**; full suite **1,928 passed, 236 warnings in
       1292.49s**.
+
+### Part 3 - Manual test report and cleanup
+- [x] Added `docs/STUDENT_PORTAL_MANUAL_TESTS.md` with prerequisites, switch
+      setup, one hand-test section for each of the 17 groups, negative checks
+      and the exact verification commands.
+- [x] Removed the temporary baseline worktree used to compare behaviour before
+      the extension.
+- [x] Final verification: `python -m ruff check .` clean; `python manage.py check`
+      shows only the expected `core.email.W001`; `python manage.py
+      makemigrations --check --dry-run` reports "No changes detected"; full
+      suite **1,928 passed, 236 warnings in 653.64s**.
