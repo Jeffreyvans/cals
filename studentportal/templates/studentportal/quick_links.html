@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Quick links · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Quick links and downloads</h1><p class="muted">Handbooks, forms, calendars and external links.</p></div></div>
+<div class="dash-grid">
+<section class="card half"><h2>Add a link or file</h2><form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Save</button></form></section>
+<section class="card half"><h2>Current links</h2><ul class="plain-list">{% for row in rows %}<li>{{ row.title }} · {{ row.get_category_display }}</li>{% empty %}<li class="empty">None yet.</li>{% endfor %}</ul></section></div>
+{% endblock %}

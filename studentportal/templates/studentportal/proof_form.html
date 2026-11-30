@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Upload proof of payment · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Upload proof of payment</h1><p class="muted">For bank deposits and transfers made outside the portal.</p></div></div>
+<section class="card"><form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Send to bursar</button></form></section>
+{% endblock %}

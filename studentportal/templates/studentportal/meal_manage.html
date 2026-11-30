@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Meal eligibility · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Meal eligibility</h1><p class="muted">Record who qualifies for subsidised meals.</p></div></div>
+<section class="card"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Save entitlement</button></form></section>
+<section class="card"><table class="table"><thead><tr><th>Student</th><th>Eligible</th><th>Valid until</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.student.user.get_full_name|default:row.student.user.username }}</td><td>{{ row.eligible|yesno:"Yes,No" }}</td><td>{{ row.valid_until|date:"d M Y"|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="3">No entitlements recorded.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

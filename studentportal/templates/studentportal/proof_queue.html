@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Proof of payment queue · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Proof of payment queue</h1><p class="muted">Approve, reject with a reason, or match an upload to an invoice.</p></div></div>
+<section class="card">
+{% for row in rows %}
+<article class="mini-item"><h2>{{ row.student.name }} · {{ row.reference }}</h2>
+<p>{{ CUR }}{{ row.amount }} · {{ row.paid_on|date:"d M Y" }} · {{ row.bank|default:"Bank not stated" }} · <a href="{{ row.file.url }}">View document</a></p>
+<form method="post" action="{% url 'studentportal:proof_decide' token=row.public_id %}">{% csrf_token %}
+<select name="invoice" aria-label="Invoice"><option value="">Choose invoice</option>{% for inv in row.student.invoices.all %}<option value="{{ inv.pk }}">{{ inv.number|default:inv.pk }} · {{ inv.balance }}</option>{% endfor %}</select>
+<input name="reason" placeholder="Reason if rejecting" aria-label="Reason if rejecting">
+<button class="btn primary" name="decision" value="approve" type="submit">Approve</button>
+<button class="btn ghost" name="decision" value="reject" type="submit">Reject</button>
+</form></article>
+{% empty %}<p class="empty">The queue is clear.</p>{% endfor %}
+</section>
+{% endblock %}

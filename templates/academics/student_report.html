@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load hierarchy_tags %}{% block content %}
+{% extends "base.html" %}{% load hierarchy_tags %}{% load perms %}{% block content %}
 <div class="noprint">
   <button class="btn" onclick="window.print()">Print report</button>
   {% if user.role == 'student' %}<a class="btn ghost" href="{% url 'my_report_pdf' %}">Download PDF</a> <a class="btn ghost" href="{% url 'my_transcript_pdf' %}">Transcript PDF</a>
@@ -16,6 +16,7 @@
 {% if user.role == 'lecturer' %}<p class="muted">This report only shows the courses and subjects you teach.</p>{% endif %}
 {% if withheld %}<p class="card"><b>Results withheld.</b> {{ withheld }} result{{ withheld|pluralize }} cannot be shown because fees are outstanding. The bursar can release them for a term with a written reason.</p>{% endif %}
 {% if pending %}<p class="muted">{{ pending }} result{{ pending|pluralize }} still awaiting moderation or release.</p>{% endif %}
+{% if evaluation_gate %}<p class="card"><b>Evaluation first.</b> {{ evaluation_gate_explanation|default:"Your institution asks you to complete outstanding lecturer or module evaluations before this term's results are shown. Your marks are safe and will appear here as soon as the evaluations are done." }}{% modules request as portal_on %}{% if "student_evaluations" in portal_on %} <a href="{% url 'studentportal:evaluations' %}">Go to my evaluations</a>{% endif %}</p>{% endif %}
 
 {% if gpa_series %}
 <div class="card" style="margin:16px 0;">

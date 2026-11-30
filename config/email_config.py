@@ -67,10 +67,15 @@ def select_email_settings(env, *, timeout=10, debug=True):
             "MAILJET_API_URL": mailjet_api_url,
         })
         if not (mailjet_key and mailjet_secret):
-            warnings.append(
+            message = (
                 "EMAIL_PROVIDER=mailjet but MAILJET_API_KEY and/or "
                 "MAILJET_SECRET_KEY are missing; Mailjet will reject every send."
             )
+            if not debug:
+                # A production boot with a provider that cannot send is worse
+                # than no boot at all: silent message loss looks like success.
+                raise ValueError(message)
+            warnings.append(message)
     elif provider == "resend":
         anymail.update({
             "RESEND_API_KEY": resend_key,

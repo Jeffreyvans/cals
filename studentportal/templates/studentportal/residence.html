@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Accommodation · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Accommodation</h1><p class="muted">Apply for a place, or ask the boarding office for a change.</p></div></div>
+{% if rules %}<section class="card"><h2>Residence rules</h2><p>{{ rules }}</p></section>{% endif %}
+{% if boarder %}<section class="card"><h2>My room</h2><p>{{ boarder.room }} · {{ boarder.room.hostel|default:"" }}</p></section>{% endif %}
+<section class="card"><h2>Apply for residence</h2>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="apply">{{ form.as_p }}<button class="btn primary" type="submit">Submit application</button></form>
+</section>
+<section class="card"><h2>Room change or check-out</h2>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="request">{{ request_form.as_p }}<button class="btn primary" type="submit">Send request</button></form>
+</section>
+<section class="card"><h2>My applications</h2>
+  <table class="table"><thead><tr><th>Preference</th><th>From</th><th>Status</th><th>Room</th></tr></thead><tbody>
+    {% for row in applications %}<tr><td>{{ row.hostel_preference|default:"—" }}</td><td>{{ row.preferred_from|date:"d M Y" }}</td><td>{{ row.get_status_display }}</td><td>{{ row.room|default:"—" }}</td></tr>
+    {% empty %}<tr><td colspan="4">No applications yet.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+<section class="card"><h2>My requests</h2><ul class="plain-list">{% for row in requests %}<li>{{ row.get_kind_display }} · {{ row.get_status_display }} · {{ row.created_at|date:"d M Y" }}</li>{% empty %}<li>No requests yet.</li>{% endfor %}</ul></section>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.title }} · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ obj.title }}</h1><p class="muted">{{ obj.description }}</p></div></div>
+<div class="dash-grid">
+<section class="card half"><h2>Add question</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Add</button></form></section>
+<section class="card half"><h2>Questions</h2><ul class="plain-list">{% for q in obj.questions.all %}<li>{{ q.text }} · {{ q.get_kind_display }}</li>{% empty %}<li class="empty">No questions yet.</li>{% endfor %}</ul></section></div>
+{% endblock %}

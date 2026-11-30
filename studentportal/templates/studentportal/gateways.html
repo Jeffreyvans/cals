@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Payment gateways · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Payment gateways</h1><p class="muted">Switch on the payment options your institution supports.</p></div></div>
+<div class="dash-grid">
+<section class="card half"><h2>Add option</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Save</button></form></section>
+<section class="card half"><h2>Options</h2><ul class="plain-list">{% for row in rows %}<li>{{ row.get_code_display }} · {% if row.enabled %}Enabled{% else %}Off{% endif %}</li>{% empty %}<li class="empty">None configured.</li>{% endfor %}</ul></section></div>
+{% endblock %}

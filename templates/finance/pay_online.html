@@ -2,8 +2,21 @@
 <h1>Pay online</h1>
 <p>{{ invoice.student.name }} · {{ invoice.description }}</p>
 <p>Outstanding: <b>{{ invoice.institution.currency }} {{ invoice.balance }}</b></p>
+{% if payment_started %}
+<section class="card"><h2>{{ gateway_label }}</h2>
+  <p>Your payment reference is <b>{{ reference }}</b>. Keep this reference.</p>
+  {% if gateway_code == "ecocash" %}<p>Pay it in the EcoCash app. Your invoice will update when the payment is confirmed.</p>
+  {% elif gateway_code == "bank" %}<p>Transfer using this reference. Your invoice will update when the bank confirms it.</p>
+  {% else %}<p>Your payment is being checked.</p>{% endif %}
+</section>
+{% else %}
 <form method="post" data-idempotent>{% csrf_token %}
 <input type="hidden" name="idempotency_key" value="{{ idempotency_key|default:'' }}">
+<input type="hidden" name="gateway" value="{{ gateway_code }}">
+{% if options|length > 1 %}<label for="gateway_choice">Payment method</label>
+<select id="gateway_choice" name="gateway">{% for option in options %}<option value="{{ option.code }}" {% if option.code == gateway_code %}selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% endif %}
 <label>Amount <input type="number" name="amount" step="0.01" min="0.01" value="{{ invoice.balance }}"></label>
-<button class="btn">Continue to Paynow</button></form>
+<button class="btn">Continue with {{ gateway_label }}</button></form>
+{% if gateway_code == "ecocash" or gateway_code == "bank" %}<p class="muted">No card or PIN details are collected here.</p>{% endif %}
+{% endif %}
 {% endblock %}

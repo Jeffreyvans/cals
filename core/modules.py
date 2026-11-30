@@ -38,6 +38,23 @@ ALL_MODULES = [
     "sponsor_portal",
     "white_label",
     "reseller",
+    # Student portal features. Off until an institution switches them on, so
+    # existing tenants keep exactly the screens they had before this release.
+    "student_tasks",
+    "student_notices",
+    "student_programmes",
+    "student_fees_extra",
+    "student_evaluations",
+    "student_results_gate",
+    "student_document_requests",
+    "student_residence",
+    "student_learning",
+    "student_wellbeing",
+    "student_detail_changes",
+    "student_consent_centre",
+    "student_services",
+    "student_email",
+    "student_security",
 ]
 
 # The name each module is given on the screens.
@@ -75,6 +92,21 @@ MODULE_LABELS = {
     "sponsor_portal": "Sponsor and donor portal",
     "white_label": "White-label and custom domains",
     "reseller": "Reseller accounts",
+    "student_tasks": "Action required tasks",
+    "student_notices": "Pinned notices and quick links",
+    "student_programmes": "My programmes history",
+    "student_fees_extra": "Proof of payment and payment tracing",
+    "student_evaluations": "Course and lecturer evaluations",
+    "student_results_gate": "Evaluation requirement for results",
+    "student_document_requests": "Official document requests",
+    "student_residence": "Accommodation applications",
+    "student_learning": "Online classes and library hub",
+    "student_wellbeing": "Wellbeing appointments",
+    "student_detail_changes": "Personal detail corrections",
+    "student_consent_centre": "Student consent centre",
+    "student_services": "Student employment, meals and bank referral",
+    "student_email": "Institutional email address",
+    "student_security": "Sign out everywhere",
 }
 
 

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Detail corrections · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Personal detail corrections</h1><p class="muted">Approve only when the supporting document matches.</p></div></div>
+<section class="card">
+{% for row in rows %}<article class="mini-item">
+  <h2>{{ row.student.user.get_full_name|default:row.student.user.username }} · {{ row.get_field_display }}</h2>
+  <p>Current: {{ row.current_value|default:"Not on file" }}</p>
+  <p>Proposed: {{ row.proposed_value }}</p>
+  {% if row.document %}<p><a href="{{ row.document.url }}">View supporting document</a></p>{% endif %}
+  <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="request" value="{{ row.public_id }}">
+    <input type="text" name="reason" placeholder="Optional note" aria-label="Note">
+    <button class="btn primary" type="submit" name="decision" value="approve">Approve</button>
+    <button class="btn danger" type="submit" name="decision" value="reject">Reject</button>
+  </form>
+</article>{% empty %}<p class="empty">No correction requests to review.</p>{% endfor %}
+</section>
+{% endblock %}

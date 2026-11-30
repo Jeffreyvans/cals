@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load perms %}
+{% block title %}Institutional email · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Institutional email</h1><p class="muted">Your official address and webmail, if your institution provides them.</p></div></div>
+<section class="card"><dl class="detail-list">
+  <dt>Email address</dt><dd>{% if address %}<a href="mailto:{{ address }}">{{ address }}</a>{% else %}Not configured by this institution{% endif %}</dd>
+  {% if webmail_url %}<dt>Webmail</dt><dd><a href="{{ webmail_url }}">Open webmail</a></dd>{% endif %}
+</dl></section>
+{% modules request as on %}
+{% if "student_security" in on %}<section class="card"><h2>Signed-in devices</h2><p class="muted">This signs you out of every other browser and device, but keeps this session open.</p>
+  <form method="post" action="{% url 'studentportal:sign_out_everywhere' %}">{% csrf_token %}<button class="btn danger" type="submit">Sign out everywhere else</button></form>
+</section>{% endif %}
+{% endblock %}

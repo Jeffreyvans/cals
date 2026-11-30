@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Locate a missing payment · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Locate a missing payment</h1><p class="muted">We search imported bank lines for your reference, date and amount.</p></div></div>
+<div class="dash-grid">
+<section class="card half"><h2>Search</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Search bank lines</button></form></section>
+<section class="card half"><h2>My searches</h2><ul class="plain-list">{% for row in rows %}<li>{{ row.reference }} · {{ CUR }}{{ row.amount }} · {{ row.get_status_display }}{% if row.ticket_no %} · {{ row.ticket_no }}{% endif %}</li>{% empty %}<li class="empty">No searches yet.</li>{% endfor %}</ul><p><a class="btn ghost" href="{% url 'studentportal:proof_upload' %}">Upload proof instead</a></p></section></div>
+{% endblock %}

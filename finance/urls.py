@@ -116,4 +116,5 @@ urlpatterns = [
     path("pay-online/<int:pk>/", v.pay_online, name="pay_online"),
     path("paynow/return/", v.paynow_return, name="paynow_return"),
     path("paynow/webhook/", v.paynow_webhook, name="paynow_webhook"),
+    path("<str:code>/webhook/", v.payment_webhook, name="payment_webhook"),
 ]

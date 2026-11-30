@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}My evaluations · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>My evaluations</h1><p class="muted">Your answers are anonymous. Completion is recorded separately.</p></div></div>
+<section class="card"><h2>Outstanding</h2>
+{% for row in rows %}<p><a class="btn ghost" href="{% url 'studentportal:evaluation_fill' token=row.public_id %}">{{ row.title }}</a> {% if row.course %}<span class="muted">{{ row.course.code }}</span>{% endif %}</p>{% empty %}<p class="empty">Nothing outstanding.</p>{% endfor %}
+</section>
+{% if done %}<section class="card"><h2>Completed</h2><ul class="plain-list">{% for row in done %}<li>{{ row.form.title }} · {{ row.completed_at|date:"d M Y" }}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

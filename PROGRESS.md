@@ -1,6 +1,6 @@
 # PROGRESS.md
 
-Started: 2026-10-21. Session 1. Last updated: 2026-11-26 (session 44, enterprise white-label and reseller portal complete).
+Started: 2026-10-21. Session 1. Last updated: 2026-11-30 (session 45, Zimbabwean university student portal extension part 1 complete).
 
 ## Summary of existing state (read)
 - Apps: `accounts` (User with role admin/registrar/bursar/lecturer/student/parent + `role_required`), `academics` (Programme/Course/Enrollment/Attendance/Activity/Announcement/TimetableEntry/SchoolClass/Subject/AcademicYear/Term/ExamSitting/GradeBand/Guardian + balances_by_student, student search API, portals for student/parent/lecturer), `finance` (Invoice/Payment/Waiver/MoneyLog with overpayment/waiver guards + receipt numbers, audit + reports + exports).
@@ -1219,3 +1219,53 @@ it establishes one narrow, testable boundary to the model provider.
 - [x] Continued (2026-11-30, pass 2): added `StudentRequest.response_due_at/is_overdue` computed SLA properties; surfaced SLA on request centre; added dashboard goals/requests card and due-soon goal reminders; improved goals/study-plan template a11y and added `my_goals_ics` export (`/me/goals/export.ics`) for calendar integration; added `RequestAndGoalPolishTests` (3 tests).
 - [x] Verification (2026-11-30, pass 2): `ruff check .` pass; `python manage.py makemigrations --check --dry-run` pass (`core.email.W001` only); `academics.tests.test_student_portal_requirements.SensitiveLoggingTests` 5 OK, `RequestAndGoalPolishTests` 3 OK.
 - [ ] Remaining polish: richer request workflow rules/SLA automation/escalation, deeper goal reminders (notifications/calendar sync beyond ICS export), deeper library/activities integration, wellbeing counsellor workflow polish, full WCAG 2.1 AA audit across every new page, stronger perf budget (~300KB first-load) enforcement, broader export/view logging across every remaining sensitive surface, full under-18/privacy/no-tracker pass, and deeper item-18 coverage across all surfaces/workflows.
+
+## Session 45 - Zimbabwean university student portal extension (2026-11-30)
+
+The required inventory was completed first. Existing student dashboard,
+timetable, results/release rules, fees, attendance, assignments, LMS, documents,
+request centre, goals, achievements, library, messages, wellbeing, settings,
+offline shell, tenant isolation, audit logs and central email were retained and
+reused. The 17 missing groups were built in the new `studentportal` app: action
+tasks, pinned notices/quick links, programme history, extra payment gateways,
+proof of payment, missing-payment tracing, anonymous evaluations, the evaluation
+results gate, document requests, residence, learning hub, wellbeing slots and
+emergency contacts, detail corrections, consent centre, student services,
+institutional email and sign out everywhere.
+
+### Part 1 - Models, switches, screens, payment options and wiring
+- [x] Added `studentportal` with 22 tenant-scoped models and UUID public IDs.
+      Student-facing URLs carry the UUID token, never a student number or raw
+      integer primary key. Migrations `studentportal/0001` and
+      `academics/0032` were generated and committed with the code.
+- [x] Added 15 `student_*` module switches and labels. They are off by default,
+      so an existing institution keeps exactly the screens it had before.
+      Views, dashboard panels and the "More" links each check their own switch.
+- [x] Added all templates and wired `portal_extras()` into the existing
+      `academics.student_portal` view. The existing notices remain visible when
+      `student_notices` is off; the new pinned/link rendering only appears when
+      it is on.
+- [x] Added EcoCash and bank transfer options beside Paynow. Signed HMAC
+      webhooks reuse `GatewayTransaction`, `receive_payment()` and the
+      exactly-once ledger path. With `student_fees_extra` off, `pay_online()`
+      still offers Paynow only; with it on, only enabled `GatewayOption` rows
+      can be selected.
+- [x] Added a polite `evaluation_pending` results state controlled by
+      `student_results_gate` plus `SchoolSettings.evaluation_results_gate` and
+      a configurable explanation. It never shows a mark while the gate applies.
+- [x] Evaluation answers have no student foreign key; completion is tracked in
+      `EvaluationCompletion`, with aggregates computed from answers only.
+- [x] Consent changes are append-only `ConsentChoice` rows at version
+      `2026-11-30`; withdrawal creates a new row and retires the previous one.
+- [x] `core.uploads.document_upload_to()` is now a deconstructible callable so
+      migrations serialise it. Production Mailjet misconfiguration now fails
+      fast; this also fixes the two baseline `config.tests.test_env` failures
+      that predated this work.
+- [x] Fixed two invalid `{% for a in pinned_notices if links_on %}` template
+      loops found by the first full-suite run, without hiding the existing
+      notices when the new module is off.
+- [x] Verification after part 1: `python -m ruff check .` passed; `python
+      manage.py check` showed only the expected `core.email.W001`; `python
+      manage.py makemigrations --check --dry-run` reported "No changes
+      detected"; full `python -m pytest -q` suite **1,910 passed, 236 warnings
+      in 1014.94s**.

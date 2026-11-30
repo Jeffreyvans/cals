@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Wellbeing support · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Wellbeing support</h1><p class="muted">Private appointments. Details here do not appear on your dashboard.</p></div></div>
+<section class="card"><h2>Book an appointment</h2>
+  {% for slot in slots %}<article class="mini-item"><p>{{ slot }} · {{ slot.counsellor.get_full_name|default:slot.counsellor.username }} · {{ slot.bookings.count }}/{{ slot.capacity }} booked</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="slot" value="{{ slot.public_id }}"><input type="hidden" name="action" value="book"><button class="btn primary" type="submit">Book</button></form>
+  </article>{% empty %}<p class="empty">No appointment slots are open right now.</p>{% endfor %}
+</section>
+<section class="card"><h2>My appointments</h2><ul class="plain-list">{% for row in bookings %}<li>{{ row.slot }} · {{ row.get_status_display }}</li>{% empty %}<li>No appointments booked.</li>{% endfor %}</ul></section>
+{% if sessions %}<section class="card"><h2>Past sessions</h2><ul class="plain-list">{% for row in sessions %}<li>{{ row.created_at|date:"d M Y" }}</li>{% endfor %}</ul></section>{% endif %}
+<section class="card"><h2>Emergency contacts</h2><ul class="plain-list">{% for row in contacts %}<li><strong>{{ row.label }}</strong> · <a href="tel:{{ row.phone }}">{{ row.phone }}</a>{% if row.detail %} · {{ row.detail }}{% endif %}</li>{% empty %}<li>No emergency contacts have been published.</li>{% endfor %}</ul></section>
+{% endblock %}

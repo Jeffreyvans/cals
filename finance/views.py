@@ -1426,6 +1426,19 @@ def _can_pay_invoice(user, invoice):
     return False
 
 
+def _online_gateway_options(request):
+    """Codes this institution is allowed to use on the pay page.
+
+    Existing schools keep Paynow when the extra payment switches are off, so
+    enabling the new module cannot break their current flow.
+    """
+    from studentportal.services import enabled_gateways, feature_enabled
+
+    if not feature_enabled("student_fees_extra", request):
+        return {"paynow": None}
+    return {row.code: row for row in enabled_gateways(request)}
+
+
 @module_required("finance")
 @login_required
 def pay_online(request, pk):
@@ -1434,28 +1447,47 @@ def pay_online(request, pk):
     invoice = get_object_or_404(Invoice, pk=pk)
     if not _can_pay_invoice(request.user, invoice):
         raise PermissionDenied("You cannot pay this invoice.")
+    options = _online_gateway_options(request)
+    code = (request.POST.get("gateway") or request.GET.get("gateway") or "paynow").lower()
+    if code not in options:
+        raise PermissionDenied("This payment option is not enabled for your institution.")
+    selected = options[code]
+    context = {
+        "invoice": invoice, "gateway_code": code,
+        "gateway_label": getattr(selected, "label", "") or code.title(),
+        "options": [
+            {"code": key, "label": getattr(row, "label", "") or key.title()}
+            for key, row in options.items()
+        ],
+        "payment_started": False,
+    }
+    return_url = request.build_absolute_uri(reverse("paynow_return"))
+    result_url = request.build_absolute_uri(f"/finance/{code}/webhook/")
     if request.method == "POST":
         amount = request.POST.get("amount") or invoice.balance
-        key, previous = begin(request, f"payment:{invoice.pk}")
+        key, previous = begin(request, f"payment:{invoice.pk}:{code}")
         if previous and previous.get("redirect_url"):
             return redirect(previous["redirect_url"])
+        if previous and previous.get("reference"):
+            context.update({"payment_started": True, "reference": previous["reference"]})
+            return render(request, "finance/pay_online.html", context)
         try:
-            _transaction, redirect_url = gateways.start_online_payment(
-                invoice, Decimal(str(amount)), key,
-                return_url=request.build_absolute_uri("/finance/paynow/return/"),
-                result_url=request.build_absolute_uri("/finance/paynow/webhook/"))
+            transaction, redirect_url = gateways.start_online_payment(
+                invoice, Decimal(str(amount)), key, gateway_code=code,
+                return_url=return_url, result_url=result_url)
         except gateways.GatewayError:
             from core.errors import add_error_message
 
             add_error_message(request, "EXT-PAY")
         else:
-            finish(key, {"redirect_url": redirect_url})
-            return redirect(redirect_url)
+            if redirect_url:
+                finish(key, {"redirect_url": redirect_url})
+                return redirect(redirect_url)
+            finish(key, {"reference": transaction.reference})
+            context.update({"payment_started": True, "reference": transaction.reference})
     key = request.POST.get("idempotency_key") or new_key()
-    return render(
-        request, "finance/pay_online.html",
-        {"invoice": invoice, "idempotency_key": key},
-    )
+    context["idempotency_key"] = key
+    return render(request, "finance/pay_online.html", context)
 
 
 def paynow_return(request):
@@ -1464,7 +1496,12 @@ def paynow_return(request):
 
     transaction = GatewayTransaction.objects.filter(reference=reference).first()
     if transaction is not None:
-        gateways.get_gateway("paynow").poll(transaction)
+        try:
+            gateways.get_gateway(transaction.provider).poll(transaction)
+        except gateways.GatewayError:
+            from core.errors import add_error_message
+
+            add_error_message(request, "EXT-PAY")
     messages.success(request, "Thank you. Your payment status is being checked.")
     if getattr(request.user, "role", "") == "parent":
         return redirect("parent_portal")
@@ -1472,18 +1509,23 @@ def paynow_return(request):
 
 
 @csrf_exempt
-def paynow_webhook(request):
-    """Provider callback: the Paynow signature is the authentication, not a CSRF token."""
+def payment_webhook(request, code):
+    """Signed provider callback: the signature authenticates, not a session."""
     from django.http import JsonResponse
 
     from core.errors import error_json
 
-    if request.method != "POST":
+    if request.method != "POST" or code not in ("paynow", "ecocash", "bank"):
         return error_json(request, "INPUT-INVALID", 405)
     try:
-        gateways.get_gateway("paynow").handle_webhook(
-            request.POST, request.POST.get("hash", ""))
+        gateways.get_gateway(code).handle_webhook(
+            request.POST, request.POST.get("signature") or request.POST.get("hash", ""))
     except gateways.GatewayError:
         # Never echo a provider message: it may contain keys or account data.
         return error_json(request, "EXT-PAY", 502)
     return JsonResponse({"status": "ok"})
+
+
+@csrf_exempt
+def paynow_webhook(request):
+    return payment_webhook(request, "paynow")

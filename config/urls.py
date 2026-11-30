@@ -57,6 +57,7 @@ urlpatterns = [
     path("labs/", include("labs.urls")),
     path("ict/", include("ict_helpdesk.urls")),
     path("ai/", include("ai.urls")),
+    path("portal/", include("studentportal.urls")),
     path("", include("academics.urls")),
 ]
 

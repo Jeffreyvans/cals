@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Action required · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Action required</h1><p class="muted">Things your institution has asked you to do.</p></div></div>
+<section class="card">
+  {% for row in rows %}
+    <article class="mini-item" {% if row.is_overdue %}style="border-left:4px solid #b91c1c;padding-left:10px"{% endif %}>
+      <h2>{{ row.title }}</h2>
+      <p>{{ row.description|default:"No extra details." }}</p>
+      <p class="muted">
+        {{ row.get_kind_display }} · {{ row.get_priority_display }} priority ·
+        {% if row.due_date %}Due {{ row.due_date|date:"d M Y" }}{% else %}No due date{% endif %}
+        {% if row.is_overdue %}<strong> · Overdue</strong>{% endif %}
+      </p>
+      <form method="post" class="inline-form">{% csrf_token %}
+        <input type="hidden" name="task" value="{{ row.public_id }}">
+        <input type="hidden" name="action" value="complete">
+        {% if row.link %}<a class="btn ghost" href="{{ row.link }}">Open task</a>{% endif %}
+        <button class="btn primary" type="submit">Mark complete</button>
+      </form>
+    </article>
+  {% empty %}
+    <p class="empty">Nothing needs your attention. Well done.</p>
+  {% endfor %}
+</section>
+{% if done %}<section class="card"><h2>Recently completed</h2><ul class="plain-list">{% for row in done %}<li>{{ row.task.title }} · {{ row.completed_at|date:"d M Y" }}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

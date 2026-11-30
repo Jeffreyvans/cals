@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Emergency contacts · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Emergency contacts</h1><p class="muted">These numbers are shown on the private wellbeing page.</p></div></div>
+<section class="card"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Save contact</button></form></section>
+<section class="card"><table class="table"><thead><tr><th>Label</th><th>Phone</th><th>Detail</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.label }}</td><td>{{ row.phone }}</td><td>{{ row.detail }}</td></tr>
+{% empty %}<tr><td colspan="3">No contacts yet.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

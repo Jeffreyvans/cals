@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Request {{ obj.public_id|stringformat:"s"|slice:":8" }} · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ obj.get_kind_display }}</h1><p class="muted">Status: {{ obj.get_status_display }}</p></div></div>
+<section class="card">
+  <dl class="detail-list">
+    <dt>Reference</dt><dd>{{ obj.public_id }}</dd>
+    <dt>Delivery</dt><dd>{{ obj.get_delivery_display }}</dd>
+    <dt>Fee</dt><dd>{{ obj.fee_amount }}</dd>
+    <dt>Submitted</dt><dd>{{ obj.created_at|date:"d M Y H:i" }}</dd>
+    {% if obj.issued_at %}<dt>Ready at</dt><dd>{{ obj.issued_at|date:"d M Y H:i" }}</dd>{% endif %}
+    {% if obj.rejection_reason %}<dt>Reason</dt><dd>{{ obj.rejection_reason }}</dd>{% endif %}
+    {% if obj.note %}<dt>Your note</dt><dd>{{ obj.note }}</dd>{% endif %}
+  </dl>
+  {% if obj.status == "issued" %}<a class="btn primary" href="{% url 'studentportal:document_pdf' obj.public_id %}">Download PDF</a>{% endif %}
+  <p><a href="{% url 'studentportal:document_requests' %}">Back to requests</a></p>
+</section>
+{% endblock %}

@@ -88,6 +88,12 @@ class SchoolSettings(TenantModel):
         default=False, help_text="Allow students to submit private wellbeing support requests.")
     allow_student_student_messages = models.BooleanField(
         default=False, help_text="Allow students to message other students. Staff moderation still applies.")
+    evaluation_results_gate = models.BooleanField(
+        default=False,
+        help_text="Require a completed lecturer or module evaluation before term results are shown.")
+    evaluation_gate_explanation = models.TextField(
+        blank=True,
+        help_text="Plain-language reason shown when results are waiting on an evaluation.")
 
     class Meta:
         constraints = [
@@ -678,6 +684,9 @@ class Student(TenantModel):
         ALUMNI = "alumni", "Alumni"
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="student")
     student_no = models.CharField(max_length=20, blank=True)
+    id_number = models.CharField(
+        max_length=50, blank=True,
+        help_text="Official identity number. Shown only where the institution requires it.")
     programme = models.ForeignKey(Programme, on_delete=models.PROTECT, related_name="students")
     programme_year = models.ForeignKey(ProgrammeYear, null=True, blank=True,
         on_delete=models.SET_NULL, related_name="students",
@@ -1204,6 +1213,8 @@ class DocumentVerification(TenantModel):
         TRANSCRIPT = "transcript", "Academic transcript"
         PROOF_OF_ENROLMENT = "proof_of_enrolment", "Proof of enrolment"
         FEE_STATEMENT = "fee_statement", "Fee statement"
+        CERTIFICATE = "certificate", "Certificate"
+        CLEARANCE = "clearance", "Clearance letter"
 
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     student = models.ForeignKey(Student, on_delete=models.CASCADE,
@@ -1423,11 +1434,22 @@ class Announcement(TenantModel):
     posted_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name="announcements")
     posted = models.DateTimeField(auto_now_add=True)
+    is_pinned = models.BooleanField(default=False,
+        help_text="Keep this notice at the top of the student notice list.")
+    link = models.CharField(max_length=300, blank=True,
+        help_text="Optional safe address for readers who want more detail.")
     class Meta:
         ordering = ["-posted"]
 
     def __str__(self):
         return self.title
+
+    def clean(self):
+        super().clean()
+        if self.link and not (
+            self.link.startswith("/") or self.link.lower().startswith(("http://", "https://"))
+        ):
+            raise ValidationError({"link": "Use a safe http(s) address or an internal path."})
 
     @classmethod
     def visible_to(cls, user):

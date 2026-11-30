@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Residence applications · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Residence applications</h1><p class="muted">Approve, reject or allocate a room.</p></div></div>
+<section class="card">
+  {% for row in rows %}<article class="mini-item">
+    <h2>{{ row.student.user.get_full_name|default:row.student.user.username }}</h2>
+    <p>{{ row.get_status_display }} · {{ row.hostel_preference|default:"No hostel preference" }} · From {{ row.preferred_from|date:"d M Y" }}</p>
+    {% if row.note %}<p>{{ row.note }}</p>{% endif %}
+    <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="application" value="{{ row.public_id }}">
+      <button class="btn" type="submit" name="action" value="approve">Approve</button>
+      <button class="btn danger" type="submit" name="action" value="reject">Reject</button>
+    </form>
+    {% if row.status != "allocated" %}<form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="application" value="{{ row.public_id }}">
+      <select name="room" aria-label="Room">{% for room in rooms %}<option value="{{ room.pk }}">{{ room.hostel }} · {{ room }}</option>{% endfor %}</select>
+      <button class="btn primary" type="submit" name="action" value="allocate">Allocate room</button>
+    </form>{% endif %}
+  </article>{% empty %}<p class="empty">No applications to review.</p>{% endfor %}
+</section>
+{% endblock %}

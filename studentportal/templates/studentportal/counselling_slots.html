@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Counselling slots · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Counselling slots</h1><p class="muted">Open appointment times for students.</p></div></div>
+<section class="card"><form method="post">{% csrf_token %}
+  <label for="starts_at">Starts</label><input id="starts_at" type="datetime-local" name="starts_at" required>
+  <label for="ends_at">Ends</label><input id="ends_at" type="datetime-local" name="ends_at" required>
+  <label for="capacity">Capacity</label><input id="capacity" type="number" min="1" name="capacity" value="1" required>
+  <button class="btn primary" type="submit">Open slot</button>
+</form></section>
+<section class="card"><table class="table"><thead><tr><th>When</th><th>Counsellor</th><th>Capacity</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row }}</td><td>{{ row.counsellor.get_full_name|default:row.counsellor.username }}</td><td>{{ row.bookings.count }}/{{ row.capacity }}</td></tr>
+{% empty %}<tr><td colspan="3">No slots yet.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

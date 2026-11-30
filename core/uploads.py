@@ -20,6 +20,7 @@ from io import BytesIO
 
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.files.base import ContentFile
+from django.utils.deconstruct import deconstructible
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 # --- limits ---------------------------------------------------------------
@@ -300,15 +301,23 @@ def document_upload_validator(upload):
     validate_document(upload)
 
 
+@deconstructible
+class DocumentUploadTo:
+    """A serialisable upload_to callable (migrations need to write it out)."""
+
+    def __init__(self, folder):
+        self.folder = folder
+
+    def __call__(self, instance, filename):
+        import uuid
+
+        extension = _extension(filename) or "bin"
+        return f"{self.folder}/{uuid.uuid4().hex}.{extension}"
+
+
 def document_upload_to(folder):
     """Build an upload_to callable with a random, extension-preserving name."""
-    import uuid
-
-    def upload_to(instance, filename):
-        extension = _extension(filename) or "bin"
-        return f"{folder}/{uuid.uuid4().hex}.{extension}"
-
-    return upload_to
+    return DocumentUploadTo(folder)
 
 
 # --- storage --------------------------------------------------------------

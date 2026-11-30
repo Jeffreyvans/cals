@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Student services · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Student services</h1><p class="muted">Employment opportunities, bank referrals and meal entitlement.</p></div></div>
+{% if eligibility %}<section class="card"><h2>Meal entitlement</h2><p>{% if eligibility.eligible %}Eligible{% else %}Not eligible{% endif %}{% if eligibility.valid_until %} until {{ eligibility.valid_until|date:"d M Y" }}{% endif %}</p></section>{% endif %}
+<section class="card"><h2>Employment application</h2><form method="post">{% csrf_token %}<input type="hidden" name="kind" value="employment">{{ form.as_p }}<button class="btn primary" type="submit">Submit application</button></form>
+  <ul class="plain-list">{% for row in applications %}<li>{{ row.title }} · {{ row.employer|default:"—" }} · {{ row.get_status_display }}{% if row.decision %} · {{ row.decision }}{% endif %}</li>{% empty %}<li>No applications yet.</li>{% endfor %}</ul>
+</section>
+<section class="card"><h2>Bank referral</h2><form method="post">{% csrf_token %}<input type="hidden" name="kind" value="bank">{{ bank_form.as_p }}<button class="btn primary" type="submit">Request referral</button></form>
+  <p class="muted">Do not enter account, card or PIN details here.</p>
+  <ul class="plain-list">{% for row in referrals %}<li>{{ row.partner }} · {{ row.get_status_display }}</li>{% empty %}<li>No referrals yet.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

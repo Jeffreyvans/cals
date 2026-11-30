@@ -1,7 +1,26 @@
 ﻿{% extends "base.html" %}
+{% load perms %}
 {% block title %}More · {{ INSTITUTION }}{% endblock %}
 {% block content %}
 <div class="head"><div><h1>More</h1><p class="muted">Settings, documents, requests and support.</p></div></div>
+{% modules request as on %}
+{% if "student_tasks" in on or "student_notices" in on or "student_programmes" in on or "student_fees_extra" in on or "student_evaluations" in on or "student_document_requests" in on or "student_residence" in on or "student_learning" in on or "student_wellbeing" in on or "student_detail_changes" in on or "student_consent_centre" in on or "student_services" in on or "student_email" in on %}
+<section class="dash-card half"><h2>Student portal</h2>
+  {% if "student_tasks" in on %}<p><a class="btn ghost" href="{% url 'studentportal:tasks' %}">Action required</a></p>{% endif %}
+  {% if "student_notices" in on %}<p><a class="btn ghost" href="{% url 'studentportal:notices' %}">Notices and quick links</a></p>{% endif %}
+  {% if "student_programmes" in on %}<p><a class="btn ghost" href="{% url 'studentportal:programmes' %}">My programmes</a></p>{% endif %}
+  {% if "student_fees_extra" in on %}<p><a class="btn ghost" href="{% url 'studentportal:proof_uploads' %}">Proof of payment</a></p><p><a class="btn ghost" href="{% url 'studentportal:missing_payment' %}">Trace a missing payment</a></p>{% endif %}
+  {% if "student_evaluations" in on %}<p><a class="btn ghost" href="{% url 'studentportal:evaluations' %}">Course evaluations</a></p>{% endif %}
+  {% if "student_document_requests" in on %}<p><a class="btn ghost" href="{% url 'studentportal:document_requests' %}">Request an official document</a></p>{% endif %}
+  {% if "student_residence" in on %}<p><a class="btn ghost" href="{% url 'studentportal:residence' %}">Accommodation</a></p>{% endif %}
+  {% if "student_learning" in on %}<p><a class="btn ghost" href="{% url 'studentportal:learning_hub' %}">Learning hub</a></p>{% endif %}
+  {% if "student_wellbeing" in on %}<p><a class="btn ghost" href="{% url 'studentportal:wellbeing_support' %}">Wellbeing appointments</a></p>{% endif %}
+  {% if "student_detail_changes" in on %}<p><a class="btn ghost" href="{% url 'studentportal:detail_changes' %}">Correct my details</a></p>{% endif %}
+  {% if "student_consent_centre" in on %}<p><a class="btn ghost" href="{% url 'studentportal:consent' %}">Consent centre</a></p>{% endif %}
+  {% if "student_services" in on %}<p><a class="btn ghost" href="{% url 'studentportal:services' %}">Employment, meals and banks</a></p>{% endif %}
+  {% if "student_email" in on %}<p><a class="btn ghost" href="{% url 'studentportal:institutional_email' %}">Institutional email</a></p>{% endif %}
+</section>
+{% endif %}
 <div class="dash-grid">
   <section class="dash-card half">
     <h2>Account</h2>

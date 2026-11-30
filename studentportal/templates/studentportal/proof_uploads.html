@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}My uploads · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>My uploads</h1><p class="muted">Proof of payment you have sent to the bursar.</p></div><a class="btn primary" href="{% url 'studentportal:proof_upload' %}">Upload another</a></div>
+<section class="card"><ul class="plain-list">{% for row in rows %}<li><strong>{{ row.reference }}</strong> · {{ CUR }}{{ row.amount }} · {{ row.paid_on|date:"d M Y" }} · {{ row.get_status_display }}{% if row.rejection_reason %} — {{ row.rejection_reason }}{% endif %}{% if row.linked_payment %} · Receipt {{ row.linked_payment.receipt_no }}{% endif %}</li>{% empty %}<li class="empty">No uploads yet.</li>{% endfor %}</ul></section>
+{% endblock %}

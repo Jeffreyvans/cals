@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Consent centre · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Your consent choices</h1><p class="muted">Plain-language choices, version {{ version }}. Choosing “no answer” withdraws a previous answer.</p></div></div>
+<section class="card"><form method="post">{% csrf_token %}
+  {% if minor %}<fieldset><legend>Parent or guardian</legend>
+    <label for="guardian_name">Name</label><input id="guardian_name" name="guardian_name" required>
+    <label for="guardian_relationship">Relationship</label><input id="guardian_relationship" name="guardian_relationship" required>
+  </fieldset>{% endif %}
+  {% for row in rows %}<fieldset>
+    <legend>{{ row.category|capfirst }}</legend>
+    <p>{{ row.text }}</p>
+    <p class="muted">Current answer: {% if row.answer is None %}No answer{% elif row.answer %}Yes{% else %}No{% endif %} · Version {{ row.version }} · {{ row.decided_at|date:"d M Y"|default:"Not answered" }}</p>
+    {% if minor and row.guardian %}<p class="muted">Answered by {{ row.guardian }}</p>{% endif %}
+    <label><input type="radio" name="answer_{{ row.category }}" value="yes" {% if row.answer %}checked{% endif %}> Yes</label>
+    <label><input type="radio" name="answer_{{ row.category }}" value="no" {% if row.answer == False %}checked{% endif %}> No</label>
+    <label><input type="radio" name="answer_{{ row.category }}" value="skip" {% if row.answer is None %}checked{% endif %}> No answer / withdraw</label>
+  </fieldset>{% endfor %}
+  <button class="btn primary" type="submit">Save choices</button>
+</form></section>
+<section class="card"><h2>Your rights</h2><ul class="plain-list">
+  <li>You can change or withdraw a choice at any time.</li>
+  <li>Withdrawal does not undo sharing that happened before you withdrew.</li>
+  <li><a href="{% url 'studentportal:who_can_see' %}">See who can see your information</a></li>
+  <li><a href="{% url 'studentportal:consent_export' %}">Download my consent history (CSV)</a></li>
+</ul></section>
+{% endblock %}

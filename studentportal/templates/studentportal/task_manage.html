@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Student tasks · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Student tasks</h1><p class="muted">Assign an action to everyone, a programme, a class or one student.</p></div></div>
+<div class="dash-grid">
+<section class="card half"><h2>New task</h2>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Publish and notify</button></form>
+</section>
+<section class="card half"><h2>Published tasks</h2>
+<ul class="plain-list">{% for row in rows %}<li>{{ row.title }} · {{ row.get_audience_display }} · {{ row.get_priority_display }}</li>{% empty %}<li class="empty">No tasks yet.</li>{% endfor %}</ul>
+</section></div>
+{% endblock %}

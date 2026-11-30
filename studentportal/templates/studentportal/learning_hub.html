@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Learning hub · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Learning hub</h1><p class="muted">Classes, materials and library books in one place.</p></div></div>
+<section class="card"><h2>Upcoming live classes</h2><ul class="plain-list">{% for row in sessions %}<li><a href="{% url 'lms:course_site' row.site_id %}">{{ row }}</a> · {{ row.starts_at|date:"d M Y H:i" }}</li>{% empty %}<li>No upcoming classes.</li>{% endfor %}</ul></section>
+<section class="card"><h2>Course materials</h2><ul class="plain-list">{% for row in materials %}<li><a href="{% url 'lms:course_site' row.site_id %}">{{ row.title }}</a> · {{ row.site.course }}</li>{% empty %}<li>No materials yet.</li>{% endfor %}</ul></section>
+<section class="card"><h2>Library</h2>
+  <form method="get" class="inline-form"><label for="q">Search books</label><input id="q" type="search" name="q" value="{{ query }}"><button class="btn" type="submit">Search</button></form>
+  <ul class="plain-list">{% for book in books %}<li>{{ book.title }} · {{ book.author|default:"" }}</li>{% empty %}<li>No books found.</li>{% endfor %}</ul>
+  <h3>My loans</h3>
+  <ul class="plain-list">{% for loan in loans %}<li>{{ loan.book.title }} · Due {{ loan.due_on|date:"d M Y" }}
+    <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="loan" value="{{ loan.pk }}"><input type="hidden" name="action" value="renew"><button class="btn" type="submit">Renew</button></form>
+  </li>{% empty %}<li>No active loans.</li>{% endfor %}</ul>
+</section>
+{% if resources %}<section class="card"><h2>E-resources</h2><ul class="plain-list">{% for resource in resources %}<li>{% if resource.url %}<a href="{{ resource.url }}">{{ resource.title|default:resource.url }}</a>{% else %}{{ resource.title }}{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

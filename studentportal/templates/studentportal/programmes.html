@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}My programmes · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>My programmes</h1><p class="muted">Your programme and enrolment history.</p></div></div>
+<nav aria-label="Programme states" class="quick-actions">
+{% for state in tabs %}<a class="btn {% if tab == state %}primary{% else %}ghost{% endif %}" href="?tab={{ state }}">{{ state|capfirst }}</a>{% endfor %}
+</nav>
+<section class="card">
+{% for row in rows %}
+  <article class="mini-item">
+    <h2>{{ row.programme.name }} <span class="muted">({{ row.programme.code }})</span></h2>
+    <p class="muted">{{ row.start_date|date:"M Y" }} – {% if row.end_date %}{{ row.end_date|date:"M Y" }}{% else %}ongoing{% endif %} · {{ row.get_state_display }}</p>
+    {% if row.note %}<p>{{ row.note }}</p>{% endif %}
+    <p>
+      <a class="btn ghost" href="{% url 'my_report' %}">Results</a>
+      <a class="btn ghost" href="{% url 'my_registration' %}">Courses</a>
+      {% if finance_on %}<a class="btn ghost" href="{% url 'my_statement' %}">Fees</a>{% endif %}
+    </p>
+  </article>
+{% empty %}<p class="empty">No {{ tab }} programmes.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Personal details · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Personal details</h1><p class="muted">Ask the registrar to correct a record. Attach proof where you have it.</p></div></div>
+<section class="card"><h2>Current details</h2><dl class="detail-list">
+{% for label, value in details.items %}<dt>{{ label|capfirst }}</dt><dd>{{ value|default:"Not on file" }}</dd>{% endfor %}
+</dl></section>
+<section class="card"><h2>Request a correction</h2><form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Submit correction</button></form></section>
+<section class="card"><h2>My correction requests</h2><table class="table"><thead><tr><th>Field</th><th>Proposed</th><th>Status</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.get_field_display }}</td><td>{{ row.proposed_value }}</td><td>{{ row.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="3">No correction requests.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

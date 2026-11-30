@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Pay online · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Pay online</h1><p class="muted">Invoice {{ invoice.number|default:invoice.pk }} · balance {{ CUR }}{{ invoice.balance }}</p></div></div>
+<section class="card">
+{% for gateway in gateways %}
+  <p><a class="btn primary" href="{% url 'pay_online' invoice.pk %}?gateway={{ gateway.code }}">Pay with {{ gateway.label|default:gateway.get_code_display }}</a></p>
+  {% if gateway.instructions %}<p class="muted">{{ gateway.instructions }}</p>{% endif %}
+{% empty %}
+  <p class="empty">No online payment option is enabled for this institution. You can upload proof of a bank payment instead.</p>
+  <p><a class="btn ghost" href="{% url 'studentportal:proof_upload' %}">Upload proof of payment</a></p>
+{% endfor %}
+</section>
+{% endblock %}

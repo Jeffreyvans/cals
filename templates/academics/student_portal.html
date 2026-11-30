@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load perms %}
 {% block title %}My account · {{ INSTITUTION }}{% endblock %}
 {% block content %}
 <div class="head">
@@ -18,7 +19,28 @@
   <a class="btn ghost" href="{% url 'my_registration' %}">Register for courses</a>
   <a class="btn ghost" href="{% url 'my_report_pdf' %}">Download report</a>
   <a class="btn ghost" href="{% url 'student_requests' %}">Request a letter</a>
+  {% if tasks_on %}<a class="btn ghost" href="{% url 'studentportal:tasks' %}">Action required{% if action_tasks %} · {{ action_tasks|length }}{% endif %}</a>{% endif %}
+  {% if links_on %}<a class="btn ghost" href="{% url 'studentportal:notices' %}">Notices and links</a>{% endif %}
 </div>
+
+{% if tasks_on %}
+<section class="card" aria-label="Action required">
+  <h2>Action required</h2>
+  {% for task in action_tasks %}
+    <div class="mini-item"><strong>{{ task.title }}</strong>
+      <p class="muted">{{ task.get_priority_display }} priority{% if task.due_date %} · Due {{ task.due_date|date:"d M Y" }}{% endif %}</p>
+      <a class="btn ghost" href="{% url 'studentportal:tasks' %}">Open</a>
+    </div>
+  {% empty %}<p class="empty">Nothing needs your attention.</p>{% endfor %}
+</section>
+{% endif %}
+
+{% if links_on and quick_links %}
+<section class="card" aria-label="Quick links">
+  <h2>Quick links</h2>
+  <ul class="plain-list">{% for link in quick_links %}<li><a href="{{ link.url }}">{{ link.title }}</a> <span class="muted">{{ link.category }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
 
 {% if live_now_sessions %}
 <section class="card" aria-label="Live classes now" style="border-left:4px solid var(--accent,#2563eb);">
@@ -96,10 +118,15 @@
 
   <section class="dash-card half">
     <h2>Latest notices</h2>
+    {% if links_on %}
+      {% for a in pinned_notices %}
+        <div class="mini-item"><strong>{{ a.title }}{% if a.is_pinned %} · Pinned{% endif %}</strong><p class="muted">{{ a.body|truncatechars:120 }}</p>{% if a.link %}<a href="{{ a.link }}">Open link</a>{% endif %}</div>
+      {% endfor %}
+    {% endif %}
     {% for a in announcements %}
       <div class="mini-item"><strong>{{ a.title }}</strong><p class="muted">{{ a.body|truncatechars:120 }}</p></div>
     {% empty %}
-      <p class="empty">No notices yet.</p>
+      {% if not pinned_notices %}<p class="empty">No notices yet.</p>{% endif %}
     {% endfor %}
   </section>
 
@@ -182,5 +209,7 @@
 {% for e in events %}<li><b>{{ e.starts_on|date:"d M Y" }}</b> · {{ e.title }} <span class="muted">{{ e.get_kind_display }}{% if e.detail %} · {{ e.detail }}{% endif %}</span></li>
 {% empty %}<li class="muted">No upcoming events.</li>{% endfor %}
 </ul>
-<h2>Notices</h2>{% for a in announcements %}<div class="card"><b>{{ a.title }}</b><p>{{ a.body }}</p></div>{% empty %}<p class="muted">No notices yet.</p>{% endfor %}
+<h2>Notices</h2>
+{% if links_on %}{% for a in pinned_notices %}<div class="card"><b>{{ a.title }}{% if a.is_pinned %} · Pinned{% endif %}</b><p>{{ a.body }}</p>{% if a.link %}<a href="{{ a.link }}">Open link</a>{% endif %}</div>{% endfor %}{% endif %}
+{% for a in announcements %}<div class="card"><b>{{ a.title }}</b><p>{{ a.body }}</p></div>{% empty %}{% if not pinned_notices %}<p class="muted">No notices yet.</p>{% endif %}{% endfor %}
 {% endblock %}

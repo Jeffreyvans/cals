@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Employment applications · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Employment applications</h1><p class="muted">Careers office review queue.</p></div></div>
+<section class="card">
+{% for row in rows %}<article class="mini-item">
+  <h2>{{ row.student.user.get_full_name|default:row.student.user.username }} · {{ row.title }}</h2>
+  <p>{{ row.employer|default:"No employer given" }} · {{ row.get_status_display }}</p>
+  {% if row.detail %}<p>{{ row.detail }}</p>{% endif %}
+  <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="application" value="{{ row.public_id }}">
+    <input type="text" name="decision_note" placeholder="Decision note" aria-label="Decision note">
+    <button class="btn primary" type="submit" name="decision" value="open">Reopen</button>
+    <button class="btn danger" type="submit" name="decision" value="closed">Close</button>
+  </form>
+</article>{% empty %}<p class="empty">No applications to review.</p>{% endfor %}
+</section>
+{% endblock %}

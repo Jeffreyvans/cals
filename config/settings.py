@@ -137,6 +137,7 @@ INSTALLED_APPS = [
     "library", "health", "counselling", "student_affairs", "sports",
     "boarding", "transport", "catering", "careers", "examinations",
     "research", "labs", "ict_helpdesk",
+    "studentportal",
     "core",
     "platform_admin",
     "enterprise",
@@ -570,6 +571,12 @@ PAYNOW_INTEGRATION_KEY = env_str("PAYNOW_INTEGRATION_KEY", "")
 PAYNOW_MODE = env_str("PAYNOW_MODE", "test")
 PAYNOW_RETURN_URL = env_str("PAYNOW_RETURN_URL", "")
 PAYNOW_RESULT_URL = env_str("PAYNOW_RESULT_URL", "")
+# EcoCash and bank transfer callbacks are signed with a shared secret. An
+# empty secret keeps the option unusable until an institution configures it.
+ECOCASH_SECRET = env_str("ECOCASH_SECRET", "")
+ECOCASH_MERCHANT = env_str("ECOCASH_MERCHANT", "")
+BANK_PAYMENT_SECRET = env_str("BANK_PAYMENT_SECRET", "")
+BANK_PAYMENT_NAME = env_str("BANK_PAYMENT_NAME", "")
 
 # --- fiscalisation (ZIMRA FDMS) -------------------------------------------
 # The module is switched on per institution and only ever runs for a

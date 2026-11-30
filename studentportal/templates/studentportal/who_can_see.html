@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Who can see my information · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Who can see your information</h1><p class="muted">A plain-language summary. Withdrawing consent stops future sharing.</p></div></div>
+<section class="card"><table class="table"><thead><tr><th>Who</th><th>What they can see</th><th>Why</th></tr></thead><tbody>
+  <tr><td>Registrar and your programme office</td><td>Registration, programme and personal details</td><td>To manage your studies</td></tr>
+  <tr><td>Bursar and finance staff</td><td>Invoices, payments and fee balances</td><td>To account for fees</td></tr>
+  <tr><td>Your lecturers</td><td>Enrolment, coursework and results for their courses</td><td>To teach and assess you</td></tr>
+  <tr><td>Wellbeing staff</td><td>Private appointment details only</td><td>To support you</td></tr>
+  <tr><td>Named sponsor</td><td>Limited result confirmation, only if you consented</td><td>To confirm their support</td></tr>
+  <tr><td>Partner bank or employer</td><td>Name and contact details, only after you ask for the service</td><td>To contact you about that service</td></tr>
+</tbody></table></section>
+<section class="card"><p><a href="{% url 'studentportal:consent' %}">Back to consent choices</a></p></section>
+{% endblock %}

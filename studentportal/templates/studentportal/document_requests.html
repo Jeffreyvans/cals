@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Request an official document · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Request an official document</h1><p class="muted">Fees are shown before you submit. Track each request below.</p></div></div>
+<section class="card"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Submit request</button></form></section>
+<section class="card"><h2>My requests</h2>
+  <table class="table"><thead><tr><th>Document</th><th>Delivery</th><th>Status</th><th>Fee</th><th></th></tr></thead><tbody>
+    {% for row in rows %}<tr>
+      <td>{{ row.get_kind_display }}</td><td>{{ row.get_delivery_display }}</td>
+      <td>{{ row.get_status_display }}</td><td>{{ row.fee_amount }}</td>
+      <td><a href="{% url 'studentportal:document_request_detail' row.public_id %}">View</a></td>
+    </tr>{% empty %}<tr><td colspan="5">You have no document requests.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% if invoices %}<section class="card"><h2>Recent invoices</h2><ul class="plain-list">{% for invoice in invoices %}<li>{{ invoice.number|default:invoice.pk }} · {{ invoice.balance }}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

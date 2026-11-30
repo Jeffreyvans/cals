@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Evaluation forms · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Evaluation forms</h1><p class="muted">Create a form for a course or lecturer.</p></div></div>
+<div class="dash-grid">
+<section class="card half"><h2>New form</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary" type="submit">Create</button></form></section>
+<section class="card half"><h2>Forms</h2><ul class="plain-list">{% for row in rows %}<li><a href="{% url 'studentportal:evaluation_detail' token=row.public_id %}">{{ row.title }}</a> · {{ row.questions.count }} questions · <a href="{% url 'studentportal:evaluation_results' token=row.public_id %}">Aggregates</a></li>{% empty %}<li class="empty">None yet.</li>{% endfor %}</ul></section></div>
+{% endblock %}

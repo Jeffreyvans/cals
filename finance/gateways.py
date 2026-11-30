@@ -60,6 +60,37 @@ def _parse_response(text):
     return {key: values[-1] for key, values in urllib.parse.parse_qs(text).items()}
 
 
+def _finish_transaction(transaction, payload):
+    """Post a payment exactly once, even under concurrent webhooks and polls."""
+    with db_transaction.atomic():
+        row = GatewayTransaction.all_objects.select_for_update().get(pk=transaction.pk)
+        if row.status == GatewayTransaction.Status.PAID:
+            return row
+        if row.invoice_id:
+            invoice = Invoice.all_objects.select_for_update().get(pk=row.invoice_id)
+            if (invoice.currency and row.currency
+                    and invoice.currency != row.currency):
+                raise GatewayError("The payment currency does not match the invoice.")
+            if invoice.balance <= 0:
+                # A duplicate or late callback must not create an unexplained
+                # credit on an invoice that is already settled.
+                raise GatewayError("This invoice has already been settled.")
+            with use_institution(invoice.institution):
+                payment, _credit = receive_payment(
+                    invoice.student, invoice,
+                    Decimal(row.amount), method="mobile",
+                    reference=row.reference,
+                    payer_name="Online payment",
+                    received_by=None,
+                    currency=row.currency,
+                    exchange_rate=Decimal("1"))
+            row.payment = payment
+        row.status = GatewayTransaction.Status.PAID
+        row.payload = payload
+        row.save(update_fields=["status", "payload", "payment", "updated"])
+        return row
+
+
 class PaynowGateway(PaymentGateway):
     """Paynow Zimbabwe: initiate, poll and webhook with signature checks."""
 
@@ -164,38 +195,121 @@ class PaynowGateway(PaymentGateway):
 
     def _complete(self, transaction, payload):
         """Post a payment exactly once, even under concurrent webhooks/polls."""
+        return _finish_transaction(transaction, payload)
+
+
+class SignedCallbackGateway(PaymentGateway):
+    """Base for local instructions plus a signed, idempotent provider callback.
+
+    EcoCash and bank transfers are initiated in the portal with a unique
+    reference. The provider posts that reference and the amount back to a
+    signed webhook; only a valid signature can change the ledger.
+    """
+
+    name = "signed"
+    secret_setting = ""
+    instructions = ""
+
+    def __init__(self, secret=None):
+        self.secret = secret or getattr(settings, self.secret_setting, "")
+
+    def _payload_dict(self, payload):
+        if isinstance(payload, str):
+            try:
+                payload = json.loads(payload)
+            except ValueError:
+                return None
+        return payload if hasattr(payload, "items") else None
+
+    def verify_signature(self, payload, signature):
+        values = self._payload_dict(payload)
+        if not values or not self.secret:
+            return False
+        signed = "&".join(
+            f"{key}={values[key]}"
+            for key in sorted(values)
+            if key not in ("hash", "signature"))
+        expected = hmac.new(
+            self.secret.encode("utf-8"), signed.encode("utf-8"),
+            hashlib.sha256).hexdigest()
+        supplied = str(signature or values.get("signature") or values.get("hash") or "")
+        return hmac.compare_digest(expected, supplied.lower())
+
+    def initiate(self, transaction, return_url="", result_url=""):
+        if not self.secret:
+            raise GatewayError(
+                f"{self.name} is not configured. Ask the administrator to set "
+                f"{self.secret_setting}.")
+        transaction.payload = {
+            "instructions": self.instructions,
+            "reference": transaction.reference,
+            "result_url": result_url,
+        }
+        transaction.status = GatewayTransaction.Status.PENDING
+        transaction.save(update_fields=["payload", "status", "updated"])
+        # No external redirect: the student sees the reference and pays using
+        # the provider's app or bank, then the signed webhook credits the fee.
+        return ""
+
+    def poll(self, transaction):
+        # These providers push a callback rather than offering a poll endpoint.
+        return transaction
+
+    def handle_webhook(self, payload, signature=""):
+        values = self._payload_dict(payload)
+        if not self.verify_signature(values, signature):
+            raise GatewayError("The webhook signature is not valid.")
+        reference = values.get("reference") or values.get("referenceid")
+        if not reference:
+            raise GatewayError("The webhook has no payment reference.")
+        amount = values.get("amount")
         with db_transaction.atomic():
-            row = GatewayTransaction.all_objects.select_for_update().get(
-                pk=transaction.pk)
+            row = GatewayTransaction.all_objects.select_for_update().filter(
+                reference=reference, provider=self.name).first()
+            if row is None:
+                raise GatewayError("No transaction matches this reference.")
+            if amount not in (None, ""):
+                try:
+                    if Decimal(str(amount)) != Decimal(row.amount):
+                        raise GatewayError("The payment amount does not match the invoice.")
+                except (ValueError, ArithmeticError) as exc:
+                    raise GatewayError("The payment amount is not valid.") from exc
             if row.status == GatewayTransaction.Status.PAID:
                 return row
-            if row.invoice_id:
-                invoice = Invoice.all_objects.select_for_update().get(pk=row.invoice_id)
-                if (invoice.currency and row.currency
-                        and invoice.currency != row.currency):
-                    raise GatewayError("The payment currency does not match the invoice.")
-                if invoice.balance <= 0:
-                    # Never create an unexplained credit from a duplicate or
-                    # late callback for an already-settled invoice.
-                    raise GatewayError("This invoice has already been settled.")
-                with use_institution(invoice.institution):
-                    payment, _credit = receive_payment(
-                        invoice.student, invoice,
-                        Decimal(row.amount), method="mobile",
-                        reference=row.reference,
-                        payer_name="Online payment",
-                        received_by=None,
-                        currency=row.currency,
-                        exchange_rate=Decimal("1"))
-                row.payment = payment
-            row.status = GatewayTransaction.Status.PAID
-            row.payload = payload
-            row.save(update_fields=["status", "payload", "payment", "updated"])
+            status = str(values.get("status") or "").lower()
+            if status in ("paid", "success", "completed", "delivered"):
+                stored = values.dict() if hasattr(values, "dict") else dict(values)
+                return _finish_transaction(row, stored)
+            if status in ("cancelled", "failed", "error"):
+                row.status = (GatewayTransaction.Status.CANCELLED
+                              if status == "cancelled"
+                              else GatewayTransaction.Status.FAILED)
+                row.save(update_fields=["status", "updated"])
             return row
 
 
+class EcoCashGateway(SignedCallbackGateway):
+    name = "ecocash"
+    secret_setting = "ECOCASH_SECRET"
+    instructions = (
+        "Pay the displayed reference in the EcoCash app. Your invoice will be "
+        "credited automatically when EcoCash confirms the payment.")
+
+
+class BankTransferGateway(SignedCallbackGateway):
+    name = "bank"
+    secret_setting = "BANK_PAYMENT_SECRET"
+    instructions = (
+        "Transfer the displayed reference using your bank app or branch. Your "
+        "invoice will be credited automatically when the bank confirms it.")
+
+
 def get_gateway(code="paynow"):
-    gateways = {"paynow": PaynowGateway}
+    gateways = {
+        "paynow": PaynowGateway,
+        "ecocash": EcoCashGateway,
+        "bank": BankTransferGateway,
+    }
     try:
         return gateways[code]()
     except KeyError as exc:

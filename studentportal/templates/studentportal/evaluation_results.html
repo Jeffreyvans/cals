@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Evaluation results · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Evaluation results</h1><p class="muted">{{ obj.title }} · {{ completed }} completed</p></div></div>
+<section class="card">
+  <table class="table">
+    <thead><tr><th>Question</th><th>Average</th><th>Responses</th></tr></thead>
+    <tbody>
+      {% for row in rows %}<tr>
+        <td>{{ row.question.text }}{% if row.comments %}<br><small class="muted">Comments: {{ row.comments|join:" · " }}</small>{% endif %}</td>
+        <td>{% if row.average is not None %}{{ row.average|floatformat:1 }}{% else %}—{% endif %}</td>
+        <td>{{ row.responses }}</td>
+      </tr>{% empty %}<tr><td colspan="3">No questions have been added yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">Individual answers are never shown.</p>
+</section>
+{% endblock %}

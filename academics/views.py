@@ -358,7 +358,17 @@ def _annotate_result_state(rows, student, user):
         elif owed and e.term_id and e.term_id not in cleared:
             e.result_state, e.result_note = "withheld", "Fees outstanding"
         else:
-            e.result_state, e.result_note = "shown", ""
+            try:
+                from studentportal.services import results_evaluation_pending
+
+                gate_pending = results_evaluation_pending(student, e.term_id)
+            except Exception:
+                gate_pending = False
+            if gate_pending:
+                e.result_state, e.result_note = (
+                    "evaluation_pending", "Evaluation required before results are shown")
+            else:
+                e.result_state, e.result_note = "shown", ""
 
 
 def _report_context(s, user, request=None):
@@ -464,7 +474,11 @@ def _report_context(s, user, request=None):
             "show_class_position": show_position,
             "gpa_series": gpa_series,
             "grade_legend": grade_legend,
-            "calculator": calculator}
+            "calculator": calculator,
+            "evaluation_gate": any(
+                e.result_state == "evaluation_pending" for e in visible),
+            "evaluation_gate_explanation": getattr(ss, "evaluation_gate_explanation", ""),
+        }
 
 
 # ---------- dashboard ----------
@@ -2450,8 +2464,11 @@ def student_portal(request):
             status__in=[StudentRequest.Status.COMPLETED, StudentRequest.Status.DECLINED])
         .order_by("-created_at")[:5])
     due_soon_goals = [g for g in upcoming_goals if g.due_date and 0 <= (g.due_date - today).days <= 7]
+    from studentportal.services import portal_extras
+
     return render(request, "academics/student_portal.html", {
         "s": s,
+        **portal_extras(request, s),
         "enrollments": enrollments,
         "attendance": attendance_rows,
         "attendance_rate": attendance_rate,

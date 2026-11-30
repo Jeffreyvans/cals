@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Missing payment tickets · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Missing payment tickets</h1><p class="muted">Bursar queue for unallocated bank lines.</p></div></div>
+<section class="card">{% for row in rows %}<article class="mini-item"><h2>{{ row.ticket_no|default:"No ticket" }} · {{ row.reference }}</h2><p>{{ row.student.name }} · {{ CUR }}{{ row.amount }} · {{ row.get_status_display }}{% if row.bank_line %} · Bank line {{ row.bank_line.description }}{% endif %}</p>
+<form method="post" action="{% url 'studentportal:missing_resolve' token=row.public_id %}">{% csrf_token %}<button class="btn primary" type="submit">Mark resolved</button></form></article>{% empty %}<p class="empty">No open tickets.</p>{% endfor %}</section>
+{% endblock %}

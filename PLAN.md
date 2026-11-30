@@ -783,3 +783,57 @@ Status legend: [ ] not started, [~] in progress, [x] done.
 - [~] Part B - Timetable, results/progress, fees, attendance. (Day/week timetable + ICS + TimetableChange model/registrar management/display; GPA-over-time text equivalent, grade legend, "what do I need" calculator, class-position setting; student/parent-own statement access + portal instalments/credit; student attendance month calendar + absence explanation workflow to class teacher review; ruff/migrations/targeted tests pass; full suite 2 known unrelated env boot failures.)
 - [~] Part C - Learning/docs/request centre/goals/achievements/library/messages/wellbeing/privacy. (Request centre, private goals/study planner, achievements/CV export, library/resources view, moderated messages page, wellbeing private flow with institution switch/access logging/notifications added; settings confirmed; docs/proof-of-enrolment/unified docs and deeper messaging remain.)
 - [ ] Part D - Tests, hardening, full suite/ruff/makemigrations/checks.
+
+## PHASE 19 - Zimbabwean university student portal extension (2026-11-30)
+Status: part 1 complete, parts 2-3 pending. Every new feature is off by default
+and is switched on per institution with an `InstitutionModule` row.
+
+### Inventory done before building
+Existing foundations were kept and reused; none was rebuilt:
+- Student home dashboard, timetable, results/release rules, fees/statements,
+  attendance, assignments, LMS/live classes, documents/verification, request
+  centre, goals, achievements, library, messages, wellbeing, settings, offline
+  shell, tenant isolation, audit/sensitive logs and central email.
+- Paynow online payment, `receive_payment()` ledger posting, permissions,
+  notification bell, branding and the existing report-card withholding rule.
+
+Missing groups implemented in the new `studentportal` app:
+1. Action-required task list with targeted audiences and completion.
+2. Pinned notices and institution-chosen quick links.
+3. Programme history across current/repeat/transfer/change/completed study.
+4. Extra online payment options (EcoCash and bank transfer) beside Paynow.
+5. Proof-of-payment uploads with a staff review queue and ledger-aware decisions.
+6. Missing-payment tracing requests with staff resolution.
+7. Anonymous course/lecturer evaluations and aggregate results.
+8. Optional evaluation-completion gate before term results are released.
+9. Official document requests with fees, delivery choice, PDF and review.
+10. Residence applications, room/check-out requests and staff management.
+11. Learning hub for live classes, recordings and library resources.
+12. Wellbeing support with counselling slots and emergency contacts.
+13. Student personal-detail correction requests and registrar review.
+14. Consent centre with versioned choices, withdrawal and "who can see" export.
+15. Student employment, meal eligibility and bank referral services.
+16. Institutional email address display with a verified address fallback.
+17. Sign out everywhere (session revocation) with a confirmation screen.
+
+### Part 1 - Models, switches, screens, payment options and wiring
+- [x] Added 22 tenant-scoped models with UUID public identifiers; all student
+      URLs use the UUID token, never a student number or integer primary key.
+- [x] Added 15 `student_*` module switches and labels to `core.modules`; every
+      view, dashboard panel and navigation link is gated by its own switch.
+- [x] Added the screens/templates for all 17 groups and wired the switchable
+      panels into the existing student home and "More" screens.
+- [x] Added EcoCash/bank instruction pages, signed HMAC webhooks and gateway
+      selection. `student_fees_extra` restricts choices to enabled options; with
+      the switch off the existing Paynow-only flow is unchanged. All gateways
+      reuse `GatewayTransaction`, `receive_payment()` and exactly-once posting.
+- [x] Added the evaluation gate as a polite `evaluation_pending` results state
+      with a configurable explanation; no mark is revealed while it applies.
+- [x] Made `core.uploads.document_upload_to()` deconstructible so the new
+      migration serialises cleanly.
+- [x] Fixed production Mailjet misconfiguration to fail fast and corrected the
+      pinned-notice template loops; no existing screen changes when switches are off.
+- [x] Verification: `python -m ruff check .` clean; `python manage.py check`
+      shows only the expected `core.email.W001`; `python manage.py
+      makemigrations --check --dry-run` reports "No changes detected"; full
+      suite **1,910 passed, 236 warnings in 1014.94s**.

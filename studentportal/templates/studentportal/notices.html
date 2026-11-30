@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Notices and quick links · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Notices and quick links</h1><p class="muted">Pinned announcements, handbooks, forms and downloads.</p></div></div>
+<section class="card"><h2>Important notices</h2>
+{% for notice in notices %}<article class="mini-item"><h3>{{ notice.title }}{% if notice.is_pinned %} · Pinned{% endif %}</h3><p>{{ notice.body }}</p>{% if notice.link %}<a href="{{ notice.link }}">Read more</a>{% endif %}</article>{% empty %}<p class="empty">No notices yet.</p>{% endfor %}
+</section>
+<section class="card"><h2>Quick links and downloads</h2>
+<ul class="plain-list">{% for link in links %}<li><strong>{{ link.title }}</strong> · {{ link.get_category_display }} · <a href="{{ link.target }}"{% if link.url %} target="_blank" rel="noopener"{% endif %}>Open</a>{% if link.description %} — {{ link.description }}{% endif %}</li>{% empty %}<li class="empty">No downloads have been added.</li>{% endfor %}</ul>
+</section>
+{% endblock %}
