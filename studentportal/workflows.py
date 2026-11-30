@@ -103,14 +103,24 @@ def create_document_request(obj, student, request=None):
     return obj
 
 
+def _document_fee_settled(obj):
+    """Read the invoice balance, not a status that no payment flow updates."""
+    if not obj.invoice_id:
+        return True
+    obj.invoice.refresh_from_db()
+    return obj.invoice.balance <= 0
+
+
 @transaction.atomic
 def decide_document_request(obj, decision, actor, request=None, reason=""):
     """Approve, reject or issue a request after its fee is settled."""
     if decision == "approve":
-        if obj.status == DocumentRequest.Status.PAYMENT_DUE:
+        if not _document_fee_settled(obj):
             raise ValidationError("The document fee is still outstanding.")
         obj.status = DocumentRequest.Status.APPROVED
     elif decision == "issue":
+        if not _document_fee_settled(obj):
+            raise ValidationError("The document fee is still outstanding.")
         if obj.status not in (DocumentRequest.Status.APPROVED, DocumentRequest.Status.PAID):
             raise ValidationError("Approve the request before issuing the document.")
         obj.status = DocumentRequest.Status.ISSUED

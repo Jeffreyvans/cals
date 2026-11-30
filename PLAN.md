@@ -785,7 +785,7 @@ Status legend: [ ] not started, [~] in progress, [x] done.
 - [ ] Part D - Tests, hardening, full suite/ruff/makemigrations/checks.
 
 ## PHASE 19 - Zimbabwean university student portal extension (2026-11-30)
-Status: part 1 complete, parts 2-3 pending. Every new feature is off by default
+Status: parts 1-2 complete, part 3 pending. Every new feature is off by default
 and is switched on per institution with an `InstitutionModule` row.
 
 ### Inventory done before building
@@ -837,3 +837,22 @@ Missing groups implemented in the new `studentportal` app:
       shows only the expected `core.email.W001`; `python manage.py
       makemigrations --check --dry-run` reports "No changes detected"; full
       suite **1,910 passed, 236 warnings in 1014.94s**.
+
+### Part 2 - Focused tests and workflow fixes
+- [x] Added 18 tests in `studentportal/tests/test_portal.py` covering module
+      switches, permission codes, UUID-only student URLs, tenant isolation,
+      proof-of-payment ledger accuracy and double-approval protection,
+      missing-payment matching, evaluation gating without mark leakage,
+      anonymous evaluation answers, request workflows, consent versioning and
+      withdrawal, minor consent, phone viewport rendering and query/size budgets.
+- [x] Fixed the learning hub to follow `ContentItem -> SiteSection -> CourseSite`;
+      only published, visible materials for enrolled courses are shown. Added a
+      regression test for hidden and non-enrolled materials.
+- [x] Fixed document-request fee gating to check the real invoice balance instead
+      of a status no payment flow updates; the fee is posted through the existing
+      `receive_payment()` ledger path before approval/issue.
+- [x] Verification after part 2: `python -m ruff check .` clean; `python manage.py
+      check` shows only the expected `core.email.W001`; `python manage.py
+      makemigrations --check --dry-run` reports "No changes detected";
+      focused suite **18 passed**; full suite **1,928 passed, 236 warnings in
+      1292.49s**.

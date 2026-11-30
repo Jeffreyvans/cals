@@ -1268,4 +1268,33 @@ institutional email and sign out everywhere.
       manage.py check` showed only the expected `core.email.W001`; `python
       manage.py makemigrations --check --dry-run` reported "No changes
       detected"; full `python -m pytest -q` suite **1,910 passed, 236 warnings
-      in 1014.94s**.
+      in 1014.94s**. Part 1 was committed locally as `9a735ef`.
+
+### Part 2 - Focused tests and workflow fixes
+- [x] Added `studentportal/tests/__init__.py` and 18 tests in
+      `studentportal/tests/test_portal.py`. They cover off-by-default switches,
+      student/staff permission gates, UUID-only student URLs, cross-tenant
+      access, proof-of-payment exactly-once ledger posting, rejection of a
+      payment against another student's invoice, missing-payment matching and
+      ticket fallback, evaluation gating without revealing marks, anonymous
+      answers with separate completion records, document fees, detail-change
+      approvals, counselling capacity, consent versioning/withdrawal, minor
+      guardian consent, phone rendering and query/response-size budgets.
+- [x] Fixed a real learning-hub bug: `ContentItem` has `section`, not `site`.
+      Materials now come through visible sections belonging to published course
+      sites for courses the student is enrolled on. The template follows the
+      same relation. A new test checks that hidden and non-enrolled content is
+      absent.
+- [x] Fixed document-request approval to check `invoice.balance` rather than a
+      `PAYMENT_DUE` status that no finance flow changes. Approval and issue both
+      refuse unpaid fees; the test pays through `receive_payment()` and checks
+      the zero balance before approval.
+- [x] Corrected two test assumptions: URL checks now assert the UUID token and
+      no integer path segment, and the fee fixture refreshes the cached
+      institution relation after saving settings.
+- [x] Verification after part 2: `python -m ruff check .` passed; targeted
+      `python -m pytest -q studentportal/tests/test_portal.py` **18 passed**;
+      `python manage.py check` showed only the expected `core.email.W001`;
+      `python manage.py makemigrations --check --dry-run` reported "No changes
+      detected"; full `python -m pytest -q` suite **1,928 passed, 236 warnings
+      in 1292.49s**.

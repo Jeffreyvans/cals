@@ -614,22 +614,34 @@ def learning_hub(request):
         else:
             messages.success(request, f"Loan renewed until {loan.due_on}.")
         return redirect("student_learning_hub")
+    from django.db.models import Q
+
     query = (request.GET.get("q") or "").strip()
     books = Book.objects.filter(is_active=True)
     if query:
-        from django.db.models import Q
-
         books = books.filter(Q(title__icontains=query) | Q(author__icontains=query)
                              | Q(isbn__icontains=query))
     course_ids = list(student.enrollments.values_list("course_id", flat=True).distinct())
     sessions = []
     materials = []
     if is_enabled("lms", getattr(request, "institution", None)):
+        today = timezone.localdate()
         sessions = list(LiveSession.objects.filter(
-            is_published=True, site__course_id__in=course_ids
+            is_published=True, site__course_id__in=course_ids,
+            site__is_published=True,
         ).select_related("site__course").order_by("starts_at")[:10])
         materials = list(ContentItem.objects.filter(
-            site__course_id__in=course_ids).select_related("site__course")[:20])
+            section__site__course_id__in=course_ids,
+            section__site__is_published=True,
+            section__is_published=True,
+            is_published=True,
+        ).filter(
+            Q(section__visible_from__isnull=True) | Q(section__visible_from__lte=today),
+            Q(section__visible_until__isnull=True) | Q(section__visible_until__gte=today),
+            Q(visible_from__isnull=True) | Q(visible_from__lte=today),
+            Q(visible_until__isnull=True) | Q(visible_until__gte=today),
+        ).select_related("section__site__course").order_by(
+            "section__site__course__code", "section__order", "order")[:20])
     loans = []
     if is_enabled("library", getattr(request, "institution", None)):
         loans = list(Loan.objects.filter(student=student).select_related("book").order_by("-borrowed_on")[:20])
