@@ -111,6 +111,26 @@
       <p class="empty">No upcoming events.</p>
     {% endfor %}
   </section>
+
+  <section class="dash-card half">
+    <h2>Goals and requests</h2>
+    {% if due_soon_goals %}
+      <p class="kpi-sub"><strong>Due soon:</strong> {% for g in due_soon_goals %}{{ g.title }}{% if g.due_date %} ({{ g.due_date|date:"d M Y" }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+    {% if upcoming_goals %}
+      <ul class="plain-list">
+        {% for g in upcoming_goals|slice:":3" %}
+          <li><strong>{{ g.title }}</strong> <span class="muted">{% if g.due_date %}Due {{ g.due_date|date:"d M Y" }}{% else %}No due date{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">No active goals yet.</p>
+    {% endif %}
+    {% if open_requests %}
+      <p class="kpi-sub"><strong>Open requests:</strong> {{ open_requests|length }} in progress.</p>
+    {% endif %}
+    <p><a class="btn ghost" href="{% url 'student_goals' %}">Goals</a> <a class="btn ghost" href="{% url 'student_requests' %}">Requests</a></p>
+  </section>
 </div>
 
 <h2 id="timetable">My timetable</h2>

@@ -13,7 +13,7 @@
   <section class="card">
     <h2>My conversations</h2>
     <table class="tbl">
-      <tr><th>Subject</th><th>To</th><th>Updated</th><th>Status</th></tr>
+      <tr><th scope="col">Subject</th><th scope="col">To</th><th scope="col">Updated</th><th scope="col">Status</th></tr>
       {% for t in threads %}
       <tr>
         <td><a href="{% url 'student_message_thread' t.pk %}">{{ t.subject }}</a></td>

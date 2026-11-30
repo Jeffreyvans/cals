@@ -21,7 +21,11 @@
         <td>{{ row.created_at|date:"d M Y" }}</td>
         <td>{{ row.get_category_display }}</td>
         <td>{{ row.subject }}{% if row.detail %}<div class="muted">{{ row.detail|truncatechars:80 }}</div>{% endif %}</td>
-        <td><span class="pill">{{ row.get_status_display }}</span>{% if row.reviewed_at %}<div class="muted">Updated {{ row.reviewed_at|date:"d M Y" }}</div>{% endif %}</td>
+        <td>
+          <span class="pill">{{ row.get_status_display }}</span>
+          {% if row.reviewed_at %}<div class="muted">Updated {{ row.reviewed_at|date:"d M Y" }}</div>{% endif %}
+          {% if row.is_overdue %}<div class="muted" role="status">Response overdue</div>{% elif row.response_due_at and row.status != 'completed' and row.status != 'declined' %}<div class="muted">Due {{ row.response_due_at|date:"d M Y" }}</div>{% endif %}
+        </td>
         <td>{% if row.attachment %}<a href="{{ row.attachment.url }}" target="_blank" rel="noopener">View attachment</a>{% else %}<span class="muted">None</span>{% endif %}</td>
         <td>{{ row.staff_note|default:"No update yet." }}</td>
       </tr>

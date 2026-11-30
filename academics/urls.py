@@ -92,6 +92,7 @@ urlpatterns = [
     path("me/requests/", v.student_requests, name="student_requests"),
     path("me/wellbeing/", v.student_wellbeing, name="student_wellbeing"),
     path("me/goals/", v.student_goals, name="student_goals"),
+    path("me/goals/export.ics", v.my_goals_ics, name="my_goals_ics"),
     path("me/achievements/", v.student_achievements, name="student_achievements"),
     path("me/achievements/export/", v.student_achievements_export, name="student_achievements_export"),
     path("me/library/", v.student_library, name="student_library"),

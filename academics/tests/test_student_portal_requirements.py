@@ -13,6 +13,7 @@ from academics.models import (
     Enrollment,
     Programme,
     Student,
+    StudentGoal,
     StudentRequest,
     Term,
 )
@@ -313,3 +314,31 @@ class SensitiveLoggingTests(TestCase):
     def test_student_goals_view_is_logged(self):
         self.client.get(reverse("student_goals"))
         self.assertTrue(SensitiveViewLog.objects.filter(actor=self.user, view_name="student_goals").exists())
+
+@override_settings(ROOT_URLCONF="config.urls")
+class RequestAndGoalPolishTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="stu_polish", password="pw123456", role="student")
+        self.prog = Programme.objects.create(name="Dip", code="DIPPOL", level="diploma")
+        self.student = Student.objects.create(user=self.user, student_no="PL1", status="enrolled", year_or_grade="1", programme=self.prog)
+        self.client.force_login(self.user)
+
+    def test_request_sla_properties(self):
+        req = StudentRequest.objects.create(student=self.student, category="other", subject="Help")
+        self.assertIsNotNone(req.response_due_at)
+        self.assertFalse(req.is_overdue)
+
+    def test_portal_shows_upcoming_goals(self):
+        StudentGoal.objects.create(student=self.student, title="Improve maths", target_grade="A", status=StudentGoal.Status.ACTIVE)
+        resp = self.client.get(reverse("student_portal"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Improve maths")
+        self.assertContains(resp, "Goals and requests")
+
+    def test_goals_ics_export(self):
+        from datetime import date
+        StudentGoal.objects.create(student=self.student, title="Exam prep", due_date=date(2026, 12, 1), status=StudentGoal.Status.ACTIVE)
+        resp = self.client.get(reverse("my_goals_ics"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/calendar", resp["Content-Type"])
+        self.assertIn("Exam prep", resp.content.decode("utf-8"))

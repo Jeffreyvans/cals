@@ -15,7 +15,7 @@
   <section class="card">
     <h2>My achievements</h2>
     <table class="tbl">
-      <tr><th>Date</th><th>Type</th><th>Title</th><th>Certificate</th></tr>
+      <tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Title</th><th scope="col">Certificate</th></tr>
       {% for row in rows %}
       <tr>
         <td>{{ row.date_awarded|date:"d M Y"|default:"—" }}</td>

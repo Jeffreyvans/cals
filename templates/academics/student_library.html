@@ -4,7 +4,7 @@
 <div class="head"><div><h1>Library and resources</h1><p class="muted">Your loans and available resources.</p></div></div>
 <section class="card">
   <h2>My loans</h2>
-  <table class="tbl"><tr><th>Book</th><th>Borrowed</th><th>Due</th><th>Status</th></tr>
+  <table class="tbl"><tr><th scope="col">Book</th><th scope="col">Borrowed</th><th scope="col">Due</th><th scope="col">Status</th></tr>
   {% for loan in loans %}
     <tr><td>{{ loan.book.title }}</td><td>{{ loan.borrowed_at|date:"d M Y"|default:"—" }}</td><td>{{ loan.due_date|date:"d M Y"|default:"—" }}</td><td>{{ loan.status|default:"—" }}</td></tr>
   {% empty %}<tr><td colspan="4" class="muted">No loans found.</td></tr>{% endfor %}
@@ -12,7 +12,7 @@
 </section>
 <section class="card">
   <h2>Available resources</h2>
-  <table class="tbl"><tr><th>Title</th><th>Author</th><th>Category</th></tr>
+  <table class="tbl"><tr><th scope="col">Title</th><th scope="col">Author</th><th scope="col">Category</th></tr>
   {% for b in resources %}
     <tr><td>{{ b.title }}</td><td>{{ b.author|default:"—" }}</td><td>{{ b.category|default:"—" }}</td></tr>
   {% empty %}<tr><td colspan="3" class="muted">No library resources found.</td></tr>{% endfor %}

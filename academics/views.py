@@ -2442,6 +2442,14 @@ def student_portal(request):
     except Exception:
         live_now_sessions = []
 
+    upcoming_goals = list(
+        StudentGoal.objects.filter(student=s, status=StudentGoal.Status.ACTIVE)
+        .order_by("due_date", "-created_at")[:5])
+    open_requests = list(
+        StudentRequest.objects.filter(student=s).exclude(
+            status__in=[StudentRequest.Status.COMPLETED, StudentRequest.Status.DECLINED])
+        .order_by("-created_at")[:5])
+    due_soon_goals = [g for g in upcoming_goals if g.due_date and 0 <= (g.due_date - today).days <= 7]
     return render(request, "academics/student_portal.html", {
         "s": s,
         "enrollments": enrollments,
@@ -2466,6 +2474,9 @@ def student_portal(request):
         "assignment_rows": assignment_rows,
         "due_assignments": due_assignments,
         "live_now_sessions": live_now_sessions,
+        "upcoming_goals": upcoming_goals,
+        "open_requests": open_requests,
+        "due_soon_goals": due_soon_goals,
     })
 
 
@@ -2719,6 +2730,44 @@ def student_goals(request):
     return render(request, "academics/student_goals.html", {
         "student": student, "form": form, "plan_form": plan_form, "goals": goals, "plan_items": plan_items,
     })
+
+
+@role_required("student")
+def my_goals_ics(request):
+    student = get_object_or_404(Student, user=request.user)
+    goals = StudentGoal.objects.filter(student=student).exclude(due_date__isnull=True).order_by("due_date", "pk")
+    now = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Vanpere//Goals//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        f"X-WR-CALNAME:{_ics_escape(student.name + ' Goals')}",
+    ]
+    for g in goals:
+        due = g.due_date.strftime("%Y%m%d")
+        due_next = (g.due_date + timedelta(days=1)).strftime("%Y%m%d")
+        desc = g.notes or ""
+        if g.target_grade:
+            desc = f"Target grade: {g.target_grade}" + (f"\\n{desc}" if desc else "")
+        lines.extend([
+            "BEGIN:VEVENT",
+            f"UID:goal-{g.pk}@vanpere",
+            f"DTSTAMP:{now}",
+            f"DTSTART;VALUE=DATE:{due}",
+            f"DTEND;VALUE=DATE:{due_next}",
+            f"SUMMARY:{_ics_escape(g.title)}",
+            f"DESCRIPTION:{_ics_escape(desc)}",
+            f"STATUS:{'COMPLETED' if g.status == StudentGoal.Status.DONE else 'CONFIRMED'}",
+            "END:VEVENT",
+        ])
+    lines.append("END:VCALENDAR")
+    body = "\r\n".join(lines) + "\r\n"
+    log_sensitive_view(request, "StudentGoal", student.pk, "export_goals_ics")
+    resp = HttpResponse(body, content_type="text/calendar; charset=utf-8")
+    resp["Content-Disposition"] = 'attachment; filename="goals.ics"'
+    return resp
 
 
 @role_required("student")

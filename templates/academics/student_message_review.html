@@ -4,7 +4,7 @@
 <div class="head"><div><h1>Student messages</h1><p class="muted">Moderated student conversations. Access is logged.</p></div></div>
 <section class="card">
   <table class="tbl">
-    <tr><th>Updated</th><th>Student</th><th>Subject</th><th>Assigned to</th><th>Status</th></tr>
+    <tr><th scope="col">Updated</th><th scope="col">Student</th><th scope="col">Subject</th><th scope="col">Assigned to</th><th scope="col">Status</th></tr>
     {% for t in threads %}
     <tr>
       <td>{{ t.updated_at|date:"d M Y H:i" }}</td>

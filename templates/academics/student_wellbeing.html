@@ -18,7 +18,7 @@
   <section class="card">
     <h2>My requests</h2>
     <table class="tbl">
-      <tr><th>Date</th><th>Status</th><th>Preferred contact</th></tr>
+      <tr><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Preferred contact</th></tr>
       {% for row in rows %}
       <tr><td>{{ row.created_at|date:"d M Y" }}</td><td>{{ row.get_status_display }}</td><td>{{ row.preferred_contact|default:"—" }}</td></tr>
       {% empty %}<tr><td colspan="3" class="muted">No requests yet.</td></tr>{% endfor %}

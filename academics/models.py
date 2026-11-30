@@ -1623,6 +1623,27 @@ class StudentRequest(TenantModel):
     class Meta:
         ordering = ["-created_at"]
 
+    @property
+    def response_due_at(self):
+        """Simple 3-working-day SLA from submission/review update."""
+        from datetime import timedelta
+        base = self.updated_at or self.created_at
+        if not base:
+            return None
+        day = base.date()
+        added = 0
+        while added < 3:
+            day += timedelta(days=1)
+            if day.weekday() < 5:
+                added += 1
+        return day
+
+    @property
+    def is_overdue(self):
+        from django.utils import timezone
+        due = self.response_due_at
+        return bool(due and self.status in {self.Status.SUBMITTED, self.Status.IN_REVIEW} and timezone.localdate() > due)
+
     def __str__(self):
         return f"{self.student} - {self.subject}"
 
