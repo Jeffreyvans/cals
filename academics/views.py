@@ -1259,6 +1259,7 @@ def my_timetable(request):
         offline_snapshot_json = json.dumps(
             {"note": "Last viewed timetable. Connect for live updates.", "items": items},
             ensure_ascii=False).replace("<", "\\u003c")
+    log_sensitive_view(request, "Timetable", request.user.pk, "my_timetable")
     return render(request, "academics/timetable.html", {
         **view_ctx, "can_add": False,
         "page_title": "My timetable", "term": term,
@@ -1395,6 +1396,7 @@ def timetable_pdf(request):
 @role_required("lecturer")
 def my_timetable_pdf(request):
     entries, term, title = _my_timetable_entries(request)
+    log_sensitive_view(request, "Timetable", request.user.pk, "export_timetable_pdf")
     return _timetable_pdf_response(request, title, entries, term)
 
 
@@ -1402,6 +1404,7 @@ def my_timetable_pdf(request):
 def my_student_timetable_pdf(request):
     s = get_object_or_404(Student, user=request.user)
     term = _current_term()
+    log_sensitive_view(request, "Timetable", s.pk, "export_timetable_pdf")
     return _timetable_pdf_response(
         request, f"{s.name} – timetable", list(TimetableEntry.for_student(s)), term)
 
@@ -1428,6 +1431,7 @@ def timetable_ics(request):
 @role_required("lecturer")
 def my_timetable_ics(request):
     entries, term, title = _my_timetable_entries(request)
+    log_sensitive_view(request, "Timetable", request.user.pk, "export_timetable_ics")
     return _timetable_ics_response(entries, term, title)
 
 
@@ -1435,7 +1439,8 @@ def my_timetable_ics(request):
 def my_student_timetable_ics(request):
     s = get_object_or_404(Student, user=request.user)
     term = _current_term()
-    return _timetable_ics_response(list(TimetableEntry.for_student(s)), term, f"{s.name} – timetable")
+    log_sensitive_view(request, "Timetable", s.pk, "export_timetable_ics")
+    return _timetable_ics_response(list(TimetableEntry.for_student(s)), term, f"{s.name} - timetable")
 
 
 @role_required("registrar")
@@ -1841,6 +1846,7 @@ def my_attendance(request):
     import calendar
 
     student = get_object_or_404(Student.objects.select_related("school_class", "stream"), user=request.user)
+    log_sensitive_view(request, "Attendance", student.pk, "my_attendance")
     today = timezone.localdate()
     try:
         year = int(request.GET.get("year", today.year))
@@ -2000,6 +2006,7 @@ def attendance_explanation_review(request, pk):
 def student_report(request, pk):
     s = get_object_or_404(Student.objects.select_related("user", "programme",
                                                         "school_class", "stream"), pk=pk)
+    log_sensitive_view(request, "StudentReport", s.pk, "student_report")
     if request.method == "POST":
         if request.user.role not in ("bursar", "admin"):
             raise PermissionDenied("Only the bursar can release withheld results.")
@@ -2465,6 +2472,7 @@ def student_portal(request):
 @role_required("student")
 def my_assignments(request):
     s = get_object_or_404(Student.objects.select_related("school_class", "stream", "programme"), user=request.user)
+    log_sensitive_view(request, "Assignment", s.pk, "my_assignments")
     assignments = list(
         s.activities.filter(kind=Activity.Kind.ASSIGN).select_related(
             "course", "subject", "created_by").order_by("due_date", "pk"))
@@ -2707,6 +2715,7 @@ def student_goals(request):
         plan_form = StudyPlanItemForm()
     goals = StudentGoal.objects.filter(student=student)
     plan_items = StudyPlanItem.objects.filter(student=student)
+    log_sensitive_view(request, "StudentGoal", student.pk, "student_goals")
     return render(request, "academics/student_goals.html", {
         "student": student, "form": form, "plan_form": plan_form, "goals": goals, "plan_items": plan_items,
     })
@@ -2726,6 +2735,7 @@ def student_achievements(request):
     else:
         form = StudentAchievementForm()
     rows = StudentAchievement.objects.filter(student=student)
+    log_sensitive_view(request, "StudentAchievement", student.pk, "student_achievements")
     return render(request, "academics/student_achievements.html", {"student": student, "form": form, "rows": rows})
 
 
@@ -2733,6 +2743,7 @@ def student_achievements(request):
 def student_achievements_export(request):
     student = get_object_or_404(Student.objects.select_related("user", "programme", "school_class"), user=request.user)
     rows = StudentAchievement.objects.filter(student=student).order_by("-date_awarded", "-created_at")
+    log_sensitive_view(request, "StudentAchievement", student.pk, "cv_export")
     resp = render(request, "academics/student_cv_export.html", {"student": student, "rows": rows})
     resp["Content-Disposition"] = f'attachment; filename="{student.student_no or student.pk}-cv.html"'
     return resp
@@ -2749,6 +2760,7 @@ def student_library(request):
         resources = list(Book.objects.all().order_by("title")[:20])
     except Exception:
         pass
+    log_sensitive_view(request, "StudentLibrary", student.pk, "student_library")
     return render(request, "academics/student_library.html", {
         "student": student, "loans": loans, "resources": resources,
     })
@@ -2780,6 +2792,7 @@ def student_messages(request):
         return redirect("student_messages")
     threads = (StudentMessageThread.objects.filter(student=student)
                .select_related("recipient").prefetch_related("messages__sender"))
+    log_sensitive_view(request, "StudentMessageThread", student.pk, "student_messages")
     return render(request, "academics/student_messages.html", {
         "student": student, "threads": threads, "compose": compose,
     })
@@ -2809,6 +2822,7 @@ def student_message_thread(request, pk):
                     pass
             messages.success(request, "Reply sent.")
         return redirect("student_message_thread", pk=thread.pk)
+    log_sensitive_view(request, "StudentMessageThread", thread.pk, "student_message_thread")
     return render(request, "academics/student_message_thread.html", {
         "student": student, "thread": thread, "reply": reply,
     })

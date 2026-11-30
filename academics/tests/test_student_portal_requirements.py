@@ -17,7 +17,7 @@ from academics.models import (
     Term,
 )
 from academics.services import approve_results, moderate_results, release_results, submit_results
-from core.models import Institution
+from core.models import Institution, SensitiveViewLog
 from core.tenancy import use_institution
 from finance.models import Invoice
 
@@ -285,3 +285,31 @@ class NewEndpointAccessTests(TestCase):
         resp = self.client.get(reverse("student_messages"))
         self.assertEqual(resp.status_code, 200)
         self.assertNotContains(resp, "NW2")
+
+@override_settings(ROOT_URLCONF="config.urls")
+class SensitiveLoggingTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="stu_log", password="pw123456", role="student")
+        self.prog = Programme.objects.create(name="Dip", code="DIPLOG", level="diploma")
+        self.student = Student.objects.create(user=self.user, student_no="LG1", status="enrolled", year_or_grade="1", programme=self.prog)
+        self.client.force_login(self.user)
+
+    def test_student_timetable_view_is_logged(self):
+        self.client.get(reverse("my_timetable"))
+        self.assertTrue(SensitiveViewLog.objects.filter(actor=self.user, view_name="my_timetable").exists())
+
+    def test_student_attendance_view_is_logged(self):
+        self.client.get(reverse("my_attendance"))
+        self.assertTrue(SensitiveViewLog.objects.filter(actor=self.user, view_name="my_attendance").exists())
+
+    def test_student_assignments_view_is_logged(self):
+        self.client.get(reverse("my_assignments"))
+        self.assertTrue(SensitiveViewLog.objects.filter(actor=self.user, view_name="my_assignments").exists())
+
+    def test_student_messages_view_is_logged(self):
+        self.client.get(reverse("student_messages"))
+        self.assertTrue(SensitiveViewLog.objects.filter(actor=self.user, view_name="student_messages").exists())
+
+    def test_student_goals_view_is_logged(self):
+        self.client.get(reverse("student_goals"))
+        self.assertTrue(SensitiveViewLog.objects.filter(actor=self.user, view_name="student_goals").exists())

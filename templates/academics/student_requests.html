@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Request centre · {{ INSTITUTION }}{% endblock %}
 {% block content %}
-<div class="head"><div><h1>Request centre</h1><p class="muted">Submit requests and track their status.</p></div></div>
+<div class="head"><div><h1>Request centre</h1><p class="muted">Submit requests and track their status. Requests are normally reviewed within 3 working days; you will see updates here.</p></div></div>
 <div class="stack">
   <section class="card">
     <h2>New request</h2>
@@ -13,19 +13,22 @@
   <section class="card">
     <h2>My requests</h2>
     <table class="tbl">
-      <tr><th>Submitted</th><th>Category</th><th>Subject</th><th>Status</th><th>Attachment</th><th>Update</th></tr>
+      <caption class="sr-only">Submitted requests and their status</caption>
+      <thead><tr><th scope="col">Submitted</th><th scope="col">Category</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Attachment</th><th scope="col">Update</th></tr></thead>
+      <tbody>
       {% for row in rows %}
       <tr>
         <td>{{ row.created_at|date:"d M Y" }}</td>
         <td>{{ row.get_category_display }}</td>
         <td>{{ row.subject }}{% if row.detail %}<div class="muted">{{ row.detail|truncatechars:80 }}</div>{% endif %}</td>
-        <td><span class="pill">{{ row.get_status_display }}</span></td>
-        <td>{% if row.attachment %}<a href="{{ row.attachment.url }}" target="_blank" rel="noopener">View</a>{% else %}<span class="muted">—</span>{% endif %}</td>
-        <td>{{ row.staff_note|default:"—" }}</td>
+        <td><span class="pill">{{ row.get_status_display }}</span>{% if row.reviewed_at %}<div class="muted">Updated {{ row.reviewed_at|date:"d M Y" }}</div>{% endif %}</td>
+        <td>{% if row.attachment %}<a href="{{ row.attachment.url }}" target="_blank" rel="noopener">View attachment</a>{% else %}<span class="muted">None</span>{% endif %}</td>
+        <td>{{ row.staff_note|default:"No update yet." }}</td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="muted">No requests yet.</td></tr>
+      <tr><td colspan="6" class="muted">No requests yet. Submit a request above if you need help.</td></tr>
       {% endfor %}
+      </tbody>
     </table>
   </section>
 </div>
