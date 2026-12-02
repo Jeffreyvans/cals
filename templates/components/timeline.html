@@ -1,0 +1,3 @@
+<ol class="timeline" aria-label="{{ label|default:'Activity' }}">
+  {% for item in items %}<li><div class="timeline-time">{{ item.time }}</div><div class="timeline-title">{{ item.title }}</div>{% if item.text %}<div class="muted">{{ item.text }}</div>{% endif %}</li>{% empty %}<li class="muted">{{ empty_text|default:"No activity yet." }}</li>{% endfor %}
+</ol>

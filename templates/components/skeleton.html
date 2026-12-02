@@ -1,0 +1,3 @@
+<div class="skeleton {{ class|default:'' }}" {% if label %}role="status" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %}>
+  {% if lines %}{% for line in lines %}<div class="skeleton skeleton-line {{ line }}"></div>{% endfor %}{% else %}<div class="skeleton-block skeleton"></div>{% endif %}
+</div>

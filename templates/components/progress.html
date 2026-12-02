@@ -1,0 +1,6 @@
+<div class="progress {{ tone|default:'' }}">
+  <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ value }}" aria-label="{{ label|default:'Progress' }}">
+    <div class="progress-bar" style="--progress: {{ value }}%"></div>
+  </div>
+  <div class="progress-meta"><span>{{ label }}</span><span>{{ value }}%</span></div>
+</div>

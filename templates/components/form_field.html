@@ -1,0 +1,17 @@
+{% load icons %}<div class="field {% if error %}has-error{% endif %}">
+  <label for="{{ id|default:name }}">{{ label }}{% if required %} <span aria-hidden="true">*</span>{% endif %}</label>
+  {% if type == "select" %}
+    <select id="{{ id|default:name }}" name="{{ name }}" {% if required %}required{% endif %} {% if disabled %}disabled{% endif %}>
+      {% if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+      {% for option in options %}<option value="{{ option.value }}" {% if option.selected or option.value == value %}selected{% endif %}>{{ option.label }}</option>{% endfor %}
+    </select>
+  {% elif type == "textarea" %}
+    <textarea id="{{ id|default:name }}" name="{{ name }}" rows="{{ rows|default:4 }}" {% if placeholder %}placeholder="{{ placeholder }}"{% endif %} {% if required %}required{% endif %}>{{ value }}</textarea>
+  {% elif type == "checkbox" %}
+    <label class="check"><input type="checkbox" id="{{ id|default:name }}" name="{{ name }}" {% if checked %}checked{% endif %}> {{ checkbox_label|default:label }}</label>
+  {% else %}
+    <input id="{{ id|default:name }}" type="{{ type|default:'text' }}" name="{{ name }}" value="{{ value }}" {% if placeholder %}placeholder="{{ placeholder }}"{% endif %} {% if required %}required{% endif %} {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}>
+  {% endif %}
+  {% if help %}<span class="helptext">{{ help }}</span>{% endif %}
+  {% if error %}<span class="field-error">{{ error }}</span>{% endif %}
+</div>

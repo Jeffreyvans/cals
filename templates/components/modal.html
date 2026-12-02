@@ -1,0 +1,16 @@
+{% load icons %}<dialog class="modal" id="{{ id|default:'modal' }}" aria-labelledby="{{ id|default:'modal' }}-title" {% if open %}open{% endif %}>
+  <div class="modal-header">
+    <h2 id="{{ id|default:'modal' }}-title">{{ title }}</h2>
+    <button class="modal-close" type="button" data-modal-close aria-label="Close">{% icon "close" %}</button>
+  </div>
+  <div class="modal-body">
+    {% if body %}{{ body|safe }}{% endif %}
+    {% if text %}<p>{{ text }}</p>{% endif %}
+  </div>
+  {% if action_url or cancel_label %}
+  <div class="modal-footer">
+    <button class="btn ghost" type="button" data-modal-close>{{ cancel_label|default:"Cancel" }}</button>
+    {% if action_url %}<a class="btn" href="{{ action_url }}">{{ action_label|default:"Continue" }}</a>{% endif %}
+  </div>
+  {% endif %}
+</dialog>

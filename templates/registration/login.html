@@ -1,10 +1,10 @@
 {% load branding %}{% load static media %}<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="system" data-theme-storage="edusphere.public.theme">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{% brand_name %} runs admissions, student records, fees, results, attendance, timetables and parent communication for schools and colleges in one place.">
-  <meta name="theme-color" content="#3e2723">
+  <meta name="theme-color" content="#243B53">
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% brand_favicon_url %}" type="image/svg+xml">
   <meta name="robots" content="index,follow">
@@ -17,19 +17,10 @@
   <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
   <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/landing/hero-classroom-1040.jpg' %}">
   <meta name="twitter:card" content="summary_large_image">
-  <script>
-    /* Apply a remembered theme before paint so the page never flashes. */
-    (function () {
-      try {
-        var key = "edusphere.public.theme";
-        var choice = window.localStorage.getItem(key);
-        if (choice === "dark" || choice === "light") {
-          document.documentElement.setAttribute("data-theme", choice);
-        }
-      } catch (error) { /* storage blocked: fall back to the system setting */ }
-    })();
-  </script>
+  <script src="{% static 'js/prepaint.js' %}"></script>
   <!-- System font stack used to avoid third-party requests. -->
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
   <link rel="stylesheet" href="{% static 'css/public.css' %}">
 </head>
 <body>

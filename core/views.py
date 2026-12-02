@@ -39,10 +39,13 @@ for _code, _desc, _cat in PERMISSIONS:
 # The small, shared shell the worker keeps on the device. Static URLs are
 # resolved at request time so a collected (hashed) build is used in production.
 SHELL_FILES = (
+    "css/tokens.css",
     "css/app.css",
     "css/public.css",
     "css/navigation.css",
+    "css/components.css",
     "js/app.js",
+    "js/components.js",
     "js/landing.js",
     "js/error-handling.js",
     "js/offline-snapshot.js",
@@ -199,31 +202,6 @@ def settings_view(request):
                        request=request)
             messages.success(request, "Branding saved.")
             return redirect("institution_settings")
-        if action == "appearance":
-            _require(request, "admin.manage_branding")
-            from core.icons import normalise_style
-
-            values = inst.settings if isinstance(inst.settings, dict) else {}
-            values = dict(values)
-            style = normalise_style(
-                str(request.POST.get("icon_style", "emoji")).strip().lower()
-            )
-            formal = str(request.POST.get("formal_mode", "")).strip().lower() in {
-                "on", "1", "true", "yes"
-            }
-            values["icon_style"] = style
-            values["formal_mode"] = formal
-            inst.settings = values
-            inst.save(update_fields=["settings"])
-            log_action(
-                request.user,
-                "institution.appearance_updated",
-                inst,
-                after={"icon_style": style, "formal_mode": formal},
-                request=request,
-            )
-            messages.success(request, "Appearance settings saved.")
-            return redirect("institution_settings")
         if action == "vat":
             inst.vat_status = request.POST.get("vat_status", inst.vat_status)[:20]
             inst.vat_number = request.POST.get("vat_number", "")[:40]
@@ -357,16 +335,8 @@ def settings_view(request):
     from core.numbering import formats_for
 
     number_formats = formats_for(inst)
-    from core.icons import normalise_style
-
-    saved_appearance = inst.settings if isinstance(inst.settings, dict) else {}
-    appearance = {
-        "icon_style": normalise_style(saved_appearance.get("icon_style")),
-        "formal_mode": bool(saved_appearance.get("formal_mode")),
-    }
     return render(request, "core/institution_settings.html", {
         "inst": inst,
-        "appearance": appearance,
         "switches": switches,
         "modules": ALL_MODULES,
         "terms": terms,

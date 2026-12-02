@@ -81,18 +81,6 @@
   })();
 </script>
 
-<h2>Appearance</h2>
-<p class="muted">Choose the small icons shown beside labels and actions in the signed-in interface.</p>
-<form method="post" class="inline wide">
-  {% csrf_token %}<input type="hidden" name="action" value="appearance">
-  <p><span class="label">Icon style</span>
-    <label class="check"><input type="radio" name="icon_style" value="emoji" {% if appearance.icon_style != "line" %}checked{% endif %}> Emoji (default)</label>
-    <label class="check"><input type="radio" name="icon_style" value="line" {% if appearance.icon_style == "line" %}checked{% endif %}> Simple line icons</label>
-  </p>
-  <p><label class="check"><input type="checkbox" name="formal_mode" {% if appearance.formal_mode %}checked{% endif %}> Formal mode</label>
-    <span class="helptext">Formal mode hides decorative icons in the interface. It never changes PDFs, receipts or email subjects.</span></p>
-  <button class="btn">Save appearance</button>
-</form>
 {% else %}
 <p class="muted">Your role may edit institution details but not the logo or colours. Ask an administrator with the branding permission.</p>
 {% endif %}

@@ -1,10 +1,9 @@
-"""Accessible navigation shell and the single icon registry.
+"""Accessible navigation shell and the single Lucide icon registry.
 
 These checks are deliberately source-and-render based: the shell has to work as
 server-rendered HTML and its browser behaviour has to live in small external
-files. The tests cover the aria state contracts, the no-JavaScript and CSP
-paths, icon registry fallbacks and style switching, the document/email emoji
-exclusions, and a render sweep for every signed-in role.
+files. The tests cover the aria contracts, the no-JavaScript path, local icon
+files, the document/email emoji guards, and a render sweep for every role.
 """
 
 import json
@@ -13,20 +12,11 @@ from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 
-from core.appearance import appearance
-from core.icons import (
-    _EMOJI_RE,
-    _SVG_PATHS,
-    EMOJI_STYLE,
-    ICON_REGISTRY,
-    LINE_STYLE,
-    has_emoji,
-    icon_markup,
-)
-from core.models import AuditEntry, Institution
+from core.icons import _EMOJI_RE, ICON_REGISTRY, has_emoji, icon_markup
+from core.models import Institution
 from core.notifications import DjangoEmailProvider, queue_message
 from core.notifications_html import render_generic_email_html
 
@@ -63,49 +53,51 @@ def _inline_scripts(head):
 
 
 class IconRegistryTests(TestCase):
-    def test_every_key_has_an_emoji_a_line_shape_and_a_label(self):
-        for key, (emoji, shape, label) in ICON_REGISTRY.items():
+    def test_every_key_maps_to_a_local_lucide_file_and_a_label(self):
+        for key, (stem, label) in ICON_REGISTRY.items():
             with self.subTest(key=key):
-                self.assertTrue(emoji)
+                self.assertTrue(stem)
                 self.assertTrue(label)
-                self.assertIn(shape, _SVG_PATHS)
-                self.assertTrue(has_emoji(emoji) or emoji == "☰")
+                self.assertTrue(
+                    (STATIC_DIR / "icons" / "lucide" / f"{stem}.svg").is_file(),
+                    f"missing local icon file for {key}: {stem}.svg",
+                )
 
-    def test_health_uses_the_older_hospital_symbol(self):
-        self.assertEqual(ICON_REGISTRY["health"][0], "🏥")
-        self.assertNotIn("🩺", str(ICON_REGISTRY))
+    def test_the_lucide_licence_ships_with_the_icons(self):
+        licence = STATIC_DIR / "icons" / "lucide" / "LICENSE"
+        self.assertTrue(licence.is_file())
+        self.assertIn("ISC", licence.read_text(encoding="utf-8"))
 
     def test_unknown_keys_fall_back_without_breaking_the_page(self):
         markup = icon_markup("not-a-real-concept")
         self.assertIn("icon-fallback", markup)
-        self.assertIn("aria-hidden=\"true\"", markup)
-        self.assertIn("•", markup)
+        self.assertIn('aria-hidden="true"', markup)
+        self.assertIn('data-icon="info"', markup)
 
     def test_decorative_icons_are_hidden_and_standalone_icons_are_labelled(self):
         decorative = icon_markup("fees")
         standalone = icon_markup("fees", decorative=False)
-        self.assertIn("aria-hidden=\"true\"", decorative)
+        self.assertIn('aria-hidden="true"', decorative)
         self.assertNotIn("aria-label", decorative)
-        self.assertIn("role=\"img\"", standalone)
-        self.assertIn("aria-label=\"Fees\"", standalone)
+        self.assertIn('role="img"', standalone)
+        self.assertIn('aria-label="Fees"', standalone)
         self.assertNotIn("aria-hidden", standalone)
 
-    def test_line_style_replaces_every_emoji_with_an_inline_svg(self):
+    def test_icons_are_inline_lucide_svgs_with_the_shared_stroke(self):
         for key in ICON_REGISTRY:
             with self.subTest(key=key):
-                markup = icon_markup(key, style=LINE_STYLE)
+                markup = icon_markup(key)
                 self.assertIn("<svg", markup)
-                self.assertIn("focusable=\"false\"", markup)
+                self.assertIn('focusable="false"', markup)
+                self.assertIn('stroke="currentColor"', markup)
+                self.assertIn('stroke-width="1.75"', markup)
+                self.assertIn('stroke-linecap="round"', markup)
+                self.assertIn('stroke-linejoin="round"', markup)
                 self.assertFalse(has_emoji(markup))
 
-    def test_emoji_style_and_formal_mode(self):
-        markup = icon_markup("fees", style=EMOJI_STYLE)
-        self.assertIn("icon-emoji", markup)
-        self.assertNotIn("<svg", markup)
-        self.assertEqual(icon_markup("fees", formal=True), "")
-        self.assertIn(
-            "aria-label=\"Fees\"", icon_markup("fees", formal=True, decorative=False)
-        )
+    def test_sizes_follow_the_shared_scale(self):
+        self.assertIn('data-size="16"', icon_markup("fees", size=16))
+        self.assertIn('data-size="24"', icon_markup("fees", size=24))
 
     def test_no_template_types_an_emoji_literal(self):
         offenders = []
@@ -122,76 +114,12 @@ class IconRegistryTests(TestCase):
         self.assertTrue(keys)
         self.assertEqual(keys - set(ICON_REGISTRY), set())
 
-
-class AppearanceTests(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        cls.inst = Institution.objects.create(
-            name="Alpha School", slug="alpha", type="secondary"
-        )
-
-    def test_platform_default_can_be_changed(self):
-        with override_settings(APP_ICON_STYLE=LINE_STYLE):
-            self.assertEqual(appearance(RequestFactory().get("/"))["ICON_STYLE"], LINE_STYLE)
-        with override_settings(APP_ICON_STYLE="surprise"):
-            self.assertEqual(appearance(RequestFactory().get("/"))["ICON_STYLE"], EMOJI_STYLE)
-
-    def test_institution_settings_override_the_platform_default(self):
-        self.inst.settings = {"icon_style": LINE_STYLE, "formal_mode": True}
-        self.inst.save(update_fields=["settings"])
-        request = RequestFactory().get("/")
-        request.institution = self.inst
-        self.assertEqual(appearance(request), {
-            "ICON_STYLE": LINE_STYLE,
-            "FORMAL_MODE": True,
-        })
-
-    def test_formal_query_parameter_does_not_change_saved_settings(self):
-        request = RequestFactory().get("/?formal=1")
-        request.institution = self.inst
-        self.assertTrue(appearance(request)["FORMAL_MODE"])
-        self.inst.refresh_from_db()
-        self.assertFalse(self.inst.settings.get("formal_mode", False))
-
-    def test_appearance_form_merges_settings_and_is_audited(self):
-        self.inst.settings = {"keep_me": "yes"}
-        self.inst.save(update_fields=["settings"])
-        admin = User.objects.create_user(
-            "appearance-admin", password="pw123456", role="admin",
-            institution=self.inst, is_superuser=True, is_staff=True,
-        )
-        self.client.force_login(admin)
-        response = self.client.post(reverse("institution_settings"), {
-            "action": "appearance",
-            "icon_style": LINE_STYLE,
-            "formal_mode": "on",
-        })
-        self.assertEqual(response.status_code, 302)
-        self.inst.refresh_from_db()
-        self.assertEqual(self.inst.settings["keep_me"], "yes")
-        self.assertEqual(self.inst.settings["icon_style"], LINE_STYLE)
-        self.assertTrue(self.inst.settings["formal_mode"])
-        self.assertTrue(AuditEntry.all_objects.filter(
-            action="institution.appearance_updated"
-        ).exists())
-        page = self.client.get(reverse("institution_settings"))
-        self.assertContains(page, 'name="icon_style" value="line" checked')
-        self.assertContains(page, "Formal mode")
-
-    def test_an_unknown_style_falls_back_to_emoji(self):
-        admin = User.objects.create_user(
-            "appearance-admin-2", password="pw123456", role="admin",
-            institution=self.inst, is_superuser=True, is_staff=True,
-        )
-        self.client.force_login(admin)
-        response = self.client.post(reverse("institution_settings"), {
-            "action": "appearance",
-            "icon_style": "wingdings",
-        })
-        self.assertEqual(response.status_code, 302)
-        self.inst.refresh_from_db()
-        self.assertEqual(self.inst.settings["icon_style"], EMOJI_STYLE)
-        self.assertFalse(self.inst.settings["formal_mode"])
+    def test_the_icon_style_and_formal_mode_switches_are_gone(self):
+        for relative in ("core/icons.py", "core/templatetags/icons.py"):
+            source = _read(relative)
+            for banned in ("EMOJI_STYLE", "LINE_STYLE", "formal", "icon_style"):
+                with self.subTest(file=relative, token=banned):
+                    self.assertNotIn(banned, source)
 
 
 class ShellMarkupTests(TestCase):
@@ -203,7 +131,8 @@ class ShellMarkupTests(TestCase):
 
     def _login(self, role, name=None):
         user = User.objects.create_user(
-            name or f"shell-{role}", password="pw123456", role=role, institution=self.inst
+            name or f"shell-{role}", password="pw123456", role=role,
+            institution=self.inst,
         )
         self.client.force_login(user)
         return user
@@ -226,8 +155,10 @@ class ShellMarkupTests(TestCase):
         self.assertIn('aria-controls="side" aria-expanded="false"', html)
         self.assertIn('id="navCollapse"', html)
         self.assertIn('aria-expanded="true"', html)
-        self.assertIn("data-nav-storage=\"edusphere.nav.collapsed.", html)
-        self.assertIn("data-nav-groups-storage=\"edusphere.nav.groups.", html)
+        self.assertIn('data-nav-storage="edusphere.nav.collapsed.', html)
+        self.assertIn('data-nav-groups-storage="edusphere.nav.groups.', html)
+        self.assertIn('data-theme-storage="edusphere.app.theme"', html)
+        self.assertIn("data-theme-toggle", html)
 
     def test_toggle_and_drawer_states_are_driven_by_external_javascript(self):
         navigation = _read("static/js/navigation.js")
@@ -246,12 +177,44 @@ class ShellMarkupTests(TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, navigation)
 
+    def test_shared_components_are_enhanced_by_an_external_file(self):
+        components = _read("static/js/components.js")
+        for needle in (
+            "data-theme-toggle",
+            "data-data-table",
+            "data-table-search",
+            "data-table-filter",
+            "data-column-toggle",
+            "showModal",
+            'role="tab"',
+            "data-toast-close",
+            "prefers-color-scheme: dark",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, components)
+
+    def test_charts_load_locally_and_only_on_chart_pages(self):
+        charts = _read("static/js/charts.js")
+        self.assertIn("window.Chart", charts)
+        self.assertIn("data-chart-values", charts)
+        self.assertIn("MutationObserver", charts)
+        for template in (
+            "templates/academics/role_dashboard.html",
+            "templates/academics/staff_dashboard.html",
+            "templates/academics/student_portal.html",
+            "templates/platform_admin/dashboard.html",
+        ):
+            self.assertIn("vendor/chartjs/chart.umd.js", _read(template))
+        self.assertNotIn("vendor/chartjs/chart.umd.js", _read("templates/base.html"))
+        self.assertTrue(
+            (STATIC_DIR / "vendor" / "chartjs" / "chart.umd.js").is_file())
+
     def test_state_is_loaded_before_paint_without_an_inline_script(self):
         prepaint = _read("static/js/prepaint.js")
         for needle in (
             'root.classList.remove("no-js")',
-            "getAttribute(\"data-theme-storage\")",
-            "getAttribute(\"data-nav-storage\")",
+            'getAttribute("data-theme-storage")',
+            'getAttribute("data-nav-storage")',
             'localStorage.getItem(navKey) === "1"',
             'classList.add("nav-collapsed")',
         ):
@@ -272,13 +235,13 @@ class ShellMarkupTests(TestCase):
         html = response.content.decode()
         self.assertIn("no-js", html)
         self.assertIn('id="side"', html)
-        self.assertIn("class=\"mobile-tabs\"", html)
+        self.assertIn('class="mobile-tabs"', html)
         css = _read("static/css/navigation.css")
         self.assertIn("html.no-js .side", css)
         self.assertIn("html.no-js .menu", css)
 
     def test_responsive_breakpoints_and_reduced_motion_are_declared(self):
-        css = _read("static/css/navigation.css")
+        css = _read("static/css/navigation.css") + _read("static/css/components.css")
         for needle in (
             "@media (min-width: 1025px)",
             "html.nav-collapsed",
@@ -319,7 +282,8 @@ class ShellMarkupTests(TestCase):
                 self.assertIn('id="menuToggle"', html)
                 self.assertIn('class="mobile-tabs"', html)
                 self.assertEqual(len(re.findall(r'class="mobile-tab(?:\s|")', html)), 5)
-                self.assertIn('class="icon-glyph icon-emoji" aria-hidden="true"', html)
+                self.assertRegex(html, r'class="icon-glyph icon-[a-z0-9-]+')
+                self.assertNotIn("icon-emoji", html)
 
     def test_student_phone_tabs_are_the_five_agreed_destinations(self):
         self._login("student")
@@ -329,18 +293,6 @@ class ShellMarkupTests(TestCase):
         labels = re.findall(r'aria-label="([^"]+)" title="', tabs.group(0))
         self.assertEqual(labels, ["Home", "Timetable", "Results", "Fees", "More"])
 
-    def test_line_style_and_formal_mode_change_the_rendered_icons(self):
-        self.inst.settings = {"icon_style": LINE_STYLE, "formal_mode": False}
-        self.inst.save(update_fields=["settings"])
-        self._login("admin")
-        html = self._help_page().content.decode()
-        self.assertIn('class="icon-glyph icon-line"', html)
-        self.assertNotIn('class="icon-glyph icon-emoji"', html)
-
-        formal = self._help_page("?formal=1").content.decode()
-        self.assertIn("formal-mode", formal)
-        self.assertNotIn('class="icon-glyph icon-emoji" aria-hidden="true"', formal)
-
     def test_public_header_stays_simple_and_uses_the_shared_registry(self):
         response = self.client.get(reverse("learn_index"))
         self.assertEqual(response.status_code, 200)
@@ -349,8 +301,7 @@ class ShellMarkupTests(TestCase):
         self.assertIn("js/prepaint.js", html)
         self.assertIn('data-nav-toggle aria-controls="siteNav"', html)
         self.assertIn('aria-expanded="false" aria-label="Open menu"', html)
-        self.assertIn('class="icon-glyph icon-emoji" aria-hidden="true"', html)
-        self.assertIn('role="img" aria-label="Menu"', html)
+        self.assertIn('class="icon-glyph icon-menu', html)
 
 
 class DocumentAndEmailIconTests(TestCase):
@@ -396,7 +347,7 @@ class DocumentAndEmailIconTests(TestCase):
     def test_generic_email_html_uses_an_optional_decorative_icon(self):
         html = render_generic_email_html("Fees are due", "Please pay.")
         self.assertIn("icon-glyph", html)
-        self.assertIn("aria-hidden=\"true\"", html)
+        self.assertIn('aria-hidden="true"', html)
         self.assertIn("Please pay.", html)
 
         plain = render_generic_email_html("Hello there", "No topic here.")
@@ -418,16 +369,19 @@ class ServiceWorkerTests(TestCase):
         self.assertIsNotNone(match)
         shell = json.loads(match.group(1))
         for expected in (
+            "css/tokens.css",
             "css/app.css",
             "css/public.css",
             "css/navigation.css",
+            "css/components.css",
+            "js/components.js",
             "js/prepaint.js",
             "js/navigation.js",
         ):
             self.assertTrue(any(expected in url for url in shell), expected)
         self.assertIn("/offline/", shell)
         self.assertIn("/errors/catalogue.js", shell)
-        self.assertIn('keys.filter((key) => key !== CACHE)', body)
+        self.assertIn("keys.filter((key) => key !== CACHE)", body)
 
     def test_the_cache_name_changes_with_the_shell(self):
         from core.views import _shell_cache_name

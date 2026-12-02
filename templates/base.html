@@ -1,12 +1,14 @@
 {% load static %}{% load perms %}{% load branding %}{% load error_ui %}{% load hierarchy_tags %}{% load icons %}<!doctype html>
-<html lang="{% if USER_PREFS %}{{ USER_PREFS.language }}{% else %}en{% endif %}" data-theme="{% if USER_PREFS %}{{ USER_PREFS.theme }}{% else %}system{% endif %}"{% if user.is_authenticated %} data-nav-storage="edusphere.nav.collapsed.{{ user.pk }}" data-nav-groups-storage="edusphere.nav.groups.{{ user.pk }}"{% endif %} class="app-shell no-js {% if USER_PREFS and USER_PREFS.large_text %}large-text {% endif %}{% if LOW_DATA %}low-data{% endif %}{% if FORMAL_MODE %}formal-mode{% endif %}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="{% if INSTITUTION_OBJECT.primary_color %}{{ INSTITUTION_OBJECT.primary_color }}{% else %}#1E3A8A{% endif %}">
+<html lang="{% if USER_PREFS %}{{ USER_PREFS.language }}{% else %}en{% endif %}" data-theme="{% if USER_PREFS %}{{ USER_PREFS.theme }}{% else %}system{% endif %}" data-theme-storage="edusphere.app.theme"{% if user.is_authenticated %} data-nav-storage="edusphere.nav.collapsed.{{ user.pk }}" data-nav-groups-storage="edusphere.nav.groups.{{ user.pk }}"{% endif %} class="app-shell no-js {% if USER_PREFS and USER_PREFS.large_text %}large-text {% endif %}{% if LOW_DATA %}low-data{% endif %}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="{% if INSTITUTION_OBJECT.primary_color %}{{ INSTITUTION_OBJECT.primary_color }}{% else %}#243B53{% endif %}">
 <link rel="manifest" href="{% url 'manifest' %}"><link rel="icon" href="{% brand_favicon_url %}" type="image/svg+xml">
 <title>{% block title %}{{ INSTITUTION }}{% endblock %}</title>
 <script src="{% static 'js/prepaint.js' %}"></script>
 <!-- Fonts are served locally by the browser/system stack to avoid third-party requests. -->
+<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 <link rel="stylesheet" href="{% static 'css/navigation.css' %}">
+<link rel="stylesheet" href="{% static 'css/components.css' %}">
 <style>:root{ {% for name, value in BRAND.items %}{{ name }}:{{ value }};{% endfor %}}</style></head>
 <body class="{% if USER_PREFS and USER_PREFS.large_text %}large-text {% endif %}{% if LOW_DATA %}low-data{% endif %}"{% if user.is_authenticated %} data-snapshot-user="{{ user.pk }}"{% endif %}>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -245,13 +247,45 @@
           <input id="topbar-search-q" type="search" name="q" placeholder="Search students, staff, receipts..." value="{{ request.GET.q|default:'' }}">
         </form>
         {% endif %}
-        {% url 'platform_admin:pilot_feedback' as feedback_url %}
-        <a class="btn ghost btn-sm" href="{{ feedback_url }}{% if request.path != feedback_url %}?next={{ request.get_full_path|urlencode }}{% if error_reference %}&error={{ error_reference }}{% endif %}{% endif %}">{% icon "help" %} Pilot feedback</a>
+        <details class="dropdown topbar-quick">
+          <summary class="icon-btn" aria-label="Quick actions" title="Quick actions">{% icon "plus" %}</summary>
+          <div class="dropdown-panel" role="menu">
+            {% if user.role == 'registrar' or user.role == 'admin' %}
+              <a role="menuitem" href="{% url 'student_create' %}">{% icon "students" %} Register a student</a>
+              <a role="menuitem" href="{% url 'notices' %}">{% icon "notices" %} Post a notice</a>
+            {% endif %}
+            {% if user.role == 'bursar' or user.role == 'accountant' or user.role == 'admin' %}
+              <a role="menuitem" href="{% url 'generate_invoices' %}">{% icon "invoices" %} Generate invoices</a>
+            {% endif %}
+            {% if user.role == 'student' %}
+              <a role="menuitem" href="{% url 'my_assignments' %}">{% icon "assignments" %} My assignments</a>
+              <a role="menuitem" href="{% url 'student_requests' %}">{% icon "requests" %} Request a letter</a>
+            {% elif user.role == 'parent' %}
+              <a role="menuitem" href="{% url 'parent_portal' %}">{% icon "parents" %} My children</a>
+            {% elif user.role == 'lecturer' %}
+              <a role="menuitem" href="{% url 'assignment_create' %}">{% icon "assignments" %} Set an assignment</a>
+            {% else %}
+              <a role="menuitem" href="{% url 'student_search' %}">{% icon "students" %} Find a student</a>
+              <a role="menuitem" href="{% url 'role_dashboard' %}">{% icon "reports" %} Role dashboard</a>
+            {% endif %}
+            <a role="menuitem" href="{% url 'module_directory' %}">{% icon "services" %} All school services</a>
+          </div>
+        </details>
+        <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch colour theme" title="Switch colour theme">{% icon "moon" classes="icon-moon" %}{% icon "sun" classes="icon-sun" %}</button>
+        <a class="icon-btn" href="{% url 'account_settings' %}" aria-label="Language and display settings" title="Language and display settings">{% icon "globe" %}</a>
+        <a class="icon-btn" href="{% url 'help_center' %}" aria-label="Help and guides" title="Help and guides">{% icon "help" %}</a>
         <a class="bell" href="{% url 'notifications' %}" aria-label="Notifications{% if UNREAD_COUNT %}, {{ UNREAD_COUNT }} unread{% endif %}">{% icon "notifications" %}<span class="bell-text">Notifications</span>{% if UNREAD_COUNT %}<span class="dot" aria-hidden="true">{{ UNREAD_COUNT }}</span>{% endif %}</a>
+        <a class="topbar-profile" href="{% url 'account_settings' %}" aria-label="Your profile">
+          <span class="avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
+          <span><small>{{ user.get_role_display }}</small><b>{{ user.get_full_name|default:user.username }}</b></span>
+        </a>
+        {% url 'platform_admin:pilot_feedback' as feedback_url %}
+        <a class="btn ghost btn-sm" href="{{ feedback_url }}{% if request.path != feedback_url %}?next={{ request.get_full_path|urlencode }}{% if error_reference %}&error={{ error_reference }}{% endif %}{% endif %}">{% icon "help" %} Feedback</a>
       </div>
     </header>
     <div class="page">
       {% for m in messages %}{% include "errors/inline.html" with message=m %}{% endfor %}
+      {% include "components/toast.html" %}
       {% if user.role == 'registrar' or user.role == 'admin' %}{% if not CURRENT_YEAR %}<div class="msg">{% icon "warning" %} No academic year yet. <a href="{% url 'academic_years' %}">Add the current year and term</a> so timetables and results know which period they belong to.</div>{% endif %}{% endif %}
       {% block content %}{% endblock %}
     </div>
@@ -282,6 +316,7 @@
 <script src="{% url 'error_catalogue_js' %}" defer></script>
 <script src="{% static 'js/error-handling.js' %}" defer></script>
 <script src="{% static 'js/navigation.js' %}"></script>
+<script src="{% static 'js/components.js' %}"></script>
 <script src="{% static 'js/app.js' %}"></script>
 <script src="{% static 'js/credentials.js' %}"></script>
 <script src="{% static 'js/username-check.js' %}"></script>

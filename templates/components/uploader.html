@@ -1,0 +1,5 @@
+{% load icons %}<div class="uploader">
+  <label for="{{ id|default:'file-upload' }}">{% icon "upload" %} {{ label|default:"Choose a file" %}<input id="{{ id|default:'file-upload' }}" type="file" name="{{ name|default:'file' }}" {% if accept %}accept="{{ accept }}"{% endif %} {% if multiple %}multiple{% endif %}></label>
+  <span class="uploader-hint">{{ hint|default:"PDF, PNG, JPG or WebP. Maximum 10 MB." }}</span>
+  <div data-upload-preview class="muted" aria-live="polite"></div>
+</div>

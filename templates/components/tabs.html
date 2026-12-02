@@ -1,0 +1,4 @@
+<div class="tabs" role="tablist" aria-label="{{ label|default:'Sections' }}">
+  {% for tab in tabs %}<button type="button" role="tab" id="{{ tab.id }}-tab" aria-controls="{{ tab.id }}" aria-selected="{% if tab.active or forloop.first %}true{% else %}false{% endif %}" {% if not tab.active and not forloop.first %}tabindex="-1"{% endif %}>{{ tab.label }}</button>{% endfor %}
+</div>
+{% for tab in tabs %}<div class="tab-panel" role="tabpanel" id="{{ tab.id }}" aria-labelledby="{{ tab.id }}-tab" {% if not tab.active and not forloop.first %}hidden{% endif %}>{{ tab.content|safe }}</div>{% endfor %}

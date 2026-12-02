@@ -1,0 +1,7 @@
+{% load icons %}<details class="dropdown {{ class|default:'' }}">
+  <summary class="btn ghost btn-sm">{% if icon %}{% icon icon %}{% endif %} {{ label }} {% icon "chevron_down" %}</summary>
+  <div class="dropdown-panel">
+    {% for item in items %}{% if item.url %}<a href="{{ item.url }}"{% if item.target %} target="{{ item.target }}" rel="noopener"{% endif %}>{% if item.icon %}{% icon item.icon %}{% endif %} {{ item.label }}</a>{% elif item.divider %}<hr>{% else %}<button type="button" data-{{ item.action|default:'action' }}="{{ item.value|default:'' }}">{% if item.icon %}{% icon item.icon %}{% endif %} {{ item.label }}</button>{% endif %}{% endfor %}
+    {{ content|safe }}
+  </div>
+</details>

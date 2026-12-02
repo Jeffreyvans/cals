@@ -1,0 +1,8 @@
+<fieldset class="fieldset">
+  <legend>{{ legend }}</legend>
+  {% if help %}<p class="helptext">{{ help }}</p>{% endif %}
+  <div class="form-grid">
+    {% for field in fields %}{% include "components/form_field.html" with field %}{% endfor %}
+  </div>
+  {% if content %}{{ content|safe }}{% endif %}
+</fieldset>

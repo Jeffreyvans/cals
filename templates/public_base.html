@@ -1,10 +1,10 @@
 {% load branding %}{% load static %}{% load error_ui %}{% load icons %}<!doctype html>
-<html lang="en" data-theme-storage="edusphere.public.theme">
+<html lang="en" data-theme="system" data-theme-storage="edusphere.public.theme">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{% block description %}{% brand_name %} runs admissions, student records, fees, results, attendance, timetables and parent communication for schools and colleges in one place.{% endblock %}">
-  <meta name="theme-color" content="#3e2723">
+  <meta name="theme-color" content="#243B53">
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% brand_favicon_url %}" type="image/svg+xml">
   <meta name="robots" content="{% block robots %}index,follow{% endblock %}">
@@ -19,6 +19,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <script src="{% static 'js/prepaint.js' %}"></script>
   <!-- System font stack used to avoid third-party requests. -->
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
   <link rel="stylesheet" href="{% static 'css/public.css' %}">
   {% block head %}{% endblock %}
 </head>

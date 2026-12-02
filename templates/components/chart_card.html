@@ -1,0 +1,15 @@
+{% load icons %}<section class="chart-card" {% if chart_id %}data-chart-card="{{ chart_id }}"{% endif %}>
+  <div class="chart-head">
+    <div>
+      <h2>{{ title }}</h2>
+      {% if subtitle %}<p class="chart-sub">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if table_id %}<button class="btn ghost btn-sm" type="button" data-chart-table-toggle aria-controls="{{ table_id }}" aria-expanded="false">{% icon "table" %} View table</button>{% endif %}
+  </div>
+  {% if low_data %}
+    <p class="muted">{{ empty_text|default:"Charts are hidden in low-data mode." }}</p>
+  {% else %}
+    <div class="chart-wrap"><canvas id="{{ chart_id }}" data-chart="{{ chart_type|default:'bar' }}"{% if chart_labels %} data-chart-labels="{{ chart_labels }}"{% endif %}{% if chart_values %} data-chart-values="{{ chart_values }}"{% endif %}{% if chart_label %} data-chart-label="{{ chart_label }}"{% endif %}{% if chart_currency %} data-chart-currency="{{ chart_currency }}"{% endif %}{% if chart_colour %} data-chart-colour="{{ chart_colour }}"{% endif %}{% if chart_kind %} data-chart-kind="{{ chart_kind }}"{% endif %}{% if chart_horizontal %} data-chart-horizontal{% endif %} aria-label="{{ title }}" role="img"></canvas></div>
+  {% endif %}
+  {% if table_id %}<div class="chart-fallback" id="{{ table_id }}" hidden>{{ table_html|safe }}</div>{% endif %}
+</section>

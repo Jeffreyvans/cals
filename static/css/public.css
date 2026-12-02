@@ -1,139 +1,147 @@
 /* ==========================================================================
-   Vanpere public pages - brown theme
-   Warm cream backgrounds, brown text and controls, Figtree.
-   Used by the landing/sign-in page and every public, registration and
-   account page. The signed-in application keeps its own design tokens in
-   app.css. Every colour below resolves to a --brown-* variable.
+   EduSphere public pages
+   Warm ivory, midnight navy, coral and teal. The public pages share the same
+   brand palette as the signed-in app; institution colours still appear on
+   receipts, documents and an institution's own public profile.
+   The legacy --brown-* names remain as aliases so existing public templates
+   keep working while the values come from the brand tokens.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  /* The brown palette. Public pages use these values and nothing else. */
-  --brown-950: #2b1a12;
-  --brown-900: #3e2723;
-  --brown-800: #4e342e;
-  --brown-700: #5d4037;
-  --brown-600: #6f4a36;
-  --brown-500: #8d6e63;
-  --brown-400: #a1887f;
-  --brown-300: #c4a998;
-  --brown-200: #dcc8b6;
-  --brown-100: #efe2d3;
-  --brown-50: #faf4ec;
-  /* Espresso tones for the all-brown dark variant. */
-  --espresso: #1e120c;
-  --espresso-soft: #2b1a12;
+  /* Brand-aligned aliases for the legacy public-page names. */
+  --brown-950: #1b2c3d;
+  --brown-900: #243b53;
+  --brown-800: #2e4a63;
+  --brown-700: #35536d;
+  --brown-600: #4e6579;
+  --brown-500: #6d8192;
+  --brown-400: #a9b6c0;
+  --brown-300: #c7d1d8;
+  --brown-200: #e3ded4;
+  --brown-100: #f1ede5;
+  --brown-50: #f8f6f1;
+  --espresso: #15232f;
+  --espresso-soft: #1d2e3d;
 
-  --brand: var(--brown-700);
-  --brand-strong: var(--brown-900);
+  --brand: var(--brown-900);
+  --brand-strong: var(--brown-950);
   --brand-soft: var(--brown-100);
-  --accent: var(--brown-500);
-  --accent-deep: var(--brown-700);
-  --accent-soft: var(--brown-100);
+  --accent: #2f7368;
+  --accent-deep: #245b52;
+  --accent-soft: #e8f3f1;
+  --coral: #f28b68;
+  --lavender: #a99ae8;
+  --golden: #f2c66d;
+  --soft-blue: #8cb9dd;
 
-  /* Text that sits on a brand-coloured control. In the light theme the brand
-     is a deep brown, so the text is cream; in the dark theme the brand is a
-     caramel, so the text is dark. This keeps every button readable. */
-  --on-brand: var(--brown-50);
-  --on-brand-strong: var(--brown-50);
-  /* Large dark bands (for example the security strip) stay dark in both
-     themes, with cream text. */
+  --on-brand: #f8f6f1;
+  --on-brand-strong: #f8f6f1;
   --band-strong: var(--brown-900);
   --band: var(--brown-700);
-  --on-band: var(--brown-50);
+  --on-band: #f8f6f1;
 
   --ink: var(--brown-950);
   --muted: var(--brown-600);
   --bg: var(--brown-50);
-  --surface: var(--brown-100);
-  --surface-2: var(--brown-200);
-  --line: var(--brown-400);
+  --surface: #ffffff;
+  --surface-2: var(--brown-100);
+  --line: var(--brown-200);
   --line-strong: var(--brown-500);
-  --field: var(--brown-50);
-  --ok: var(--brown-900);
-  --bad: var(--brown-900);
-  --bad-bg: var(--brown-100);
-  --bad-line: var(--brown-500);
+  --field: #ffffff;
+  --ok: #2f7368;
+  --bad: #a33b3b;
+  --bad-bg: #fbeae7;
+  --bad-line: #e7beb5;
 
   --radius: 22px;
   --radius-sm: 14px;
   --radius-xs: 10px;
-  --shadow-sm: 0 2px 6px rgba(43, 26, 18, 0.08);
-  --shadow: 0 18px 48px rgba(43, 26, 18, 0.12);
-  --shadow-lg: 0 40px 90px rgba(43, 26, 18, 0.20);
-  --ring: 0 0 0 4px rgba(93, 64, 55, 0.35);
+  --shadow-sm: 0 2px 6px rgba(36, 59, 83, 0.08);
+  --shadow: 0 18px 48px rgba(36, 59, 83, 0.12);
+  --shadow-lg: 0 40px 90px rgba(36, 59, 83, 0.2);
+  --ring: 0 0 0 4px rgba(242, 139, 104, 0.35);
+  --focus-ring: #b45232;
   --font: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --wrap: 1180px;
+
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+html.dark {
     color-scheme: dark;
-    --brand: var(--brown-300);
-    --brand-strong: var(--brown-200);
-    --brand-soft: var(--brown-900);
-    --accent: var(--brown-300);
-    --accent-deep: var(--brown-200);
-    --accent-soft: var(--brown-900);
+    --brand: #8cb9dd;
+    --brand-strong: #f4f1ea;
+    --brand-soft: #223646;
+    --accent: #f28b68;
+    --accent-deep: #f5a78a;
+    --accent-soft: rgba(242, 139, 104, 0.16);
 
-    --on-brand: var(--brown-950);
-    --on-brand-strong: var(--brown-950);
-    --band-strong: var(--brown-950);
-    --band: var(--brown-900);
-    --on-band: var(--brown-50);
+    --on-brand: #15232f;
+    --on-brand-strong: #15232f;
+    --band-strong: #10202b;
+    --band: #1d2e3d;
+    --on-band: #f4f1ea;
 
-    --ink: var(--brown-50);
-    --muted: var(--brown-200);
-    --bg: var(--espresso);
-    --surface: var(--espresso-soft);
-    --surface-2: var(--brown-950);
-    --line: var(--brown-500);
-    --line-strong: var(--brown-400);
-    --field: var(--brown-950);
-    --ok: var(--brown-200);
-    --bad: var(--brown-200);
-    --bad-bg: var(--brown-950);
-    --bad-line: var(--brown-600);
+    --ink: #f4f1ea;
+    --muted: #b8c4ce;
+    --bg: #15232f;
+    --surface: #1d2e3d;
+    --surface-2: #223646;
+    --line: #31485a;
+    --line-strong: #8fa6b5;
+    --field: #10202b;
+    --ok: #7ac7b8;
+    --bad: #f0a49a;
+    --bad-bg: rgba(242, 139, 104, 0.14);
+    --bad-line: rgba(240, 164, 154, 0.36);
 
-    --shadow-sm: 0 2px 6px rgba(30, 18, 12, 0.5);
-    --shadow: 0 18px 48px rgba(30, 18, 12, 0.6);
-    --shadow-lg: 0 40px 90px rgba(30, 18, 12, 0.7);
-    --ring: 0 0 0 4px rgba(196, 169, 152, 0.45);
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 40px 90px rgba(0, 0, 0, 0.55);
+    --ring: 0 0 0 4px rgba(242, 139, 104, 0.45);
+    --focus-ring: #f2a387;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --brand: var(--brown-300);
-    --brand-strong: var(--brown-200);
-    --brand-soft: var(--brown-900);
-    --accent: var(--brown-300);
-    --accent-deep: var(--brown-200);
-    --accent-soft: var(--brown-900);
+    --brand: #8cb9dd;
+    --brand-strong: #f4f1ea;
+    --brand-soft: #223646;
+    --accent: #f28b68;
+    --accent-deep: #f5a78a;
+    --accent-soft: rgba(242, 139, 104, 0.16);
 
-    --on-brand: var(--brown-950);
-    --on-brand-strong: var(--brown-950);
-    --band-strong: var(--brown-950);
-    --band: var(--brown-900);
-    --on-band: var(--brown-50);
+    --on-brand: #15232f;
+    --on-brand-strong: #15232f;
+    --band-strong: #10202b;
+    --band: #1d2e3d;
+    --on-band: #f4f1ea;
 
-    --ink: var(--brown-50);
-    --muted: var(--brown-200);
-    --bg: var(--espresso);
-    --surface: var(--espresso-soft);
-    --surface-2: var(--brown-950);
-    --line: var(--brown-500);
-    --line-strong: var(--brown-400);
-    --field: var(--brown-950);
-    --ok: var(--brown-200);
-    --bad: var(--brown-200);
-    --bad-bg: var(--brown-950);
-    --bad-line: var(--brown-600);
+    --ink: #f4f1ea;
+    --muted: #b8c4ce;
+    --bg: #15232f;
+    --surface: #1d2e3d;
+    --surface-2: #223646;
+    --line: #31485a;
+    --line-strong: #8fa6b5;
+    --field: #10202b;
+    --ok: #7ac7b8;
+    --bad: #f0a49a;
+    --bad-bg: rgba(242, 139, 104, 0.14);
+    --bad-line: rgba(240, 164, 154, 0.36);
 
-    --shadow-sm: 0 2px 6px rgba(30, 18, 12, 0.5);
-    --shadow: 0 18px 48px rgba(30, 18, 12, 0.6);
-    --shadow-lg: 0 40px 90px rgba(30, 18, 12, 0.7);
-    --ring: 0 0 0 4px rgba(196, 169, 152, 0.45);
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+    --shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 40px 90px rgba(0, 0, 0, 0.55);
+    --ring: 0 0 0 4px rgba(242, 139, 104, 0.45);
+    --focus-ring: #f2a387;
   }
 }
 
@@ -510,7 +518,7 @@ a:hover {
   width: 780px;
   height: 780px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(196, 169, 152, 0.20), transparent 62%);
+  background: radial-gradient(circle, rgba(242, 139, 104, 0.20), transparent 62%);
   pointer-events: none;
 }
 
@@ -521,7 +529,7 @@ a:hover {
   width: 620px;
   height: 620px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(62, 39, 35, 0.16), transparent 65%);
+  background: radial-gradient(circle, rgba(36, 59, 83, 0.16), transparent 65%);
   pointer-events: none;
 }
 
@@ -612,7 +620,7 @@ a:hover {
   isolation: isolate;
   width: 100%;
   background:
-    radial-gradient(circle at 22% 18%, rgba(196, 169, 152, 0.55), transparent 46%),
+    radial-gradient(circle at 22% 18%, rgba(242, 139, 104, 0.55), transparent 46%),
     linear-gradient(135deg, var(--brown-900) 0%, var(--brown-700) 52%, var(--brown-950) 100%);
 }
 
@@ -630,7 +638,7 @@ a:hover {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, rgba(62, 39, 35, 0.22), rgba(43, 26, 18, 0.38));
+  background: linear-gradient(160deg, rgba(36, 59, 83, 0.22), rgba(21, 35, 47, 0.38));
   mix-blend-mode: multiply;
   pointer-events: none;
 }
@@ -643,7 +651,7 @@ a:hover {
   display: grid;
   place-items: center;
   min-height: 320px;
-  color: rgba(250, 244, 236, 0.92);
+  color: rgba(248, 246, 241, 0.92);
   text-align: center;
   font-weight: 700;
 }
@@ -653,11 +661,11 @@ a:hover {
   width: 74px;
   height: 74px;
   border-radius: 24px;
-  border: 2px solid rgba(250, 244, 236, 0.45);
+  border: 2px solid rgba(248, 246, 241, 0.45);
   background:
-    linear-gradient(rgba(250, 244, 236, 0.16), rgba(250, 244, 236, 0.16)) 12px 20px / 50px 5px no-repeat,
-    linear-gradient(rgba(250, 244, 236, 0.16), rgba(250, 244, 236, 0.16)) 12px 34px / 36px 5px no-repeat,
-    linear-gradient(rgba(250, 244, 236, 0.16), rgba(250, 244, 236, 0.16)) 12px 48px / 44px 5px no-repeat;
+    linear-gradient(rgba(248, 246, 241, 0.16), rgba(248, 246, 241, 0.16)) 12px 20px / 50px 5px no-repeat,
+    linear-gradient(rgba(248, 246, 241, 0.16), rgba(248, 246, 241, 0.16)) 12px 34px / 36px 5px no-repeat,
+    linear-gradient(rgba(248, 246, 241, 0.16), rgba(248, 246, 241, 0.16)) 12px 48px / 44px 5px no-repeat;
 }
 
 /* --------------------------------------------------------------------------
@@ -1094,7 +1102,7 @@ a:hover {
 .security {
   border-radius: var(--radius);
   background:
-    radial-gradient(circle at 88% 12%, rgba(196, 169, 152, 0.22), transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(242, 139, 104, 0.22), transparent 45%),
     linear-gradient(140deg, var(--band-strong), var(--band) 70%);
   color: var(--on-band);
 }
@@ -1110,7 +1118,7 @@ a:hover {
 .security p {
   max-width: 62ch;
   margin-top: 0.75rem;
-  color: rgba(250, 244, 236, 0.78);
+  color: rgba(248, 246, 241, 0.78);
 }
 
 .security-points {
@@ -1124,7 +1132,7 @@ a:hover {
 
 .security-points li {
   padding-top: 1rem;
-  border-top: 1px solid rgba(250, 244, 236, 0.22);
+  border-top: 1px solid rgba(248, 246, 241, 0.22);
 }
 
 .security-points strong {
@@ -1135,7 +1143,7 @@ a:hover {
 .security-points span {
   display: block;
   margin-top: 0.3rem;
-  color: rgba(250, 244, 236, 0.72);
+  color: rgba(248, 246, 241, 0.72);
   font-size: 0.88rem;
 }
 
@@ -1714,7 +1722,7 @@ a:hover {
   padding: clamp(2rem, 5vw, 4rem) 0 clamp(1.6rem, 3vw, 2.4rem);
   border-bottom: 1px solid var(--line);
   background:
-    radial-gradient(circle at 88% 8%, rgba(196, 169, 152, 0.35), transparent 48%),
+    radial-gradient(circle at 88% 8%, rgba(242, 139, 104, 0.35), transparent 48%),
     linear-gradient(160deg, var(--brown-100), var(--brown-50) 68%);
 }
 
@@ -1832,7 +1840,7 @@ a:hover {
   padding: clamp(2.2rem, 5vw, 4.4rem) 0 clamp(1.8rem, 3.4vw, 2.8rem);
   border-bottom: 1px solid var(--line);
   background:
-    radial-gradient(circle at 88% 6%, rgba(196, 169, 152, 0.35), transparent 48%),
+    radial-gradient(circle at 88% 6%, rgba(242, 139, 104, 0.35), transparent 48%),
     linear-gradient(160deg, var(--brown-100), var(--bg) 70%);
 }
 
@@ -1960,7 +1968,7 @@ a:hover {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background:
-    radial-gradient(circle at 92% 10%, rgba(196, 169, 152, 0.35), transparent 42%),
+    radial-gradient(circle at 92% 10%, rgba(242, 139, 104, 0.35), transparent 42%),
     linear-gradient(140deg, var(--brown-100), var(--surface) 72%);
   box-shadow: var(--shadow-sm);
 }

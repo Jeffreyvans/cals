@@ -1,0 +1,8 @@
+{% load icons %}<dialog class="modal" id="{{ id|default:'confirmDialog' }}" aria-labelledby="{{ id|default:'confirmDialog' }}-title">
+  <div class="modal-header"><h2 id="{{ id|default:'confirmDialog' }}-title">{{ title|default:"Please confirm" }}</h2><button class="modal-close" type="button" data-modal-close aria-label="Close">{% icon "close" %}</button></div>
+  <div class="modal-body"><p>{{ text|default:"This action cannot be undone." }}</p></div>
+  <div class="modal-footer">
+    <button class="btn ghost" type="button" data-modal-close>{{ cancel_label|default:"Cancel" }}</button>
+    <form method="post" action="{{ action_url }}">{% csrf_token %}{% if hidden %}{% for key, value in hidden.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endif %}<button class="btn danger" type="submit">{{ confirm_label|default:"Delete" }}</button></form>
+  </div>
+</dialog>

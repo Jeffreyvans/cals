@@ -1,0 +1,3 @@
+<ol class="stepper" aria-label="{{ label|default:'Steps' }}">
+  {% for step in steps %}<li class="{% if step.done %}done{% elif step.active %}active{% endif %}"><div><strong>{{ step.title }}</strong>{% if step.text %}<div class="muted">{{ step.text }}</div>{% endif %}</div></li>{% endfor %}
+</ol>

@@ -1,0 +1,7 @@
+{% load icons %}<article class="stat-card {{ tone|default:'accent' }}">
+  <span class="stat-icon" aria-hidden="true">{% icon icon|default:'reports' size=24 %}</span>
+  <span class="stat-label">{{ label }}</span>
+  <span class="stat-value">{{ value }}</span>
+  {% if meta %}<span class="stat-meta">{{ meta }}</span>{% endif %}
+  {% if url %}<a class="stat-link" href="{{ url }}">{{ link_label|default:"View details" }} {% icon "arrow_right" %}</a>{% endif %}
+</article>

@@ -5,55 +5,8 @@
    be overridden per institution by the inline <style> in base.html.
    ========================================================================== */
 
-:root {
-  /* Brand palette */
-  --navy: #1e3a8a;
-  --navy-deep: #172554;
-  --blue: #3b82f6;
-  --blue-dark: #2563eb;
-  --blue-soft: #eff6ff;
-  --blue-line: #bfdbfe;
-
-  /* Surfaces and text */
-  --ink: #0f172a;
-  --mut: #64748b;
-  --bg: #f8fafc;
-  --card: #ffffff;
-  --line: #e2e8f0;
-  --line-strong: #cbd5e1;
-  --subtle: #f1f5f9;
-
-  /* State colours */
-  --ok: #15803d;
-  --ok-bg: #f0fdf4;
-  --ok-line: #bbf7d0;
-  --bad: #b91c1c;
-  --bad-bg: #fef2f2;
-  --bad-line: #fecaca;
-  --warn: #b45309;
-  --warn-bg: #fffbeb;
-  --warn-line: #fde68a;
-  --info: #1d4ed8;
-  --info-bg: #eff6ff;
-
-  /* Institution branding (overridden by core.branding after this file) */
-  --side: #1e3a8a;
-  --side-text: #ffffff;
-  --accent: #3b82f6;
-  --accent-text: #ffffff;
-
-  /* Shape and depth */
-  --radius: 14px;
-  --radius-sm: 10px;
-  --radius-xs: 8px;
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow: 0 6px 22px rgba(15, 23, 42, 0.07);
-  --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.16);
-  --ring: 0 0 0 4px rgba(59, 130, 246, 0.18);
-
-  --side-w: 268px;
-  --font: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
+/* All design tokens live in tokens.css. This file only consumes them, so the
+   light and dark themes share one vocabulary. */
 
 *,
 *::before,

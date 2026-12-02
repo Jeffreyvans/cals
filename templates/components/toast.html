@@ -1,0 +1,3 @@
+{% load icons %}<div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="false">
+  {% if text %}<div class="toast {{ tone|default:'info' }}">{% icon tone|default:'info' %}<div>{% if title %}<strong>{{ title }}</strong>{% endif %}{{ text }}</div></div>{% endif %}
+</div>

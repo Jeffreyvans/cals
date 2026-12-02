@@ -1,0 +1,1 @@
+{% if photo_url %}<span class="avatar {{ size|default:'' }}"><img src="{{ photo_url }}" alt="{{ alt|default:name }}"></span>{% else %}<span class="avatar {{ size|default:'' }} {{ tone|default:'' }}"{% if alt %} role="img" aria-label="{{ alt }}"{% else %} aria-hidden="true"{% endif %}>{{ initials|default:name|slice:":1"|upper }}</span>{% endif %}

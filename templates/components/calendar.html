@@ -1,0 +1,11 @@
+{% load icons %}<section class="calendar">
+  <header>
+    <button class="icon-btn" type="button" data-calendar-prev aria-label="Previous month">{% icon "chevron_right" %}</button>
+    <h3>{{ month|default:"Month" }}</h3>
+    <button class="icon-btn" type="button" data-calendar-next aria-label="Next month">{% icon "chevron_right" %}</button>
+  </header>
+  <div class="calendar-grid" role="grid" aria-label="{{ month|default:'Calendar' }}">
+    {% for day in weekdays %}<div class="weekday" role="columnheader">{{ day }}</div>{% endfor %}
+    {% for day in days %}<div class="day {% if day.muted %}muted{% endif %} {% if day.today %}today{% endif %}" role="gridcell"><span>{{ day.number }}</span>{% for event in day.events %}<span class="event">{{ event }}</span>{% endfor %}</div>{% endfor %}
+  </div>
+</section>
