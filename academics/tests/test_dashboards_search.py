@@ -60,9 +60,14 @@ class RoleDashboardTests(DashboardBase):
     def test_the_dashboard_renders_the_headline_figures(self):
         response = self.client.get(reverse("role_dashboard"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Role dashboard")
+        # An administrator sees the institution overview, not a generic
+        # "Role dashboard" heading. The label survives only as a nav link.
+        self.assertContains(response, "<h1>Institution overview</h1>", html=True)
+        self.assertContains(response, "Active students")
         self.assertContains(response, "Collection rate")
         self.assertContains(response, "Collections, last six months")
+        self.assertContains(response, "Active students by class")
+        self.assertContains(response, "Fees at a glance")
 
     def test_low_attendance_and_low_marks_list_a_student_at_risk(self):
         response = self.client.get(reverse("role_dashboard"))
