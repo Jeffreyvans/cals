@@ -1,0 +1,188 @@
+# Vanpere asset guide
+
+Every visible asset in Vanpere is stored locally. Nothing is fetched from a CDN
+at runtime, so a school on a slow or filtered connection still sees the same
+pages. This document lists the files, licences and rules for changing them.
+
+## 1. Palette
+
+The palette is defined once in `static/css/tokens.css` and mirrored for
+server-side branding in `config/brand.py`. Do not hard-code a new colour in a
+template or component; use a token.
+
+| Token | Hex | Where it is used |
+| --- | --- | --- |
+| Midnight Navy | `#243B53` | Text, sidebar, primary button, theme colour |
+| Warm Ivory | `#F8F6F1` | Page background, text on navy |
+| Coral | `#F28B68` | Accent, active states |
+| Teal | `#55A99B` | Success, positive series |
+| Lavender | `#A99AE8` | Secondary series |
+| Golden Yellow | `#F2C66D` | Warning, attention series |
+| Soft Blue | `#8CB9DD` | Info, links in dark mode |
+| White | `#FFFFFF` | Cards and raised surfaces |
+
+`config/brand.py` exposes `COLOUR_NAVY`, `COLOUR_IVORY`, `COLOUR_CORAL` and
+`COLOUR_TEAL`. The older `COLOUR_BROWN`, `COLOUR_GREEN` and `COLOUR_MARIGOLD`
+names remain as aliases so existing deployments and templates keep working; they
+now return the navy/coral palette rather than brown and green.
+
+## 2. Brand files
+
+All paths are relative to `static/` unless shown otherwise.
+
+| File | Size | Purpose |
+| --- | --- | --- |
+| `img/brand/vanpere-wordmark-brown.svg` | ~0.5 KB | Default public wordmark (`LOGO_PUBLIC`), navy on ivory |
+| `img/brand/vanpere-wordmark-green.svg` | ~0.5 KB | Signed-in app wordmark (`LOGO_APP`), navy |
+| `img/brand/vanpere-wordmark-marigold.svg` | ~0.5 KB | Ivory wordmark for navy and dark headers (`LOGO_MARIGOLD`) |
+| `img/brand/vanpere-favicon.svg` | ~0.5 KB | Favicon: navy tile, coral V, ivory crossbar |
+| `img/brand/icon-192.png` | ~1.0 KB | PWA icon, 192x192 |
+| `img/brand/icon-512.png` | ~2.6 KB | PWA icon, 512x512 |
+| `manifest.json` | — | Checked-in PWA placeholder; browsers use `/manifest.json` |
+
+The wordmarks and favicon are **placeholders** drawn on the correct palette. The
+file names are stable keys used by `config/brand.py`, the manifest and tests, so
+replace the contents rather than renaming the files. If final artwork has a
+different shape, keep the same viewBox where possible and keep the accessible
+`aria-label="Vanpere"`.
+
+A platform administrator can upload a PNG, JPG or WebP logo in Platform
+settings. That replaces the bundled public wordmark at runtime; SVG uploads are
+refused on purpose because an uploaded SVG can carry script. Institution logos
+are stored and resized by `core/logo.py`.
+
+### Replacing the wordmark
+
+1. Keep `viewBox="0 0 260 56"` and the `Vanpere` label unless the artwork needs
+   a different ratio.
+2. Use `#243B53` for light surfaces and `#F8F6F1` for navy surfaces.
+3. Update nothing in Python unless the path changes.
+4. Run `python -m pytest core/tests/test_ui_assets.py config/tests/test_brand.py`.
+
+### Replacing the favicon
+
+The favicon is an SVG referenced by `{% brand_favicon_url %}`. Keep a square
+`viewBox`, a navy background and enough padding that the mark survives a
+16x16 render. Do not reference an external font in the favicon.
+
+## 3. Typography
+
+The interface uses **Figtree** with `ui-sans-serif, system-ui, Segoe UI, Roboto,
+Arial` as the fallback stack. The font is loaded by the existing stylesheet
+setup; no new font file or third-party font host is introduced by the redesign.
+Monospace uses the platform UI monospace stack.
+
+Headings use tighter tracking and leading from `--tracking-tight` and
+`--leading-tight`. Body text uses `--leading` for calm, readable density.
+
+## 4. Icons
+
+- **Source:** Lucide, copied into `static/icons/lucide/` (98 SVG files).
+- **Licence:** ISC. The licence text is in `static/icons/lucide/LICENSE` and is
+  reproduced below in section 7.
+- **Registry:** `core/icons.py` maps a concept key such as `"fees"` to a Lucide
+  file stem and an accessible label. Templates call `{% icon "fees" %}`; they
+  never name a file.
+- **Rendering:** the SVG body is inlined so it inherits `currentColor`, stroke
+  width and size from CSS. There is no sprite request and no CDN.
+- **Accessibility:** a decorative icon emits `aria-hidden="true"`. A standalone
+  icon (`standalone=True`) emits `role="img"` and an `aria-label`, and omits
+  `aria-hidden`. The icon-only public menu button uses this form.
+- **Fallback:** an unknown key resolves to the `info` icon, so a typo never
+  breaks a page.
+
+### Adding an icon
+
+1. Add the Lucide SVG to `static/icons/lucide/<stem>.svg`.
+2. Add a concept entry to `ICON_REGISTRY` in `core/icons.py`:
+   `"concept": ("<stem>", "Accessible label")`.
+3. Use `{% icon "concept" %}` in a template. Do not paste SVG markup into a
+   template.
+4. If the icon is the only content of a control, pass `standalone=True` and a
+   label, or give the button its own `aria-label`.
+5. Run `python -m pytest core/tests/test_navigation_shell.py -k icon`.
+
+Do not use emoji in templates, email subjects or PDFs. Emails and printable
+documents call `strip_emoji()`; HTML email icons come from the registry.
+
+## 5. Photography and illustrations
+
+| Asset | Notes |
+| --- | --- |
+| `img/landing/hero-classroom-{640,1040}.{webp,jpg}` | Login/landing hero |
+| `img/landing/audience-*-{480,960}.{webp,jpg}` | Primary, secondary, college and vocational cards |
+| `img/landing/originals/*.jpg` | Source images, not served to browsers |
+
+- Every generated landing file is below 200 KB.
+- `scripts/build_landing_images.py` rebuilds the WebP and JPEG widths from the
+  originals. Re-run it after replacing an original.
+- Templates offer WebP first and fall back to JPEG, and check existence with the
+  `static_exists` filter before rendering a `<picture>`.
+- Login photography is decorative and never carries information that is not
+  also in text. The hero uses a text overlay with sufficient contrast.
+- Illustrations are inline SVG or CSS, so they inherit theme colours. In
+  low-data mode they are hidden along with charts.
+
+Commercial photography must have a licence that covers the deployment. Keep the
+receipt with the original file. Do not add a stock image whose licence forbids
+redistribution.
+
+## 6. Caching and delivery
+
+- **Service worker:** generated at `/sw.js`. The cache name is
+  `vanpere-shell-<hash>`, derived from the resolved static URLs and their file
+  contents. A CSS or JS change produces a new cache; old caches are deleted on
+  activation. Signed-in HTML and POST requests are never cached.
+- **Shell list:** `SHELL_FILES` in `core/views.py` names the CSS and JS that are
+  precached. Add a new shared file there if it must work offline.
+- **Hashed storage:** production uses WhiteNoise with a hashed static manifest
+  after `collectstatic`. Development serves the plain files. Do not hard-code a
+  hashed filename in a template; always use `{% static %}`.
+- **Chart.js:** vendored at `static/vendor/chartjs/chart.umd.js` and loaded only
+  on pages with charts. It is never part of the base shell.
+- **Manifest:** `static/manifest.json` is a placeholder for tools that read the
+  file directly. Browsers use the generated route so a rename in
+  `config/brand.py` flows through.
+
+### Adding a new static asset
+
+1. Put the file under `static/` in the matching folder (`img/`, `icons/`,
+   `vendor/`).
+2. Reference it with `{% static 'path/from/static' %}`; never write
+   `/static/...` by hand.
+3. If it is part of the offline shell, add it to `SHELL_FILES`.
+4. If it is a generated responsive image, add it to
+   `scripts/build_landing_images.py`.
+5. Run `python -m pytest core/tests/test_ui_assets.py` to prove the reference
+   resolves and no 404 is introduced.
+6. Record the licence in this file for any third-party file.
+
+## 7. Licences
+
+**Lucide** (`static/icons/lucide/`):
+
+```
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of
+Feather (MIT). All other copyright (c) for Lucide are held by Lucide
+Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+```
+
+**Chart.js** (`static/vendor/chartjs/`): MIT. The licence text ships beside the
+bundle as `static/vendor/chartjs/LICENSE.md`.
+
+**Figtree**: SIL Open Font License. Confirm the licence file that ships with the
+font build before redistributing the font files.

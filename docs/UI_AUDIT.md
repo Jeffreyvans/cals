@@ -1,0 +1,199 @@
+# Vanpere UI audit
+
+This is the written record of the Vanpere interface redesign: the palette it
+standardises on, the accessibility and honesty rules it enforces, what was
+actually rebuilt, and what was deliberately left alone. It is a review document,
+not a feature list. Where a claim can be tested, the test that proves it is
+named.
+
+The redesign changes presentation only. It moves no URL, permission, database
+model or business rule.
+
+## 1. Brand system
+
+One navy-led palette replaces the earlier brown public theme and green/marigold
+app theme. The raw colours live in `static/css/tokens.css` as `--brand-*` and
+are never referenced directly by a component; components use the semantic
+`--color-*` roles, so light and dark themes are a token swap.
+
+| Name | Hex | Role |
+| --- | --- | --- |
+| Midnight Navy | `#243B53` | Primary text, sidebar, primary buttons, browser theme colour |
+| Warm Ivory | `#F8F6F1` | Page background, text on navy |
+| Coral | `#F28B68` | Accent, active states, illustration highlights |
+| Teal | `#55A99B` | Success and positive chart series |
+| Lavender | `#A99AE8` | Secondary chart series and calm metadata |
+| Golden Yellow | `#F2C66D` | Warning and attention chart series |
+| Soft Blue | `#8CB9DD` | Informational chart series and links in dark mode |
+| White | `#FFFFFF` | Cards and elevated surfaces |
+
+The browser and PWA theme colour is navy `#243B53` on public and signed-in
+pages. The generated manifest (`/manifest.json`) and the checked-in
+`static/manifest.json` placeholder both report navy. Institution-level branding
+can still override receipts and documents, but the product shell keeps this
+palette.
+
+## 2. Tokens
+
+`static/css/tokens.css` is the single source for:
+
+- **Colour** – raw brand palette, semantic roles (`--color-bg`, `--color-ink`,
+  `--color-primary`, `--color-accent`, state colours), and legacy aliases used
+  by older templates. The legacy names resolve to the new palette; they are kept
+  so an untouched page still renders correctly.
+- **Type** – Figtree with a system fallback, a compact type scale from
+  `--text-xs` to `--text-2xl`, and tight heading leading.
+- **Spacing and layout** – `--space-1` to `--space-12`, the `272px` sidebar,
+  `68px` top bar and `1200px` content width.
+- **Shape and depth** – eight to twenty-four pixel radii, pill radius, four
+  shadow steps tinted navy, and the focus ring.
+- **Motion** – 150/200/250 ms durations and a single easing curve, all set to
+  zero under `prefers-reduced-motion: reduce`.
+
+Dark mode redefines the semantic roles only. It does not duplicate component
+CSS. The prepaint script sets `.dark` before first paint, so there is no light
+flash.
+
+## 3. Contrast and focus
+
+Automated tests in `core/tests/test_public_theme.py` parse the real stylesheet
+and compute WCAG contrast ratios for both themes.
+
+- **Text** – every tested ink/muted/brand/state pair reaches at least **4.5:1**.
+  Tested pairs include ink on background, surface and surface-2; muted text;
+  primary and accent button foreground/background; and success, error and
+  warning text on their tinted backgrounds.
+- **UI borders** – `--line-strong` is checked against fields and the page
+  background at **3:1** minimum, in light and dark themes.
+- **Focus** – a visible `4px` outline with `3px` offset. The light-theme outline
+  is `#b45232`; the dark-theme outline is `#f2a387`. Both are checked against
+  their page background at **3:1** minimum.
+- **Colour is never the only signal** – alerts carry an icon as well as colour;
+  the current navigation item uses text weight, a bar and a dot as well as
+  colour.
+
+## 4. Accessibility rules applied
+
+- A skip link and labelled navigation landmark on the signed-in shell.
+- `aria-current="page"` on the active navigation item.
+- Real buttons with `aria-expanded`/`aria-controls` for the sidebar, drawer and
+  chart-table toggles.
+- Decorative icons render `aria-hidden="true"`; standalone icons carry a
+  registry `aria-label`.
+- No emoji is typed into templates. Emails and printable documents still call
+  `strip_emoji()`, and tests scan rendered dashboards for emoji.
+- Charts always have an accessible table fallback with the same figures. The
+  fallback stays visible in low-data mode.
+- Low-data mode hides chart canvases and illustrations, not the whole card, so
+  the numbers remain available.
+- Login photography sits under a text overlay that keeps the headline readable;
+  the images are decorative and never carry required information.
+- Motion respects `prefers-reduced-motion`.
+- Forms keep visible labels; the icon registry does not replace text labels.
+
+## 5. Honesty rule for figures
+
+No dashboard invents a number. `core/tests/test_role_dashboards.py` signs in as
+each real role and checks the page that role lands on:
+
+- the response is 200, or a deliberate 403 where the role lacks the code;
+- stat cards match independent database counts and sums;
+- chart labels and values are parsed from the rendered `data-chart-*` JSON and
+  compared with a separate aggregation query;
+- the table fallback repeats the same figures;
+- finance, records and at-risk sections appear only for roles that hold the
+  relevant permission code.
+
+Platform administration is covered separately with a real `main_admin` account
+and the application chart is compared with `InstitutionApplication` rows.
+
+## 6. Redesigned surfaces
+
+### Individually rebuilt
+
+| Surface | Template(s) | Notes |
+| --- | --- | --- |
+| Signed-in shell | `templates/base.html` | New sidebar, top bar, mobile tabs, focus and aria states |
+| Public shell | `templates/public_base.html` | Navy/ivory/coral public header and footer |
+| Login and landing | `templates/registration/login.html` | Split layout, photo overlay, audience cards, mobile-first |
+| Role dashboard | `templates/academics/role_dashboard.html` | Role-specific heading, stat cards, charts, at-risk list |
+| Staff dashboard | `templates/academics/staff_dashboard.html` | Permission-aware finance and class charts |
+| Student portal | `templates/academics/student_portal.html` | Cards, next class, fees, attendance, notices |
+| Lecturer portal | `templates/academics/lecturer_portal.html` | Teaching load, classes, materials, calendar |
+| Parent portal | `templates/academics/parent_portal.html` | Children, fees, attendance, notices |
+| Platform dashboard | `templates/platform_admin/dashboard.html` | Institution counts and application chart |
+| Application status | `templates/platform_admin/apply_status.html` | Calm status timeline |
+| Institution settings | `templates/core/institution_settings.html` | Branding section behind `admin.manage_branding` |
+| Shared components | `templates/components/*.html` | Stat card, data table, chart card, empty state, modal, tabs, timeline, uploader, and others |
+| HTML email | `templates/emails/*.html` | Navy/ivory/coral, readable without images |
+| Error and empty states | shared templates | Plain language, icon plus text |
+
+### Covered by the shared system, not individually redesigned
+
+Every other signed-in page inherits the tokens, shell, typography, buttons,
+tables, forms and icon registry, so it is visually consistent, but it was not
+given a page-specific layout pass and was not manually audited. This includes
+the admissions, finance, examinations, library, health, counselling, boarding,
+transport, catering, careers, sports, research, labs, ICT, operations, API and
+platform-admin sub-pages. Treat those as "consistent, not bespoke" rather than
+"finished".
+
+## 7. Page weight and query counts
+
+Measured on the same local SQLite copy (13 users, 6 students, 7 invoices, 5
+payments) with the cache cleared before each page. "Before" is commit
+`f3e6f56`; "after" is this branch. KB is uncompressed server-rendered HTML.
+
+| Page | Before queries | Before KB | After queries | After KB |
+| --- | ---: | ---: | ---: | ---: |
+| Public login | 8 | 26.4 | 8 | 26.2 |
+| Admin dashboard (`/dashboard/`) | 29 | 22.3 | 50 | 65.1 |
+| Admin insights (`/insights/`) | 47 | 24.8 | 55 | 67.9 |
+| Student portal | 102 | 12.7 | 96 | 29.0 |
+| Lecturer portal | 37 | 10.5 | 41 | 28.6 |
+| Parent portal | 36 | 7.7 | 36 | 20.4 |
+
+First-load static assets, uncompressed:
+
+| Surface | Before | After |
+| --- | ---: | ---: |
+| App shell CSS + JS (no charts) | 87.1 KB | 142.8 KB |
+| Public login CSS + JS | 51.9 KB | 108.7 KB |
+| Chart.js bundle, chart pages only | 0 KB | 208.0 KB |
+
+The HTML growth is the visible redesign: stat cards, accessible tables, inline
+SVG icons and empty states. The admin dashboard's extra queries come from the
+new money/attendance summary and the two chart datasets. The student portal
+shed six queries while gaining the richer layout. The admin dashboard remains
+above the project's 25-query target; reducing it is follow-up performance work,
+not a UI-only change, and no business logic was altered to hide it.
+
+## 8. Caching and assets
+
+The service worker is generated at `/sw.js` with a cache name derived from the
+resolved static URLs and their file contents (`vanpere-shell-<hash>`). New CSS
+or JS therefore produces a new cache, and old caches are deleted on activation.
+Signed-in HTML is never cached. See `docs/ASSETS.md` for the asset inventory.
+
+## 9. Test evidence
+
+| Check | Result |
+| --- | --- |
+| Targeted UI trio (public theme, dashboards/search, role dashboards) | 90 passed |
+| Static asset and low-data tests (`core/tests/test_ui_assets.py`) | 4 passed |
+| Full suite | 1,971 passed |
+| `ruff check .` | clean |
+| `makemigrations --check --dry-run` | No changes detected |
+| Template mojibake scan | no occurrences |
+| Static 404 scan (templates, CSS, brand constants, manifest icons) | no missing files |
+
+## 10. Known limitations
+
+- The admin dashboard is over the query budget recorded in
+  `measure_performance`.
+- App shell and public first-load assets grew; compression and hashed caching
+  apply in production, but the uncompressed files are larger.
+- Only the surfaces listed in section 6 had a bespoke design pass. The rest
+  inherit the system and should be checked page by page before a public launch.
+- The brand wordmark and favicon are still placeholders on the new palette. The
+  final approved artwork should replace the files listed in `docs/ASSETS.md`.
