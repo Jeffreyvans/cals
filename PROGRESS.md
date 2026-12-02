@@ -1426,3 +1426,38 @@ the shell and the icon table were rebuilt around them.
     are visible and usable; the drawer/collapse controls are hidden. Re-enable
     JavaScript and confirm the remembered rail and group states return without
     a flash.
+
+## Redesign - page weight and query counts (session 47, 2026-12-02)
+
+Measured on the local SQLite copy (13 users, 6 students, 7 invoices, 5 payments,
+97 audit rows) before and after the redesign, using the same data and the same
+Django test client. The "before" column is commit `f3e6f56`; the "after" column
+is the redesign branch. Cache was cleared before every page so the figures are
+cold-cache numbers. KB is uncompressed server-rendered HTML, not the compressed
+wire size.
+
+| Page | Before queries | Before KB | After queries | After KB |
+| --- | ---: | ---: | ---: | ---: |
+| Public login | 8 | 26.4 | 8 | 26.2 |
+| Admin dashboard (`/dashboard/`) | 29 | 22.3 | 50 | 65.1 |
+| Admin insights (`/insights/`) | 47 | 24.8 | 55 | 67.9 |
+| Student portal | 102 | 12.7 | 96 | 29.0 |
+| Lecturer portal | 37 | 10.5 | 41 | 28.6 |
+| Parent portal | 36 | 7.7 | 36 | 20.4 |
+
+First-load static assets, uncompressed and before gzip/WhiteNoise hashing:
+
+| Surface | Before | After |
+| --- | ---: | ---: |
+| App shell CSS + JS (no charts) | 87.1 KB | 142.8 KB |
+| Public login CSS + JS | 51.9 KB | 108.7 KB |
+| Chart.js bundle, only on chart pages | 0 KB | 208.0 KB |
+
+The HTML growth is the visible redesign: stat cards, accessible data tables,
+inline SVG icons and empty states. The admin dashboard's extra queries come from
+the new money/attendance summary and the two chart datasets; the student portal
+shed six queries while gaining the richer portal layout. The dashboard remains
+above the project's 25-query target recorded in `measure_performance`; reducing
+that is follow-up performance work, not a UI-only change. The service worker
+shell cache name is content-derived, so the new CSS/JS produces a fresh
+`vanpere-shell-<hash>` cache and old caches are deleted on activation.
