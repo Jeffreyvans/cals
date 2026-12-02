@@ -1,6 +1,6 @@
 # PROGRESS.md
 
-Started: 2026-10-21. Session 1. Last updated: 2026-11-30 (session 46, accessible navigation shell and one icon registry complete).
+Started: 2026-10-21. Session 1. Last updated: 2026-12-02 (session 47, Vanpere navy/ivory/coral redesign complete).
 
 ## Summary of existing state (read)
 - Apps: `accounts` (User with role admin/registrar/bursar/lecturer/student/parent + `role_required`), `academics` (Programme/Course/Enrollment/Attendance/Activity/Announcement/TimetableEntry/SchoolClass/Subject/AcademicYear/Term/ExamSitting/GradeBand/Guardian + balances_by_student, student search API, portals for student/parent/lecturer), `finance` (Invoice/Payment/Waiver/MoneyLog with overpayment/waiver guards + receipt numbers, audit + reports + exports).
@@ -1461,3 +1461,79 @@ above the project's 25-query target recorded in `measure_performance`; reducing
 that is follow-up performance work, not a UI-only change. The service worker
 shell cache name is content-derived, so the new CSS/JS produces a fresh
 `vanpere-shell-<hash>` cache and old caches are deleted on activation.
+
+## Redesign completion notes (session 47, 2026-12-02)
+
+The navy/ivory/coral redesign is complete on branch `redesign-wip`. It changes
+presentation only: no URL, permission, model or business rule moved. The full
+audit is in `docs/UI_AUDIT.md`; the asset inventory and licences are in
+`docs/ASSETS.md`; the phase entry is PLAN Phase 21.
+
+### Done and individually redesigned
+
+- Signed-in shell (`templates/base.html`): sidebar, top bar, mobile tabs, focus
+  and aria states.
+- Public shell (`public_base.html`) and login/landing (`registration/login.html`):
+  navy/ivory/coral split layout, photo overlay, audience cards.
+- Role dashboard (`academics/role_dashboard.html`) for admin, registrar, bursar,
+  accountant and lecturer, with role-specific headings, real stat cards, charts
+  and permission-gated finance/at-risk sections.
+- Staff dashboard (`academics/staff_dashboard.html`) for staff, registrar and
+  bursar, with finance and class charts gated by permission.
+- Student, lecturer and parent portals (`academics/*_portal.html`).
+- Platform dashboard (`platform_admin/dashboard.html`) and application status
+  (`platform_admin/apply_status.html`).
+- Institution settings branding section (`core/institution_settings.html`),
+  behind `admin.manage_branding`.
+- Shared component templates under `templates/components/` and all HTML email
+  templates under `templates/emails/`.
+- Error and empty states through the shared components.
+
+### Not individually redesigned
+
+Every other signed-in page inherits the tokens, shell, typography, buttons,
+tables, forms and icon registry, so it is consistent, but it did not get a
+page-specific layout pass and was not manually audited. This includes admissions,
+finance, examinations, library, health, counselling, boarding, transport,
+catering, careers, sports, research, labs, ICT helpdesk, operations, API/Swagger
+and the platform-admin sub-pages. Treat them as "consistent, not bespoke".
+
+### Rules now enforced by tests
+
+- Text contrast at least 4.5:1, UI borders at least 3:1, visible light/dark focus
+  rings, and alert icons in addition to colour.
+- One local Lucide registry; decorative icons `aria-hidden`, standalone icons
+  labelled, no emoji in templates, no unknown icon crashes.
+- Every dashboard figure comes from the database; chart JSON and table fallbacks
+  match independent queries; finance, records and at-risk sections follow real
+  permission codes.
+- Low-data mode hides charts and illustrations but keeps the table fallback.
+- No missing static references (templates, CSS, brand constants, manifest icons).
+- Service worker cache name is content-derived, so the new assets invalidate the
+  old cache.
+
+### Verification
+
+- Targeted UI trio: 90 passed. Static/low-data asset tests: 4 passed.
+- Full suite: 1,971 passed.
+- `ruff check .`: clean.
+- `makemigrations --check --dry-run`: "No changes detected" (PowerShell exit 1 is
+  only the expected `core.email.W001` stderr warning).
+- Template mojibake scan: no occurrences. Static 404 scan: no missing files.
+
+### Removed / superseded
+
+- The brown public theme, green/marigold app theme, `APP_ICON_STYLE`, the
+  icon-style switch, `formal_mode` and `?formal=1`. Phase 20's navigation, aria,
+  focus and service-worker work is retained.
+- Legacy colour names (`COLOUR_BROWN`, `COLOUR_GREEN`, `COLOUR_MARIGOLD`) remain
+  as aliases that now return the navy/coral palette.
+
+### Known follow-up
+
+- The admin dashboard is above the project's 25-query target; this is recorded in
+  `measure_performance` follow-up work, not hidden by a UI change.
+- Brand wordmarks and favicon are placeholders on the new palette; replace the
+  files listed in `docs/ASSETS.md` with final artwork.
+- Page-by-page review is still needed for the "consistent, not bespoke" surfaces
+  before a public launch.

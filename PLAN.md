@@ -869,9 +869,12 @@ Missing groups implemented in the new `studentportal` app:
       suite **1,928 passed, 236 warnings in 653.64s**.
 
 ## PHASE 20 - Accessible navigation shell and one icon registry (session 46, 2026-11-30)
-Status: complete. Every signed-in role keeps the same working navigation
-structure; public pages keep the simple brown header. No database migration is
-needed.
+Status: complete, with the visual details below superseded by Phase 21. The
+navigation structure, aria behaviour, focus handling, service-worker design and
+single icon registry still stand. The brown/green visual theme, the
+EMOJI/LINE icon style switch, `APP_ICON_STYLE`, `formal_mode` and `?formal=1`
+were removed in Phase 21 in favour of one navy/ivory/coral system and one calm
+line-icon set. No database migration is needed.
 
 - [x] Rebuilt `templates/base.html` around one labelled shell: skip link,
   labelled navigation landmark, grouped links, notification/search controls,
@@ -924,3 +927,43 @@ needed.
   --check --dry-run` reports "No changes detected"; template compile and
   template emoji scans pass. Manual hand-test steps are recorded in
   `PROGRESS.md`.
+
+## PHASE 21 - Vanpere UI redesign: navy, ivory and coral (session 47, 2026-12-02)
+Status: complete. Presentation only; no URL, permission, model or business rule
+changed. Branch `redesign-wip` builds on the Phase 20 shell.
+
+- [x] Replaced the split brown public theme and green/marigold app theme with one
+  navy, ivory and coral brand system in `static/css/tokens.css`. The raw
+  `--brand-*` palette feeds semantic `--color-*` roles, so light and dark modes
+  are a token swap. Legacy token names resolve to the new palette.
+- [x] Set the browser and PWA theme colour to `#243B53` and aligned
+  `config/brand.py` (`COLOUR_NAVY`, `COLOUR_IVORY`, `COLOUR_CORAL`,
+  `COLOUR_TEAL`, with legacy aliases) and both manifests.
+- [x] Recoloured the placeholder wordmarks and favicon to the new palette without
+  renaming the stable asset keys.
+- [x] Rebuilt the signed-in shell, public base and login, role/staff dashboards,
+  student/lecturer/parent portals, platform dashboard, application status,
+  institution settings, shared components and HTML email.
+- [x] Enforced contrast in tests: 4.5:1 for text, 3:1 for UI borders, a visible
+  light/dark focus ring, and alert icons as well as colour.
+- [x] Kept one locally stored Lucide icon registry. Decorative icons are
+  `aria-hidden`; standalone icons are labelled; unknown keys fall back safely;
+  templates contain no emoji.
+- [x] Charts render real database aggregates into `data-chart-*` JSON and always
+  ship an accessible table fallback. Low-data mode hides canvases and
+  illustrations but keeps the table.
+- [x] Removed the icon style switch, formal mode and `?formal=1`; Phase 20's
+  visual switches are superseded, its navigation and aria work is retained.
+- [x] Added `core/tests/test_public_theme.py` (brand tokens, contrast, focus,
+  photo overlay, public pages and emails), `core/tests/test_role_dashboards.py`
+  (every real role, real figures, permission gates, platform dashboard) and
+  `core/tests/test_ui_assets.py` (no static 404s, low-data fallback).
+- [x] Recorded page weight and query counts before/after in `PROGRESS.md`;
+  wrote `docs/UI_AUDIT.md` and `docs/ASSETS.md`.
+- [x] Verification: targeted UI trio **90 passed**; full suite **1,971 passed**;
+  `ruff check .` clean; `makemigrations --check --dry-run` reports "No changes
+  detected"; template mojibake and static 404 scans clean.
+
+Known follow-up: the admin dashboard is above the project's 25-query target, and
+pages outside the bespoke list inherit the system but were not individually
+redesigned. Both are recorded in `docs/UI_AUDIT.md`.
