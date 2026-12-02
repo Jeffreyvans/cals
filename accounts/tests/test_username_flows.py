@@ -268,8 +268,8 @@ class PasswordResetIdentifierTests(SignInBase):
         else:
             login_link = absolute_url(reverse("login"))
         return (
-            f'<a href="{login_link}" style="color:#5d4037;">{login_link}</a> '
-            f'with your email or username <strong style="color:#2b1a12;">{user.username}</strong>.'
+            f'<a href="{login_link}" style="color:#243b53;">{login_link}</a> '
+            f'with your email or username <strong style="color:#243b53;">{user.username}</strong>.'
         )
 
     def _assert_reset_sent(self, identifier, user):

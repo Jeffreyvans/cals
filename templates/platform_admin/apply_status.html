@@ -36,7 +36,7 @@
     <div class="panel">
       <h2>Messages</h2>
       {% for item in conversation %}
-        <div style="border-top:1px solid #dcc8b6; padding:12px 0;">
+        <div style="border-top:1px solid #e3ded4; padding:12px 0;">
           <strong>{% if item.author_kind == 'staff' %}{% brand_name %}{% else %}You{% endif %}</strong>
           <span class="muted">{{ item.created|date:"j M Y H:i" }}</span>
           <p style="white-space: pre-line;">{{ item.body }}</p>

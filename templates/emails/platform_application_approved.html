@@ -6,24 +6,24 @@
 <p style="margin:0 0 18px;"><strong>{{ institution.name }}</strong> is ready on {% brand_name %}{% if plan %} on the {{ plan.name }} plan{% endif %}.</p>
 {% if invitation_link %}
 <p style="margin:0 0 12px;">Choose your password with this single-use link (valid for 72 hours):</p>
-<p style="margin:0 0 18px;"><a href="{{ invitation_link }}" style="display:inline-block; padding:13px 22px; background-color:#5d4037; color:#faf4ec; text-decoration:none; border-radius:10px; font-weight:700;">Set your password</a></p>
-<p style="margin:0 0 18px; color:#6f4a36; font-size:14px;">If the button does not work, copy this address into your browser:<br>
-  <span style="color:#4e342e; word-break:break-all;">{{ invitation_link }}</span></p>
+<p style="margin:0 0 18px;"><a href="{{ invitation_link }}" style="display:inline-block; padding:13px 22px; background-color:#243b53; color:#f8f6f1; text-decoration:none; border-radius:10px; font-weight:700;">Set your password</a></p>
+<p style="margin:0 0 18px; color:#556572; font-size:14px;">If the button does not work, copy this address into your browser:<br>
+  <span style="color:#35536d; word-break:break-all;">{{ invitation_link }}</span></p>
 {% else %}
 <p style="margin:0 0 18px;">Sign in with the temporary password your platform administrator gave you. You will be asked to choose a new one at first sign-in. No password is ever emailed.</p>
 {% endif %}
-<p style="margin:0 0 18px; padding:14px 16px; background-color:#faf4ec; border:1px solid #dcc8b6; border-radius:10px; color:#4e342e;">
-  Sign in at <a href="{{ login_url }}" style="color:#5d4037;">{{ login_url }}</a> with your email or username <strong style="color:#2b1a12;">{{ user.username }}</strong>.
+<p style="margin:0 0 18px; padding:14px 16px; background-color:#f8f6f1; border:1px solid #e3ded4; border-radius:10px; color:#35536d;">
+  Sign in at <a href="{{ login_url }}" style="color:#243b53;">{{ login_url }}</a> with your email or username <strong style="color:#243b53;">{{ user.username }}</strong>.
 </p>
 <p style="margin:0 0 12px;">Your getting-started checklist:</p>
-<ol style="margin:0 0 18px; padding-left:22px; color:#4e342e;">
+<ol style="margin:0 0 18px; padding-left:22px; color:#35536d;">
   {% for step in getting_started %}<li>{{ step }}</li>{% endfor %}
 </ol>
 <p style="margin:0 0 18px;">
-  <a href="{{ login_url }}" style="display:inline-block; padding:13px 22px; background-color:#5d4037; color:#faf4ec; text-decoration:none; border-radius:10px; font-weight:700;">Sign in to {{ institution.name }}</a>
+  <a href="{{ login_url }}" style="display:inline-block; padding:13px 22px; background-color:#243b53; color:#f8f6f1; text-decoration:none; border-radius:10px; font-weight:700;">Sign in to {{ institution.name }}</a>
 </p>
-<p style="margin:0 0 18px; color:#6f4a36; font-size:14px;">If the button does not work, copy this address into your browser:<br>
-  <span style="color:#4e342e; word-break:break-all;">{{ login_url }}</span></p>
+<p style="margin:0 0 18px; color:#556572; font-size:14px;">If the button does not work, copy this address into your browser:<br>
+  <span style="color:#35536d; word-break:break-all;">{{ login_url }}</span></p>
 <p style="margin:0 0 18px;">Need help? Call or WhatsApp <strong>{{ support_phone }}</strong>, or email <strong>{{ support_email }}</strong>.</p>
-<p style="margin:0; color:#6f4a36; font-size:14px;">Your institution is the data controller and {% brand_name %} is the processor. Platform staff see protected data only with your recorded consent.</p>
+<p style="margin:0; color:#556572; font-size:14px;">Your institution is the data controller and {% brand_name %} is the processor. Platform staff see protected data only with your recorded consent.</p>
 {% endblock %}

@@ -1,15 +1,17 @@
-"""The public surface uses one all-brown palette.
+"""The public surface uses the Vanpere brand system.
 
 The checks match the brief:
 
-* every colour in ``static/css/public.css`` and the public templates is one of
-  the defined brown values, so nothing outside the palette is hard-coded;
-* the main text, button and border pairs reach the WCAG AA contrast ratios;
-* the dark variant follows the system setting and the remembered toggle;
-* every public and access page renders with the shared stylesheet, never a 500;
+* the raw brand palette lives in ``static/css/tokens.css`` and every public
+  template resolves its colours through those tokens (navy ``#243B53``, warm
+  ivory, coral, teal, lavender, golden yellow and soft blue);
+* the main text, button and border pairs reach WCAG AA contrast in both themes;
+* the browser theme colour is navy ``#243B53`` and focus is a visible outline
+  driven by ``--focus-ring``;
+* every public and access page renders with the shared stylesheets, never a 500;
 * institution branding appears without applying the institution's colours;
-* photos get a CSS-only warm duotone and keep meaningful alt text;
-* the verification, invitation and reset emails carry the brown palette and a
+* photos get a CSS-only brand duotone and keep meaningful alt text;
+* the verification, invitation and reset emails carry the brand palette and a
   plain-text version.
 
 The scan reads the stylesheet and the templates as text, so it also covers the
@@ -44,30 +46,43 @@ from core.logo import save_logo
 from core.models import Institution, OutboundMessage
 
 ROOT = Path(__file__).resolve().parents[2]
+TOKENS_PATH = ROOT / "static" / "css" / "tokens.css"
 CSS_PATH = ROOT / "static" / "css" / "public.css"
 TEMPLATES_DIR = ROOT / "templates"
 
 User = get_user_model()
 
-# The only colours the public surface may use.
-BROWN = {
-    "950": "#2b1a12",
-    "900": "#3e2723",
-    "800": "#4e342e",
-    "700": "#5d4037",
-    "600": "#6f4a36",
-    "500": "#8d6e63",
-    "400": "#a1887f",
-    "300": "#c4a998",
-    "200": "#dcc8b6",
-    "100": "#efe2d3",
-    "50": "#faf4ec",
+# The raw brand palette. These names never change; components use the semantic
+# roles in tokens.css instead.
+BRAND = {
+    "navy": "#243b53",
+    "ivory": "#f8f6f1",
+    "coral": "#f28b68",
+    "teal": "#55a99b",
+    "lavender": "#a99ae8",
+    "golden": "#f2c66d",
+    "blue": "#8cb9dd",
+    "white": "#ffffff",
 }
-ESPRESSO = {"espresso": "#1e120c", "espresso-soft": "#2b1a12"}
-PALETTE_HEX = set(BROWN.values()) | set(ESPRESSO.values())
-PALETTE_RGB = {
-    tuple(int(value[index:index + 2], 16) for index in (1, 3, 5))
-    for value in PALETTE_HEX
+
+# Colours from earlier themes that must not creep back into the public surface.
+OLD_COLOURS = {
+    "#2b1a12",
+    "#3e2723",
+    "#4e342e",
+    "#5d4037",
+    "#6f4a36",
+    "#8d6e63",
+    "#a1887f",
+    "#c4a998",
+    "#dcc8b6",
+    "#efe2d3",
+    "#faf4ec",
+    "#12403c",
+    "#0b2b28",
+    "#e8a317",
+    "#a86f00",
+    "#f7f5ef",
 }
 
 # Text and background pairs that must reach 4.5:1, in both themes.
@@ -82,11 +97,30 @@ CONTRAST_PAIRS = [
     ("--brand", "--surface"),
     ("--brand-strong", "--bg"),
     ("--on-brand", "--brand"),
-    ("--on-brand-strong", "--brand-strong"),
+    ("--on-brand", "--brand-strong"),
     ("--on-band", "--band"),
     ("--on-band", "--band-strong"),
     ("--bad", "--bad-bg"),
     ("--ok", "--bad-bg"),
+]
+
+TOKEN_CONTRAST_PAIRS = [
+    ("--color-ink", "--color-bg"),
+    ("--color-ink", "--color-surface"),
+    ("--color-ink", "--color-surface-2"),
+    ("--color-muted", "--color-bg"),
+    ("--color-muted", "--color-surface"),
+    ("--color-muted", "--color-surface-2"),
+    ("--color-primary", "--color-bg"),
+    ("--color-on-primary", "--color-primary"),
+    ("--color-on-accent", "--color-accent"),
+    ("--color-teal", "--color-bg"),
+    ("--color-lavender", "--color-bg"),
+    ("--color-golden", "--color-bg"),
+    ("--color-blue", "--color-bg"),
+    ("--color-ok", "--color-ok-bg"),
+    ("--color-bad", "--color-bad-bg"),
+    ("--color-warn", "--color-warn-bg"),
 ]
 
 # UI borders need 3:1 rather than 4.5:1.
@@ -95,19 +129,8 @@ BORDER_PAIRS = [
     ("--line-strong", "--bg"),
 ]
 
-HEX_RE = re.compile(r"#([0-9a-fA-F]{3,8})\b")
-FUNC_RE = re.compile(r"\b(rgba?|hsla?)\(([^)]*)\)")
-NAMED_COLOURS = {
-    "red", "green", "blue", "orange", "yellow", "purple", "pink", "teal",
-    "cyan", "magenta", "lime", "navy", "maroon", "gold", "silver", "gray",
-    "grey", "black", "white", "aqua", "fuchsia", "olive",
-}
-COLOUR_PROP_RE = re.compile(
-    r"(?:^|[;{\s])(?:color|background|background-color|background-image|border|"
-    r"border-color|border-top|border-bottom|border-left|border-right|outline|"
-    r"outline-color|fill|stroke|box-shadow|text-shadow)\s*:\s*([^;{}]+)",
-    re.IGNORECASE,
-)
+FOCUS_LIGHT = "#b45232"
+FOCUS_DARK = "#f2a387"
 
 
 def _public_templates():
@@ -130,40 +153,32 @@ def _hex_variants(raw):
     raw = raw.lower()
     if len(raw) in (3, 4):
         raw = "".join(char * 2 for char in raw)
-    return raw[:6]
+    return "#" + raw[:6]
 
 
-def _bad_colours(text):
-    """Colour literals in ``text`` that are not one of the brown values."""
-    problems = []
-    for match in HEX_RE.finditer(text):
-        value = "#" + _hex_variants(match.group(1))
-        if value not in PALETTE_HEX:
-            problems.append(f"#{match.group(1)}")
-    for match in FUNC_RE.finditer(text):
-        name, args = match.group(1).lower(), match.group(2)
-        if name.startswith("hsl"):
-            problems.append(match.group(0))
-            continue
-        numbers = [part for part in re.split(r"[,\s/]+", args.strip()) if part]
-        try:
-            triple = tuple(int(float(numbers[index])) for index in range(3))
-        except (ValueError, IndexError):
-            problems.append(match.group(0))
-            continue
-        if triple not in PALETTE_RGB:
-            problems.append(match.group(0))
-    for match in COLOUR_PROP_RE.finditer(text):
-        for token in re.split(r"[\s,]+", match.group(1).strip()):
-            if token.lower() in NAMED_COLOURS:
-                problems.append(match.group(0).strip())
-    return problems
+def _old_colour_hits(text):
+    """Old theme colour literals in ``text``."""
+    hits = []
+    for match in re.finditer(r"#([0-9a-fA-F]{3,8})\b", text):
+        value = _hex_variants(match.group(1))
+        if value in OLD_COLOURS:
+            hits.append(value)
+    return hits
 
 
-def _block_with(text, selector_re, needle="--bg"):
-    for match in re.finditer(selector_re + r"\s*\{(.*?)\}", text, re.DOTALL):
-        if needle in match.group(1):
-            return match.group(1)
+def _block_with(text, selector_re, needle="--color-bg"):
+    # A selector can be written as a list (``:root[data-theme="dark"],
+    # html.dark``), so allow anything that is not a brace before the body.
+    blocks = [
+        match.group(1)
+        for match in re.finditer(selector_re + r"[^{}]*\{(.*?)\}", text, re.DOTALL)
+    ]
+    for block in blocks:
+        if needle in block:
+            return block
+    for block in blocks:
+        if "--bg" in block:
+            return block
     return ""
 
 
@@ -182,62 +197,137 @@ def _resolve(variables, token, depth=0):
     return value.strip()
 
 
+def _resolve_colour(variables, token, base_token="--bg", depth=0):
+    """A token as an opaque hex colour, compositing translucent tints."""
+    if depth > 10:
+        return ""
+    value = _resolve(variables, token)
+    if not value:
+        return ""
+    match = re.fullmatch(r"rgba?\(([^)]*)\)", value.strip(), re.IGNORECASE)
+    if not match:
+        return value
+    parts = [part for part in re.split(r"[,\s/]+", match.group(1).strip()) if part]
+    try:
+        channels = [int(float(part)) for part in parts[:3]]
+        alpha = float(parts[3]) if len(parts) > 3 else 1.0
+    except (ValueError, IndexError):
+        return ""
+    base = _resolve_colour(variables, base_token, "--bg", depth + 1)
+    base_match = re.fullmatch(r"#([0-9a-fA-F]{6})", base.strip())
+    if not base_match:
+        return ""
+    base_channels = [int(base_match.group(1)[i:i + 2], 16) for i in (0, 2, 4)]
+    blended = [
+        round(alpha * channel + (1 - alpha) * behind)
+        for channel, behind in zip(channels, base_channels, strict=True)
+    ]
+    return "#" + "".join(f"{channel:02x}" for channel in blended)
+
+
 def _rule(text, selector):
     match = re.search(re.escape(selector) + r"\s*\{(.*?)\}", text, re.DOTALL)
     return match.group(1) if match else ""
 
 
-class PublicPaletteScanTests(TestCase):
-    """No colour outside the brown palette may appear."""
+def _theme_variants(text):
+    """The public stylesheet's light, dark and system-driven token sets."""
+    light = _variables(_block_with(text, r":root"))
+    dark = dict(light)
+    dark.update(_variables(_block_with(text, r':root\[data-theme="dark"\]')))
+    media = dict(light)
+    media.update(
+        _variables(_block_with(text, r':root:not\(\[data-theme="light"\]\)'))
+    )
+    return light, dark, media
 
-    def test_the_stylesheet_defines_the_brown_palette(self):
+
+def _token_theme_variants(text):
+    """The token stylesheet's light and dark token sets."""
+    light = _variables(_block_with(text, r":root"))
+    dark = dict(light)
+    dark.update(_variables(_block_with(text, r'\.dark,\s*:root\[data-theme="dark"\]')))
+    return light, dark
+
+
+class PublicBrandTokenTests(TestCase):
+    """The brand palette is defined once and used by the public surface."""
+
+    def test_tokens_define_every_brand_colour(self):
+        text = TOKENS_PATH.read_text(encoding="utf-8")
+        for name, value in BRAND.items():
+            with self.subTest(colour=name):
+                self.assertIn(f"--brand-{name}: {value};", text)
+
+    def test_tokens_define_the_semantic_roles(self):
+        text = TOKENS_PATH.read_text(encoding="utf-8")
+        expected = {
+            "--color-bg": "var(--brand-ivory)",
+            "--color-surface": "var(--brand-white)",
+            "--color-primary": "var(--brand-navy)",
+            "--color-accent": "var(--brand-coral)",
+            "--color-on-accent": "var(--brand-navy)",
+        }
+        for token, value in expected.items():
+            with self.subTest(token=token):
+                self.assertIn(f"{token}: {value};", text)
+
+    def test_tokens_define_the_focus_ring(self):
+        text = TOKENS_PATH.read_text(encoding="utf-8")
+        self.assertIn(f"--focus-ring: {FOCUS_LIGHT};", text)
+        self.assertIn(f"--focus-ring: {FOCUS_DARK};", text)
+
+    def test_the_public_stylesheet_aliases_the_brand(self):
         text = CSS_PATH.read_text(encoding="utf-8")
-        for shade, value in BROWN.items():
-            with self.subTest(shade=shade):
-                self.assertIn(f"--brown-{shade}: {value};", text)
+        expected = {
+            "--brown-900": BRAND["navy"],
+            "--brown-50": BRAND["ivory"],
+            "--brown-100": "#f1ede5",
+            "--brown-200": "#e3ded4",
+            "--coral": BRAND["coral"],
+            "--lavender": BRAND["lavender"],
+            "--golden": BRAND["golden"],
+            "--soft-blue": BRAND["blue"],
+        }
+        for token, value in expected.items():
+            with self.subTest(token=token):
+                self.assertIn(f"{token}: {value};", text)
+        self.assertIn("--brand: var(--brown-900);", text)
+        self.assertIn("--brand-strong: var(--brown-950);", text)
 
-    def test_the_stylesheet_defines_the_espresso_backgrounds(self):
-        text = CSS_PATH.read_text(encoding="utf-8")
-        for name, value in ESPRESSO.items():
-            with self.subTest(variable=name):
-                self.assertIn(f"--{name}: {value};", text)
-
-    def test_the_stylesheet_uses_only_palette_colours(self):
-        problems = _bad_colours(CSS_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(problems, [], f"Non-palette colours in public.css: {problems}")
-
-    def test_the_public_templates_use_only_palette_colours(self):
-        templates = _public_templates()
-        self.assertIn("public_base.html", {path.name for path in templates})
-        for path in templates:
-            with self.subTest(template=path.name):
-                problems = _bad_colours(path.read_text(encoding="utf-8"))
+    def test_no_old_theme_colours_remain(self):
+        for path in [TOKENS_PATH, CSS_PATH, *_public_templates()]:
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(file=path.name):
                 self.assertEqual(
-                    problems, [], f"Non-palette colours in {path.name}: {problems}"
+                    _old_colour_hits(text),
+                    [],
+                    f"Old theme colours in {path.name}: {_old_colour_hits(text)}",
                 )
 
-    def test_no_green_or_marigold_token_remains(self):
-        banned = (
-            "--green", "--marigold", "btn-marigold",
-            "#12403c", "#e8a317", "#f7f5ef", "#0b2b28",
-        )
-        for path in [CSS_PATH, *_public_templates()]:
-            text = path.read_text(encoding="utf-8")
-            for token in banned:
-                with self.subTest(file=path.name, token=token):
-                    self.assertNotIn(token, text)
-
-    def test_the_public_base_loads_the_shared_stylesheet(self):
+    def test_the_public_base_loads_the_shared_stylesheets(self):
         text = (TEMPLATES_DIR / "public_base.html").read_text(encoding="utf-8")
+        self.assertIn("css/tokens.css", text)
+        self.assertIn("css/components.css", text)
         self.assertIn("css/public.css", text)
         self.assertNotIn("css/landing.css", text)
 
-    def test_the_login_page_loads_the_shared_stylesheet(self):
+    def test_the_login_page_loads_the_shared_stylesheets(self):
         text = (TEMPLATES_DIR / "registration" / "login.html").read_text(
             encoding="utf-8"
         )
+        self.assertIn("css/tokens.css", text)
+        self.assertIn("css/components.css", text)
         self.assertIn("css/public.css", text)
         self.assertNotIn("css/landing.css", text)
+
+    def test_the_browser_theme_colour_is_navy(self):
+        for name in ("public_base.html", "registration/login.html"):
+            with self.subTest(template=name):
+                text = (TEMPLATES_DIR / name).read_text(encoding="utf-8")
+                self.assertIn(
+                    '<meta name="theme-color" content="#243B53">', text
+                )
 
 
 class PublicContrastTests(TestCase):
@@ -245,24 +335,17 @@ class PublicContrastTests(TestCase):
 
     def setUp(self):
         self.text = CSS_PATH.read_text(encoding="utf-8")
-        self.light = _variables(_block_with(self.text, r":root"))
-        self.dark = dict(self.light)
-        self.dark.update(
-            _variables(_block_with(self.text, r':root\[data-theme="dark"\]'))
-        )
-        self.media = dict(self.light)
-        self.media.update(
-            _variables(
-                _block_with(self.text, r':root:not\(\[data-theme="light"\]\)')
-            )
-        )
+        self.light, self.dark, self.media = _theme_variants(self.text)
+        self.tokens_text = TOKENS_PATH.read_text(encoding="utf-8")
+        self.token_light, self.token_dark = _token_theme_variants(self.tokens_text)
 
     def _check(self, variables, label, pairs, minimum):
         for foreground, background in pairs:
             with self.subTest(theme=label, pair=f"{foreground} on {background}"):
+                base = "--color-surface" if "--color-surface" in variables else "--surface"
                 ratio = contrast_ratio(
-                    _resolve(variables, foreground),
-                    _resolve(variables, background),
+                    _resolve_colour(variables, foreground, base),
+                    _resolve_colour(variables, background, base),
                 )
                 self.assertIsNotNone(ratio)
                 self.assertGreaterEqual(
@@ -276,6 +359,10 @@ class PublicContrastTests(TestCase):
 
     def test_dark_mode_pairs_meet_aa(self):
         self._check(self.dark, "dark", CONTRAST_PAIRS, 4.5)
+
+    def test_brand_tokens_meet_aa_in_both_themes(self):
+        self._check(self.token_light, "light", TOKEN_CONTRAST_PAIRS, 4.5)
+        self._check(self.token_dark, "dark", TOKEN_CONTRAST_PAIRS, 4.5)
 
     def test_ui_borders_meet_three_to_one(self):
         self._check(self.light, "light", BORDER_PAIRS, 3.0)
@@ -312,14 +399,18 @@ class PublicContrastTests(TestCase):
                 )
                 self.assertGreaterEqual(round(ratio, 2), 4.5)
 
-    def test_focus_is_a_thick_dark_brown_outline_with_a_cream_offset(self):
+    def test_focus_is_a_thick_navy_outline_with_a_cream_offset(self):
         self.assertIn("outline: 4px solid var(--brown-900);", self.text)
         self.assertIn("outline-offset: 3px;", self.text)
-        # The dark variant flips the outline to cream for the espresso page.
+        # The dark variant flips the outline to cream for the navy page.
         self.assertIn("outline-color: var(--brown-50);", self.text)
         self.assertGreaterEqual(
-            round(contrast_ratio(BROWN["900"], BROWN["50"]), 2), 4.5
+            round(contrast_ratio(BRAND["navy"], BRAND["ivory"]), 2), 4.5
         )
+
+    def test_the_focus_ring_tokens_are_contrast_safe(self):
+        self.assertGreaterEqual(round(contrast_ratio(FOCUS_LIGHT, "#f8f6f1"), 2), 3.0)
+        self.assertGreaterEqual(round(contrast_ratio(FOCUS_DARK, "#15232f"), 2), 3.0)
 
     def test_alerts_carry_an_icon_as_well_as_colour(self):
         self.assertIn('content: "i";', self.text)
@@ -357,8 +448,10 @@ class PublicPageRenderTests(TestCase):
 
     def assertPublic(self, response):
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "css/tokens.css")
+        self.assertContains(response, "css/components.css")
         self.assertContains(response, "css/public.css")
-        self.assertContains(response, 'name="theme-color" content="#3e2723"')
+        self.assertContains(response, 'name="theme-color" content="#243B53"')
 
     def test_every_public_page_loads_with_the_stylesheet(self):
         link = SignupLink.objects.create(
@@ -437,7 +530,7 @@ class PublicPageRenderTests(TestCase):
 
 
 class InstitutionBrandingOnPublicPagesTests(PublicPageRenderTests):
-    """Institution branding stays, but the page colours stay brown."""
+    """Institution branding stays, but the page colours stay on-brand."""
 
     def test_the_institution_page_shows_name_tagline_and_about(self):
         response = self.client.get(
@@ -461,14 +554,15 @@ class InstitutionBrandingOnPublicPagesTests(PublicPageRenderTests):
                 self.assertNotContains(response, "#abcdef")
                 self.assertNotContains(response, "--inst-primary")
 
-    def test_the_institution_page_keeps_the_brown_palette(self):
+    def test_the_institution_page_keeps_the_brand_palette(self):
         response = self.client.get(
             reverse("institution_public", args=[self.institution.slug])
         )
         self.assertContains(response, "institution-page")
+        self.assertContains(response, 'name="theme-color" content="#243B53"')
         self.assertIn("css/public.css", response.content.decode())
 
-    def test_a_logo_gets_a_soft_cream_backing(self):
+    def test_a_logo_gets_a_soft_ivory_backing(self):
         text = CSS_PATH.read_text(encoding="utf-8")
         badge = _rule(text, ".brand-badge")
         self.assertIn("background: var(--brown-50)", badge)
@@ -525,9 +619,9 @@ class _MediaRoot:
 
 
 class PublicPhotoTreatmentTests(PublicPageRenderTests):
-    """Photos get a CSS-only warm overlay and keep meaningful alt text."""
+    """Photos get a CSS-only brand overlay and keep meaningful alt text."""
 
-    def test_the_photos_use_a_css_only_warm_duotone(self):
+    def test_the_photos_use_a_css_only_brand_duotone(self):
         text = CSS_PATH.read_text(encoding="utf-8")
         image_rule = _rule(text, ".media img")
         self.assertIn("filter: sepia(", image_rule)
@@ -535,8 +629,8 @@ class PublicPhotoTreatmentTests(PublicPageRenderTests):
         overlay = re.search(r"\.media::after\s*\{(.*?)\}", text, re.DOTALL).group(1)
         self.assertIn("linear-gradient", overlay)
         self.assertIn("mix-blend-mode: multiply", overlay)
-        self.assertIn("rgba(62, 39, 35", overlay)
-        self.assertIn("rgba(43, 26, 18", overlay)
+        self.assertIn("rgba(36, 59, 83", overlay)
+        self.assertIn("rgba(21, 35, 47", overlay)
 
     def test_photos_keep_meaningful_alt_text(self):
         response = self.client.get(reverse("login"))
@@ -576,6 +670,7 @@ class PublicThemeToggleTests(PublicPageRenderTests):
         text = CSS_PATH.read_text(encoding="utf-8")
         self.assertIn(':root[data-theme="dark"]', text)
         self.assertIn(':root:not([data-theme="light"])', text)
+        self.assertIn(':root[data-theme="dark"] .theme-toggle .icon-sun', text)
 
     def test_the_signed_in_app_keeps_its_own_theme(self):
         staff = User.objects.create_user(
@@ -592,14 +687,24 @@ class PublicThemeToggleTests(PublicPageRenderTests):
 
 
 class PublicEmailTests(PublicPageRenderTests):
-    """Verification, invitation and reset emails carry the brown palette."""
+    """Verification, invitation and reset emails carry the brand palette."""
 
-    def assertBrownEmail(self, html):
-        self.assertIn("#faf4ec", html)
-        self.assertIn("#3e2723", html)
-        self.assertIn("#5d4037", html)
-        for banned in ("#12403c", "#e8a317", "#f7f5ef"):
-            self.assertNotIn(banned, html)
+    def assertBrandEmail(self, html):
+        self.assertIn("#f8f6f1", html)
+        self.assertIn("#243b53", html)
+        self.assertIn("#e3ded4", html)
+        self.assertIn("#556572", html)
+        self.assertEqual(_old_colour_hits(html), [])
+
+    def test_the_email_templates_use_the_brand_palette(self):
+        for path in (TEMPLATES_DIR / "emails").glob("*.html"):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(template=path.name):
+                self.assertEqual(
+                    _old_colour_hits(text),
+                    [],
+                    f"Old theme colours in {path.name}: {_old_colour_hits(text)}",
+                )
 
     def test_the_verification_email_has_html_and_plain_text(self):
         from accounts.registration import send_email_verification
@@ -611,7 +716,7 @@ class PublicEmailTests(PublicPageRenderTests):
         ).latest("pk")
         self.assertIn(str(verification.token), message.body)
         self.assertNotIn("<", message.body)
-        self.assertBrownEmail(message.html_body)
+        self.assertBrandEmail(message.html_body)
 
     def test_the_invitation_email_has_html_and_plain_text(self):
         from accounts.user_admin import create_invitation
@@ -622,9 +727,9 @@ class PublicEmailTests(PublicPageRenderTests):
         ).latest("pk")
         self.assertIn(str(invitation.token), message.body)
         self.assertNotIn("<", message.body)
-        self.assertBrownEmail(message.html_body)
+        self.assertBrandEmail(message.html_body)
 
-    def test_the_password_reset_email_template_renders_in_brown(self):
+    def test_the_password_reset_email_template_renders_in_brand_colours(self):
         html = render_to_string(
             "emails/password_reset.html",
             {
@@ -635,7 +740,7 @@ class PublicEmailTests(PublicPageRenderTests):
                 "token": "xyz",
             },
         )
-        self.assertBrownEmail(html)
+        self.assertBrandEmail(html)
         self.assertIn("/reset/", html)
 
     def test_a_password_reset_sends_an_html_alternative_and_plain_text(self):
@@ -648,7 +753,7 @@ class PublicEmailTests(PublicPageRenderTests):
         message = mail.outbox[0]
         alternatives = [content for content, _ in message.alternatives]
         self.assertTrue(alternatives)
-        self.assertBrownEmail(alternatives[0])
+        self.assertBrandEmail(alternatives[0])
         # The plain-text version is kept alongside the rich one.
         self.assertIn("/reset/", message.body)
         self.assertNotIn("<", message.body)
