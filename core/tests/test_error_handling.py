@@ -138,7 +138,7 @@ class ErrorPageTests(TestCase):
                 self.assertIn("Copy", html)
                 self.assertIn("Technical details", html)
                 self.assertIn("+263774573765", html)
-                self.assertIn("vanhuvaonejeffrey@gmail.com", html)
+                self.assertIn("sphereeedu@gmail.com", html)
 
     def test_technical_details_hidden_from_normal_users(self):
         html = self._page("SRV-500", exception=RuntimeError("secret-token-should-not-appear")).content.decode()

@@ -18,7 +18,7 @@ Every categorised error carries:
 - **Try again** and **Go back** actions where they make sense;
 - a reference such as `ERR-A1B2C3` with a **Copy** button;
 - the time, the two support contacts (`+263774573765` and
-  `vanhuvaonejeffrey@gmail.com`);
+  `sphereeedu@gmail.com`);
 - a **Technical details** panel. Only platform administrators and users holding
   `errors.view_details` see exception classes, view names and request IDs there.
   Nobody sees stack traces, SQL, request bodies, headers, passwords or tokens.
