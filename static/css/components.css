@@ -1786,7 +1786,7 @@ dialog.modal::backdrop {
   cursor: pointer;
 }
 
-.low-data .chart-card,
+.low-data .chart-wrap,
 .low-data .illustration,
 .low-data .workspace-hero .hero-art,
 .low-data [data-chart] {
