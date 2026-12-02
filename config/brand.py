@@ -42,17 +42,25 @@ VIA_BRAND = f"via {PRODUCT_NAME}"
 WEBHOOK_USER_AGENT = f"{PRODUCT_NAME.replace(' ', '-')}-Webhooks/1.0"
 
 # Placeholder identity files. Drop the final approved artwork at these paths.
+# The file names are stable upload/fallback keys; the artwork inside uses the
+# current navy, ivory and coral palette.
 LOGO_PUBLIC = "img/brand/vanpere-wordmark-brown.svg"
 LOGO_APP = "img/brand/vanpere-wordmark-green.svg"
 LOGO_MARIGOLD = "img/brand/vanpere-wordmark-marigold.svg"
 FAVICON = "img/brand/vanpere-favicon.svg"
 
-# Theme colours (brown public site, green + marigold signed-in app).
-COLOUR_BROWN = "#4E342E"
-COLOUR_GREEN = "#1B5E3F"
-COLOUR_MARIGOLD = "#E9A23B"
-COLOUR_PUBLIC = COLOUR_BROWN
-COLOUR_APP = COLOUR_GREEN
+# Theme colours: one navy-led brand system for public and signed-in surfaces.
+COLOUR_NAVY = "#243B53"
+COLOUR_IVORY = "#F8F6F1"
+COLOUR_CORAL = "#F28B68"
+COLOUR_TEAL = "#55A99B"
+# Older names are kept as aliases so existing templates and deployments keep
+# working; their values now come from the same brand palette.
+COLOUR_BROWN = COLOUR_NAVY
+COLOUR_GREEN = COLOUR_NAVY
+COLOUR_MARIGOLD = COLOUR_CORAL
+COLOUR_PUBLIC = COLOUR_NAVY
+COLOUR_APP = COLOUR_NAVY
 
 _VALUES = {
     "product_name": PRODUCT_NAME,
@@ -69,6 +77,10 @@ _VALUES = {
     "logo_app": LOGO_APP,
     "logo_marigold": LOGO_MARIGOLD,
     "favicon": FAVICON,
+    "colour_navy": COLOUR_NAVY,
+    "colour_ivory": COLOUR_IVORY,
+    "colour_coral": COLOUR_CORAL,
+    "colour_teal": COLOUR_TEAL,
     "colour_brown": COLOUR_BROWN,
     "colour_green": COLOUR_GREEN,
     "colour_marigold": COLOUR_MARIGOLD,
