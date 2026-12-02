@@ -1,6 +1,8 @@
+import json
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -9,6 +11,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
@@ -542,6 +545,21 @@ def dashboard(request):
         ctx = dashboard_figures(
             _institution_id_for(request), _staff_dashboard_figures, kind="staff")
     ctx = dict(ctx)
+    show_finance = u.is_superuser or u.role in {"admin", "bursar", "accountant"}
+    show_records = u.is_superuser or u.role in {"admin", "registrar"}
+    if show_finance or show_records:
+        chart_figures = _role_dashboard_figures(request)
+        ctx.update(_role_chart_context(request, chart_figures))
+        ctx.update({
+            "show_finance": show_finance,
+            "show_records": show_records,
+            "attendance_pct": chart_figures["attendance_pct"],
+            "collection_rate": chart_figures["collection_rate"],
+            "month_labels_json": chart_figures["month_labels_json"],
+            "month_values_json": chart_figures["month_values_json"],
+            "class_labels_json": chart_figures["class_labels_json"],
+            "class_values_json": chart_figures["class_values_json"],
+        })
     ctx["announcements"] = Announcement.visible_to(request.user)[:5]
     ctx["events"] = CalendarEvent.upcoming(request.user, limit=6)
     return render(request, "academics/staff_dashboard.html", ctx)
@@ -624,8 +642,53 @@ def _role_dashboard_figures(request=None):
         "term": term, "class_labels": class_labels,
         "class_values": class_values, "month_labels": month_labels,
         "month_values": month_values,
+        "month_labels_json": json.dumps(month_labels),
+        "month_values_json": json.dumps(month_values),
+        "class_labels_json": json.dumps(class_labels),
+        "class_values_json": json.dumps(class_values),
         "class_rows": list(zip(class_labels, class_values, strict=False)),
         "month_rows": list(zip(month_labels, month_values, strict=False)),
+    }
+
+
+def _role_chart_context(request, figures):
+    """Presentation helpers shared by the staff and role dashboards."""
+    institution = getattr(request, "institution", None)
+    currency = (
+        getattr(institution, "currency", "") if institution is not None else ""
+    ) or settings.CURRENCY
+    return {
+        "currency": currency,
+        "outstanding_display": f"{currency}{figures['outstanding']:,.2f}",
+        "collection_display": (
+            f"{figures['collection_rate']}%"
+            if figures["collection_rate"] is not None else "n/a"),
+        "attendance_display": (
+            f"{figures['attendance_pct']}%"
+            if figures["attendance_pct"] is not None else "n/a"),
+        "month_table_html": render_to_string(
+            "components/mini_table.html",
+            {
+                "headers": ["Month", "Collected"],
+                "rows": [
+                    [label, f"{currency}{amount:,.2f}"]
+                    for label, amount in figures["month_rows"]
+                ],
+                "empty_text": "No payments have been received in the last six months.",
+            },
+            request=request,
+        ),
+        "class_table_html": render_to_string(
+            "components/mini_table.html",
+            {
+                "headers": ["Class", "Students"],
+                "rows": [
+                    [label, count] for label, count in figures["class_rows"]
+                ],
+                "empty_text": "No active students are placed in a class or year yet.",
+            },
+            request=request,
+        ),
     }
 
 
@@ -643,6 +706,7 @@ def role_dashboard(request):
         figures = dashboard_figures(
             _institution_id_for(request), _role_dashboard_figures, kind="role")
     ctx = dict(figures)
+    ctx.update(_role_chart_context(request, figures))
     at_risk = []
     if user_has_code(request.user, "reports.view_at_risk"):
         from .hierarchy import filter_hierarchy
@@ -1510,6 +1574,10 @@ def lecturer_portal(request):
         "timetable": lessons,
         "term": term,
         "assignments": assignments,
+        "lesson_count": lessons.count(),
+        "assignment_count": assignments.count(),
+        "course_count": request.user.courses.count(),
+        "subject_count": request.user.subjects_taught.count(),
         "events": CalendarEvent.upcoming(request.user, limit=6),
         "announcements": Announcement.visible_to(request.user)[:5]})
 
@@ -2305,9 +2373,19 @@ def parent_portal(request):
     for link in links:
         link.show_finance = bool(link.can_view_finance and can_view_finance)
         link.balance = link.student.balance if link.show_finance else None
+    covered_finance = [link for link in links if link.show_finance]
+    total_owed = sum(
+        (link.balance for link in covered_finance if link.balance), Decimal("0"))
+    institution = getattr(request, "institution", None)
+    currency = (
+        getattr(institution, "currency", "") if institution is not None else ""
+    ) or settings.CURRENCY
     return render(request, "academics/parent_portal.html", {
         "links": links,
         "can_view_finance": can_view_finance,
+        "children_count": len(links),
+        "finance_children_count": len(covered_finance),
+        "total_owed_display": f"{currency}{total_owed:,.2f}",
         "events": CalendarEvent.upcoming(request.user, limit=6),
         "announcements": Announcement.visible_to(request.user)[:5]})
 
@@ -2420,6 +2498,22 @@ def student_portal(request):
     total_present = sum(r[2] for r in attendance_rows)
     if total_sessions:
         attendance_rate = round((total_present / total_sessions) * 100)
+    attendance_labels = [str(row[0]) for row in attendance_rows]
+    attendance_values = [
+        float(row[3]) if row[3] is not None else 0 for row in attendance_rows]
+    attendance_table_html = render_to_string(
+        "components/mini_table.html",
+        {
+            "headers": ["Term", "Sessions", "Present", "Rate"],
+            "rows": [
+                [str(term), sessions, present,
+                 f"{pct}%" if pct is not None else "—"]
+                for term, sessions, present, pct in attendance_rows
+            ],
+            "empty_text": "No attendance has been recorded yet.",
+        },
+        request=request,
+    )
 
     invoices = list(s.invoices.prefetch_related("payments").all())
     finance_on = is_enabled("finance", getattr(request, "institution", None))
@@ -2466,12 +2560,26 @@ def student_portal(request):
     due_soon_goals = [g for g in upcoming_goals if g.due_date and 0 <= (g.due_date - today).days <= 7]
     from studentportal.services import portal_extras
 
+    institution = getattr(request, "institution", None)
+    currency = (
+        getattr(institution, "currency", "") if institution is not None else ""
+    ) or settings.CURRENCY
+
     return render(request, "academics/student_portal.html", {
         "s": s,
         **portal_extras(request, s),
+        "currency": currency,
+        "balance_display": f"{currency}{s.balance:,.2f}",
+        "attendance_display": (
+            f"{attendance_rate}%" if attendance_rate is not None else "n/a"),
+        "course_count": len(enrollments),
+        "pending_assignments_count": len(due_assignments),
         "enrollments": enrollments,
         "attendance": attendance_rows,
         "attendance_rate": attendance_rate,
+        "attendance_labels_json": json.dumps(attendance_labels),
+        "attendance_values_json": json.dumps(attendance_values),
+        "attendance_table_html": attendance_table_html,
         "total_sessions": total_sessions,
         "total_present": total_present,
         "absences": Attendance.absences(s.enrollments.all(), limit=8),

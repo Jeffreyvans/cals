@@ -1,12 +1,72 @@
-{% extends "base.html" %}{% load hierarchy_tags %}{% block content %}
-<h1>Overview</h1>
-<form method="get">{% hierarchy_filters %}</form>
-<div class="stats"><div><b>{{ students }}</b>Active students</div><div class="warn"><b>{{ owing }}</b>Students owing fees</div><div><b>{{ courses }}</b>Courses running</div></div>
-<a class="btn" href="{% url 'student_search' %}">Find a student</a>
-<h2>Coming up</h2>
-<ul class="event-list">
-{% for e in events %}<li><b>{{ e.starts_on|date:"d M Y" }}</b> · {{ e.title }} <span class="muted">{{ e.get_kind_display }}{% if e.school_class %} · {{ e.school_class.name }} only{% endif %}{% if e.detail %} · {{ e.detail }}{% endif %}</span></li>
-{% empty %}<li class="muted">No upcoming events. Add them on the years and terms screen.</li>{% endfor %}
-</ul>
-<h2>Announcements</h2>{% for a in announcements %}<div class="card"><b>{{ a.title }}</b><p>{{ a.body }}</p></div>{% empty %}<p class="muted">No announcements yet. Add one in Administration.</p>{% endfor %}
+{% extends "base.html" %}{% load static %}{% load hierarchy_tags %}{% load icons %}
+{% block content %}
+<div class="head">
+  <div>
+    <p class="eyebrow">{{ user.get_role_display }} workspace</p>
+    <h1>{% if user.role == 'bursar' or user.role == 'accountant' %}Finance overview{% elif user.role == 'registrar' %}Records and enrolment{% elif user.role == 'admin' %}Institution overview{% else %}Overview{% endif %}</h1>
+    <p class="muted">What needs attention across {{ INSTITUTION }} today.</p>
+  </div>
+  <div class="quick-actions">
+    {% if user.role == 'registrar' or user.role == 'admin' %}
+      <a class="btn" href="{% url 'student_create' %}">{% icon "students" %} Register a student</a>
+    {% endif %}
+    {% if user.role == 'bursar' or user.role == 'accountant' or user.role == 'admin' %}
+      <a class="btn" href="{% url 'generate_invoices' %}">{% icon "invoices" %} Generate invoices</a>
+    {% endif %}
+    <a class="btn ghost" href="{% url 'student_search' %}">{% icon "search" %} Find a student</a>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" aria-label="Filter dashboard data">{% hierarchy_filters %}</form>
+
+<div class="grid-3" aria-label="Key figures">
+  {% include "components/stat_card.html" with icon="students" label="Active students" value=students meta="Currently enrolled" tone="accent" %}
+  {% include "components/stat_card.html" with icon="fees" label="Students owing fees" value=owing meta="Need a payment plan or reminder" tone="coral" %}
+  {% include "components/stat_card.html" with icon="courses" label="Courses running" value=courses meta="Across programmes and classes" tone="teal" %}
+</div>
+
+{% if show_finance %}
+<section class="card" aria-labelledby="finance-summary">
+  <div class="card-head"><h2 id="finance-summary">Money this term</h2><a class="btn ghost btn-sm" href="{% url 'role_dashboard' %}">Full finance dashboard {% icon "arrow_right" %}</a></div>
+  <div class="grid-3">
+    <div><span class="muted">Collection rate</span><b class="kpi">{{ collection_display }}</b></div>
+    <div><span class="muted">Fees outstanding</span><b class="kpi">{{ outstanding_display }}</b></div>
+    <div><span class="muted">Attendance this term</span><b class="kpi">{{ attendance_display }}</b></div>
+  </div>
+</section>
+{% endif %}
+
+{% if show_finance or show_records %}
+<div class="grid-2">
+  {% if show_finance %}
+    {% include "components/chart_card.html" with chart_id="staffCollectionsChart" title="Collections, last six months" subtitle="Payments received by month" chart_type="line" chart_labels=month_labels_json chart_values=month_values_json chart_label="Collected" chart_currency=currency chart_colour="teal" table_id="staffCollectionsTable" table_html=month_table_html low_data=LOW_DATA empty_text="No payment history is available in low-data mode. The table below has the same figures." %}
+  {% endif %}
+  {% if show_records %}
+    {% include "components/chart_card.html" with chart_id="staffClassesChart" title="Active students by class" subtitle="Largest groups first" chart_type="bar" chart_labels=class_labels_json chart_values=class_values_json chart_label="Students" chart_kind="categorical" chart_horizontal=True table_id="staffClassesTable" table_html=class_table_html low_data=LOW_DATA empty_text="Class figures are hidden in low-data mode. The table below has the same figures." %}
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <section class="card" aria-labelledby="coming-up">
+    <h2 id="coming-up">Coming up</h2>
+    <ol class="timeline">
+    {% for e in events %}
+      <li><div class="timeline-time">{{ e.starts_on|date:"d M Y" }}</div><div class="timeline-title">{{ e.title }}</div><div class="muted">{{ e.get_kind_display }}{% if e.school_class %} · {{ e.school_class.name }} only{% endif %}{% if e.detail %} · {{ e.detail }}{% endif %}</div></li>
+    {% empty %}<li class="muted">No upcoming events. Add them on the years and terms screen.</li>{% endfor %}
+    </ol>
+  </section>
+  <section class="card" aria-labelledby="announcements">
+    <h2 id="announcements">Announcements</h2>
+    {% for a in announcements %}
+      <div class="mini-item"><strong>{{ a.title }}</strong><p>{{ a.body }}</p></div>
+    {% empty %}
+      {% include "components/empty_state.html" with icon="notices" title="No announcements yet" text="Add one in Administration so staff and students see it here." %}
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}
+{% block js %}
+{% if show_finance or show_records %}<script src="{% static 'vendor/chartjs/chart.umd.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>{% endif %}
 {% endblock %}

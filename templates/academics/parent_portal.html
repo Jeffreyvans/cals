@@ -1,17 +1,54 @@
-{% extends "base.html" %}{% block content %}<h1>My children</h1>
-<p class="muted">Follow each child's timetable, results, attendance and fees from here.</p>
-{% for g in links %}<a class="card link-card" href="{% url 'child_detail' g.student.pk %}"><b>{{ g.student.name }}</b>
-<span class="muted">{{ g.student.student_no }} · {{ g.student.programme.name }}{% if g.student.school_class %} · Class {{ g.student.class_label }}{% endif %}</span>
-{% if g.show_finance %}<span class="muted">Fees owed: {{ CUR }}{{ g.balance }}</span>{% endif %}</a>
-{% empty %}<p class="muted">No children are linked to your account yet. Ask the school registrar to link your children.</p>{% endfor %}
+{% extends "base.html" %}{% load icons %}
+{% block title %}My children · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <p class="eyebrow">Parent workspace</p>
+    <h1>My children</h1>
+    <p class="muted">Follow each child's timetable, results, attendance and fees from here.</p>
+  </div>
+  <div class="quick-actions">
+    <a class="btn ghost" href="{% url 'help_center' %}">{% icon "help" %} Help and guides</a>
+    <a class="btn ghost" href="{% url 'notifications' %}">{% icon "notifications" %} Notifications</a>
+  </div>
+</div>
 
-<h2>Coming up</h2>
-<ul class="event-list">
-{% for e in events %}<li><b>{{ e.starts_on|date:"d M Y" }}</b> · {{ e.title }} <span class="muted">{{ e.get_kind_display }}{% if e.school_class %} · {{ e.school_class.name }} only{% endif %}{% if e.detail %} · {{ e.detail }}{% endif %}</span></li>
-{% empty %}<li class="muted">No upcoming events.</li>{% endfor %}
-</ul>
+<div class="grid-3" aria-label="Family figures">
+  {% include "components/stat_card.html" with icon="parents" label="Children" value=children_count meta="Linked to your account" tone="accent" %}
+  {% if can_view_finance %}
+    {% include "components/stat_card.html" with icon="fees" label="Fees owed" value=total_owed_display meta="Across linked children" tone="coral" %}
+  {% endif %}
+  {% include "components/stat_card.html" with icon="notices" label="Upcoming events" value=events|length meta="Next on the school calendar" tone="teal" %}
+</div>
 
-<h2>Notices</h2>
-{% for a in announcements %}<div class="card"><b>{{ a.title }}</b> <span class="muted">{{ a.posted|date:"d M Y" }}</span><p>{{ a.body }}</p></div>
-{% empty %}<p class="muted">No notices yet.</p>{% endfor %}
+<h2>Children</h2>
+<div class="grid-2">
+{% for g in links %}
+  <a class="card link-card" href="{% url 'child_detail' g.student.pk %}">
+    <b>{{ g.student.name }}</b>
+    <span class="muted">{{ g.student.student_no }} · {{ g.student.programme.name }}{% if g.student.school_class %} · Class {{ g.student.class_label }}{% endif %}</span>
+    {% if g.show_finance %}<span class="muted">Fees owed: {{ CUR }}{{ g.balance }}</span>{% endif %}
+  </a>
+{% empty %}
+  <div class="grid-2">{% include "components/empty_state.html" with icon="parents" title="No children linked yet" text="Ask the school registrar to link your children to your account." %}</div>
+{% endfor %}
+</div>
+
+<div class="grid-2">
+  <section class="card" aria-labelledby="coming-up">
+    <h2 id="coming-up">Coming up</h2>
+    <ol class="timeline">
+    {% for e in events %}<li><div class="timeline-time">{{ e.starts_on|date:"d M Y" }}</div><div class="timeline-title">{{ e.title }}</div><div class="muted">{{ e.get_kind_display }}{% if e.school_class %} · {{ e.school_class.name }} only{% endif %}{% if e.detail %} · {{ e.detail }}{% endif %}</div></li>
+    {% empty %}<li class="muted">No upcoming events.</li>{% endfor %}
+    </ol>
+  </section>
+  <section class="card" aria-labelledby="notices">
+    <h2 id="notices">Notices</h2>
+    {% for a in announcements %}
+      <div class="mini-item"><b>{{ a.title }}</b> <span class="muted">{{ a.posted|date:"d M Y" }}</span><p>{{ a.body }}</p></div>
+    {% empty %}
+      {% include "components/empty_state.html" with icon="notices" title="No notices yet" text="School notices for parents will appear here." %}
+    {% endfor %}
+  </section>
+</div>
 {% endblock %}

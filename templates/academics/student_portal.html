@@ -1,26 +1,30 @@
 {% extends "base.html" %}
+{% load static %}
 {% load perms %}
+{% load icons %}
 {% block title %}My account · {{ INSTITUTION }}{% endblock %}
 {% block content %}
 <div class="head">
   <div>
+    <p class="eyebrow">{{ s.student_no }} · {{ s.programme.name }}</p>
     <h1>Hello, {{ s.user.first_name|default:s.user.username }}</h1>
-    <p class="muted">{{ s.student_no }} · {{ s.programme.name }} · {% if s.school_class %}Class {{ s.class_label }}{% else %}Year {{ s.year_or_grade }}{% endif %}</p>
+    <p class="muted">{% if s.school_class %}Class {{ s.class_label }}{% else %}Year {{ s.year_or_grade }}{% endif %} · {{ enrollments|length }} course{{ enrollments|length|pluralize }}</p>
   </div>
-  <div class="bal {% if s.balance > 0 %}owing{% else %}clear{% endif %}">
-    <small>Balance</small>
-    <b>{{ CUR }}{{ s.balance }}</b>
-    <small>Paid {{ CUR }}{{ s.total_paid }} of {{ CUR }}{{ s.total_billed }}{% if s.total_waived %} · {{ CUR }}{{ s.total_waived }} waived{% endif %}</small>
+  <div class="quick-actions" aria-label="Quick actions">
+    {% if finance_on and next_invoice %}<a class="btn primary" href="{% url 'pay_online' next_invoice.pk %}">{% icon "fees" %} Pay fees</a>{% elif finance_on %}<a class="btn primary" href="#fees">{% icon "fees" %} Pay fees</a>{% endif %}
+    <a class="btn ghost" href="{% url 'my_registration' %}">{% icon "applications" %} Register for courses</a>
+    <a class="btn ghost" href="{% url 'my_report_pdf' %}">{% icon "download" %} Download report</a>
+    <a class="btn ghost" href="{% url 'student_requests' %}">{% icon "requests" %} Request a letter</a>
+    {% if tasks_on %}<a class="btn ghost" href="{% url 'studentportal:tasks' %}">{% icon "alert" %} Action required{% if action_tasks %} · {{ action_tasks|length }}{% endif %}</a>{% endif %}
+    {% if links_on %}<a class="btn ghost" href="{% url 'studentportal:notices' %}">{% icon "notices" %} Notices and links</a>{% endif %}
   </div>
 </div>
 
-<div class="quick-actions" aria-label="Quick actions">
-  {% if finance_on and next_invoice %}<a class="btn primary" href="{% url 'pay_online' next_invoice.pk %}">Pay fees</a>{% elif finance_on %}<a class="btn primary" href="#fees">Pay fees</a>{% endif %}
-  <a class="btn ghost" href="{% url 'my_registration' %}">Register for courses</a>
-  <a class="btn ghost" href="{% url 'my_report_pdf' %}">Download report</a>
-  <a class="btn ghost" href="{% url 'student_requests' %}">Request a letter</a>
-  {% if tasks_on %}<a class="btn ghost" href="{% url 'studentportal:tasks' %}">Action required{% if action_tasks %} · {{ action_tasks|length }}{% endif %}</a>{% endif %}
-  {% if links_on %}<a class="btn ghost" href="{% url 'studentportal:notices' %}">Notices and links</a>{% endif %}
+<div class="grid-4" aria-label="My figures">
+  {% include "components/stat_card.html" with icon="fees" label="Balance" value=balance_display meta="Fees still owing" tone="coral" %}
+  {% include "components/stat_card.html" with icon="attendance" label="Attendance" value=attendance_display meta="Across your courses" tone="teal" %}
+  {% include "components/stat_card.html" with icon="courses" label="Courses" value=course_count meta="Registered this year" tone="lavender" %}
+  {% include "components/stat_card.html" with icon="assignments" label="Assignments due" value=pending_assignments_count meta="Not yet submitted" tone="golden" %}
 </div>
 
 {% if tasks_on %}
@@ -160,6 +164,8 @@
   </section>
 </div>
 
+{% include "components/chart_card.html" with chart_id="attendanceChart" title="Attendance by term" subtitle="Present sessions as a share of recorded sessions" chart_type="bar" chart_labels=attendance_labels_json chart_values=attendance_values_json chart_label="Attendance %" chart_colour="teal" table_id="attendanceTable" table_html=attendance_table_html low_data=LOW_DATA empty_text="Attendance figures are hidden in low-data mode. The table below has the same figures." %}
+
 <h2 id="timetable">My timetable</h2>
 <p><a class="btn ghost" href="{% url 'my_student_timetable_pdf' %}">Printable timetable PDF</a></p>
 <table class="tbl"><tr><th>Day</th><th>Time</th><th>Lesson</th><th>Teacher</th><th>Venue</th></tr>
@@ -212,4 +218,8 @@
 <h2>Notices</h2>
 {% if links_on %}{% for a in pinned_notices %}<div class="card"><b>{{ a.title }}{% if a.is_pinned %} · Pinned{% endif %}</b><p>{{ a.body }}</p>{% if a.link %}<a href="{{ a.link }}">Open link</a>{% endif %}</div>{% endfor %}{% endif %}
 {% for a in announcements %}<div class="card"><b>{{ a.title }}</b><p>{{ a.body }}</p></div>{% empty %}{% if not pinned_notices %}<p class="muted">No notices yet.</p>{% endif %}{% endfor %}
+{% endblock %}
+{% block js %}
+<script src="{% static 'vendor/chartjs/chart.umd.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
 {% endblock %}

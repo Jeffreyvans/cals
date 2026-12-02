@@ -1,71 +1,83 @@
-{% extends "platform_admin/base_platform.html" %}{% load branding icons %}
+{% extends "platform_admin/base_platform.html" %}{% load branding icons static %}
 {% block platform_title %}Platform home{% endblock %}
 {% block platform_heading %}{% brand_name %} platform{% endblock %}
 {% block platform_content %}
-<div class="cards" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:14px;">
-  <div class="panel">{% icon "institutions" %}<h2>{{ institution_count }}</h2><p class="muted">Institutions</p></div>
-  <div class="panel">{% icon "institutions" %}<h2>{{ active_institution_count }}</h2><p class="muted">Active institutions</p></div>
-  <div class="panel">{% icon "warning" %}<h2>{{ suspended_count }}</h2><p class="muted">Suspended</p></div>
-  <div class="panel">{% icon "approvals" %}<h2>{{ application_count }}</h2><p class="muted">Open applications</p></div>
-  <div class="panel">{% icon "grants" %}<h2>{{ pending_access_count }}</h2><p class="muted">Waiting consent requests</p></div>
-  <div class="panel">{% icon "requests" %}<h2>{{ open_request_count }}</h2><p class="muted">Open platform requests</p></div>
+<div class="grid-4" aria-label="Platform figures">
+  {% include "components/stat_card.html" with icon="institutions" label="Institutions" value=institution_count meta="On the platform" tone="accent" %}
+  {% include "components/stat_card.html" with icon="success" label="Active institutions" value=active_institution_count meta="Running normally" tone="teal" %}
+  {% include "components/stat_card.html" with icon="warning" label="Suspended" value=suspended_count meta="Access paused" tone="coral" %}
+  {% include "components/stat_card.html" with icon="applications" label="Open applications" value=application_count meta="Waiting for review" tone="golden" %}
+  {% include "components/stat_card.html" with icon="grants" label="Consent requests" value=pending_access_count meta="Waiting on institutions" tone="lavender" %}
+  {% include "components/stat_card.html" with icon="requests" label="Platform requests" value=open_request_count meta="Still open" tone="blue" %}
 </div>
 
 {% if PLATFORM_PASSWORD_FROM_ENV %}
-<div class="msg warning" style="font-weight:600;">
-  {% icon "warning" %} This platform administrator still uses the password set from the deployment
-  environment. Change it now from
-  <a href="{% url 'platform_admin:security' %}">Two-factor and password</a>.
-</div>
+<div class="alert alert-warning" role="status">{% icon "warning" %}<div><strong>Change the deployment password.</strong><div>This platform administrator still uses the password set from the environment. <a href="{% url 'platform_admin:security' %}">Open two-factor and password</a>.</div></div></div>
 {% endif %}
 
 {% if not chain_ok %}
-<div class="msg error">{% icon "error" %} The platform audit chain could not be verified. Tell the compliance lead at once.</div>
+<div class="alert alert-error" role="alert">{% icon "error" %}<div><strong>Audit chain not verified.</strong><div>The platform audit chain could not be verified. Tell the compliance lead at once.</div></div></div>
 {% endif %}
 
-<h2>{% icon "grants" %} Active consent grants</h2>
-<table class="tbl">
-  <tr><th>Institution</th><th>Platform staff</th><th>Categories</th><th>Mode</th><th>Until</th></tr>
-  {% for grant in active_grants %}
-    <tr>
-      <td>{{ grant.institution.name }}</td>
-      <td>{{ grant.platform_admin.get_full_name|default:grant.platform_admin.username }}</td>
-      <td>{{ grant.category_labels|join:", " }}</td>
-      <td>{{ grant.mode_label }}</td>
-      <td>{{ grant.expires_at|date:"j M Y H:i" }}</td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="5" class="muted">No institution has granted platform access right now.</td></tr>
-  {% endfor %}
-</table>
+<div class="grid-2">
+  {% include "components/chart_card.html" with chart_id="applicationsChart" title="Applications by status" subtitle="Every institution application on record" chart_type="doughnut" chart_labels=application_status_labels_json chart_values=application_status_values_json chart_label="Applications" chart_kind="categorical" table_id="applicationsStatusTable" table_html=application_status_table_html low_data=LOW_DATA empty_text="The table below has the same figures in low-data mode." %}
+  <section class="card" aria-labelledby="platform-actions">
+    <h2 id="platform-actions">Quick actions</h2>
+    <div class="quick-actions">
+      <a class="btn" href="{% url 'platform_admin:inbox' %}">{% icon "inbox" %} Review inbox</a>
+      <a class="btn ghost" href="{% url 'platform_admin:institutions' %}">{% icon "institutions" %} Institutions</a>
+      <a class="btn ghost" href="{% url 'platform_admin:access_requests' %}">{% icon "grants" %} Consent requests</a>
+      <a class="btn ghost" href="{% url 'platform_admin:security' %}">{% icon "security" %} Security</a>
+    </div>
+    <h2>Recent applications</h2>
+    <div class="tbl-wrap"><table class="tbl responsive">
+      <thead><tr><th scope="col">Reference</th><th scope="col">Institution</th><th scope="col">Status</th><th scope="col">Received</th></tr></thead>
+      <tbody>
+      {% for application in recent_applications %}
+        <tr>
+          <td data-label="Reference"><a href="{% url 'platform_admin:application_detail' application.pk %}">{{ application.reference }}</a></td>
+          <td data-label="Institution">{{ application.institution_name }}</td>
+          <td data-label="Status"><span class="badge">{{ application.get_status_display }}</span></td>
+          <td data-label="Received">{{ application.created|date:"j M Y H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">{% include "components/empty_state.html" with icon="applications" title="No applications yet" text="New institution applications will appear here." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
 
-<h2>Recent applications</h2>
-<table class="tbl">
-  <tr><th>Reference</th><th>Institution</th><th>Status</th><th>Received</th></tr>
-  {% for application in recent_applications %}
-    <tr>
-      <td><a href="{% url 'platform_admin:application_detail' application.pk %}">{{ application.reference }}</a></td>
-      <td>{{ application.institution_name }}</td>
-      <td>{{ application.get_status_display }}</td>
-      <td>{{ application.created|date:"j M Y H:i" }}</td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="4" class="muted">No applications yet.</td></tr>
-  {% endfor %}
-</table>
+<section class="card" aria-labelledby="active-grants">
+  <div class="card-head"><h2 id="active-grants">{% icon "grants" %} Active consent grants</h2><a class="btn ghost btn-sm" href="{% url 'platform_admin:grants' %}">All grants {% icon "arrow_right" %}</a></div>
+  <div class="tbl-wrap"><table class="tbl responsive">
+    <thead><tr><th scope="col">Institution</th><th scope="col">Platform staff</th><th scope="col">Categories</th><th scope="col">Mode</th><th scope="col">Until</th></tr></thead>
+    <tbody>
+    {% for grant in active_grants %}
+      <tr>
+        <td data-label="Institution">{{ grant.institution.name }}</td>
+        <td data-label="Platform staff">{{ grant.platform_admin.get_full_name|default:grant.platform_admin.username }}</td>
+        <td data-label="Categories">{{ grant.category_labels|join:", " }}</td>
+        <td data-label="Mode">{{ grant.mode_label }}</td>
+        <td data-label="Until">{{ grant.expires_at|date:"j M Y H:i" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">{% include "components/empty_state.html" with icon="grants" title="No active grants" text="No institution has granted platform access right now." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
 
-<h2>Recent platform activity</h2>
-<table class="tbl">
-  <tr><th>Time</th><th>Who</th><th>Action</th><th>Institution</th></tr>
+<section class="card" aria-labelledby="recent-activity">
+  <h2 id="recent-activity">Recent platform activity</h2>
+  <ol class="timeline">
   {% for entry in recent_audit %}
-    <tr>
-      <td>{{ entry.created|date:"j M H:i" }}</td>
-      <td>{% firstof entry.actor.get_full_name entry.actor.username "system" %}</td>
-      <td>{{ entry.action }}</td>
-      <td>{{ entry.institution.name|default:"Platform" }}</td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="4" class="muted">Nothing recorded yet.</td></tr>
-  {% endfor %}
-</table>
+    <li><div class="timeline-time">{{ entry.created|date:"j M H:i" }}</div><div class="timeline-title">{{ entry.action }}</div><div class="muted">{% firstof entry.actor.get_full_name entry.actor.username "system" %}{% if entry.institution %} · {{ entry.institution.name }}{% else %} · Platform{% endif %}</div></li>
+  {% empty %}<li class="muted">Nothing recorded yet.</li>{% endfor %}
+  </ol>
+</section>
+{% endblock %}
+{% block js %}
+<script src="{% static 'vendor/chartjs/chart.umd.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" defer></script>
 {% endblock %}

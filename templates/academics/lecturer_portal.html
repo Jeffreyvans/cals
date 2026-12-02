@@ -1,25 +1,76 @@
-{% extends "base.html" %}{% block content %}<h1>My courses</h1>
-{% for c in courses %}<a class="card link-card" href="{% url 'course_roster' c.pk %}"><b>{{ c.code }} · {{ c.title }}</b><span class="muted">{{ c.programme.name }} · {{ c.enrollments.count }} students</span></a>
-{% empty %}<p class="muted">No courses are assigned to you yet. Ask the registrar.</p>{% endfor %}
-{% if subjects %}<h2>My subjects</h2>
-{% for s in subjects %}<a class="card link-card" href="{% url 'subject_roster' s.pk %}"><b>{{ s.code }} · {{ s.name }}</b><span class="muted">{{ s.get_level_display }} · {{ s.enrollments.count }} students</span></a>
-{% endfor %}{% endif %}
+{% extends "base.html" %}{% load icons %}
+{% block title %}Teaching · {{ INSTITUTION }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <p class="eyebrow">Lecturer workspace</p>
+    <h1>My teaching</h1>
+    <p class="muted">Courses, lessons and assignments{% if term %} for {{ term }}{% endif %}.</p>
+  </div>
+  <div class="quick-actions">
+    <a class="btn" href="{% url 'assignment_create' %}">{% icon "plus" %} Set an assignment</a>
+    <a class="btn ghost" href="{% url 'my_timetable' %}">{% icon "timetable" %} My timetable</a>
+    <a class="btn ghost" href="{% url 'lecturer_assignments' %}">{% icon "assignments" %} All assignments</a>
+  </div>
+</div>
 
-<h2>My timetable{% if term %} · {{ term }}{% endif %}</h2>
-<p><a class="btn ghost" href="{% url 'my_timetable' %}">Open my timetable</a> <a class="btn ghost" href="{% url 'my_timetable_pdf' %}">Printable PDF</a></p>
-<table class="tbl"><tr><th>Day</th><th>Time</th><th>Lesson</th><th>Group</th><th>Venue</th></tr>
-{% for t in timetable %}<tr><td>{{ t.get_day_display }}</td><td>{{ t.start_time|time:"H:i" }} – {{ t.end_time|time:"H:i" }}</td><td>{{ t.title }}</td><td>{{ t.group }}</td><td>{{ t.venue|default:"—" }}</td></tr>
-{% empty %}<tr><td colspan="5" class="muted">No lessons on the timetable yet.</td></tr>{% endfor %}</table>
+<div class="grid-4" aria-label="My teaching figures">
+  {% include "components/stat_card.html" with icon="courses" label="Courses" value=course_count meta="Assigned to you" tone="accent" %}
+  {% include "components/stat_card.html" with icon="library" label="Subjects" value=subject_count meta="Across classes" tone="teal" %}
+  {% include "components/stat_card.html" with icon="timetable" label="Lessons" value=lesson_count meta="On this term's timetable" tone="lavender" %}
+  {% include "components/stat_card.html" with icon="assignments" label="Assignments" value=assignment_count meta="You have set" tone="golden" %}
+</div>
 
-<h2>Assignments</h2>
-<p><a class="btn ghost" href="{% url 'lecturer_assignments' %}">Manage assignments</a></p>
-{% for a in assignments %}<div class="card"><b>{{ a.title }}</b> <span class="muted">{% if a.course %}{{ a.course }}{% elif a.subject %}{{ a.subject }}{% endif %} · due {{ a.due_date|date:"d M Y"|default:"—" }} · {{ a.submission_count }} submission{{ a.submission_count|pluralize }}</span></div>
-{% empty %}<p class="muted">You have not set any assignments yet.</p>{% endfor %}
+<h2>My courses</h2>
+<div class="grid-2">
+{% for c in courses %}
+  <a class="card link-card" href="{% url 'course_roster' c.pk %}"><b>{{ c.code }} · {{ c.title }}</b><span class="muted">{{ c.programme.name }} · {{ c.enrollments.count }} students</span></a>
+{% empty %}
+  <div class="grid-2">{% include "components/empty_state.html" with icon="courses" title="No courses yet" text="No courses are assigned to you yet. Ask the registrar." %}</div>
+{% endfor %}
+</div>
 
-<h2>Coming up</h2>
-<ul class="event-list">
-{% for e in events %}<li><b>{{ e.starts_on|date:"d M Y" }}</b> · {{ e.title }} <span class="muted">{{ e.get_kind_display }}{% if e.school_class %} · {{ e.school_class.name }} only{% endif %}{% if e.detail %} · {{ e.detail }}{% endif %}</span></li>
-{% empty %}<li class="muted">No upcoming events.</li>{% endfor %}
-</ul>
+{% if subjects %}
+<h2>My subjects</h2>
+<div class="grid-2">
+{% for s in subjects %}
+  <a class="card link-card" href="{% url 'subject_roster' s.pk %}"><b>{{ s.code }} · {{ s.name }}</b><span class="muted">{{ s.get_level_display }} · {{ s.enrollments.count }} students</span></a>
+{% endfor %}
+</div>
+{% endif %}
 
-<h2>Announcements</h2>{% for a in announcements %}<div class="card"><b>{{ a.title }}</b><p>{{ a.body }}</p></div>{% endfor %}{% endblock %}
+<section class="card" aria-labelledby="my-timetable">
+  <div class="card-head"><h2 id="my-timetable">My timetable{% if term %} · {{ term }}{% endif %}</h2><div><a class="btn ghost btn-sm" href="{% url 'my_timetable_pdf' %}">{% icon "download" %} PDF</a> <a class="btn ghost btn-sm" href="{% url 'my_timetable' %}">Open full timetable</a></div></div>
+  <div class="tbl-wrap"><table class="tbl responsive">
+    <thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Lesson</th><th scope="col">Group</th><th scope="col">Venue</th></tr></thead>
+    <tbody>
+    {% for t in timetable %}<tr><td data-label="Day">{{ t.get_day_display }}</td><td data-label="Time">{{ t.start_time|time:"H:i" }} – {{ t.end_time|time:"H:i" }}</td><td data-label="Lesson">{{ t.title }}</td><td data-label="Group">{{ t.group }}</td><td data-label="Venue">{{ t.venue|default:"—" }}</td></tr>
+    {% empty %}<tr><td colspan="5">{% include "components/empty_state.html" with icon="timetable" title="No lessons yet" text="No lessons are on your timetable for this term." %}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card" aria-labelledby="assignments">
+  <div class="card-head"><h2 id="assignments">Assignments</h2><a class="btn ghost btn-sm" href="{% url 'lecturer_assignments' %}">Manage assignments {% icon "arrow_right" %}</a></div>
+  {% for a in assignments %}
+    <div class="mini-item"><b>{{ a.title }}</b> <span class="muted">{% if a.course %}{{ a.course }}{% elif a.subject %}{{ a.subject }}{% endif %} · due {{ a.due_date|date:"d M Y"|default:"—" }} · {{ a.submission_count }} submission{{ a.submission_count|pluralize }}</span></div>
+  {% empty %}
+    {% include "components/empty_state.html" with icon="assignments" title="No assignments yet" text="Set an assignment and it will appear for your students." %}
+  {% endfor %}
+</section>
+
+<div class="grid-2">
+  <section class="card" aria-labelledby="coming-up">
+    <h2 id="coming-up">Coming up</h2>
+    <ol class="timeline">
+    {% for e in events %}<li><div class="timeline-time">{{ e.starts_on|date:"d M Y" }}</div><div class="timeline-title">{{ e.title }}</div><div class="muted">{{ e.get_kind_display }}{% if e.school_class %} · {{ e.school_class.name }} only{% endif %}{% if e.detail %} · {{ e.detail }}{% endif %}</div></li>
+    {% empty %}<li class="muted">No upcoming events.</li>{% endfor %}
+    </ol>
+  </section>
+  <section class="card" aria-labelledby="announcements">
+    <h2 id="announcements">Announcements</h2>
+    {% for a in announcements %}<div class="mini-item"><b>{{ a.title }}</b><p>{{ a.body }}</p></div>
+    {% empty %}{% include "components/empty_state.html" with icon="notices" title="No announcements yet" text="Notices for staff will appear here." %}{% endfor %}
+  </section>
+</div>
+{% endblock %}

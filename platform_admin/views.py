@@ -20,6 +20,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -261,6 +262,26 @@ def dashboard(request):
         ]
     ).count()
     institutions = Institution.objects.filter(deleted_at__isnull=True)
+    status_rows = list(
+        InstitutionApplication.objects.values("status")
+        .annotate(total=Count("id"))
+        .order_by("status")
+    )
+    status_labels = [
+        dict(InstitutionApplication.Status.choices).get(
+            row["status"], row["status"])
+        for row in status_rows
+    ]
+    status_values = [row["total"] for row in status_rows]
+    status_table_html = render_to_string(
+        "components/mini_table.html",
+        {
+            "headers": ["Status", "Applications"],
+            "rows": list(zip(status_labels, status_values, strict=False)),
+            "empty_text": "No applications have been received yet.",
+        },
+        request=request,
+    )
     active_grants = DataAccessGrant.objects.filter(
         revoked_at__isnull=True, expires_at__gt=now
     ).select_related("institution", "platform_admin")
@@ -280,6 +301,9 @@ def dashboard(request):
                 status=PlatformRequest.Status.OPEN
             ).count(),
             "active_grants": active_grants,
+            "application_status_labels_json": json.dumps(status_labels),
+            "application_status_values_json": json.dumps(status_values),
+            "application_status_table_html": status_table_html,
             "recent_applications": InstitutionApplication.objects.all()[:6],
             "recent_audit": PlatformAuditLog.objects.all()[:8],
             "chain_ok": PlatformAuditLog.verify_chain(),
