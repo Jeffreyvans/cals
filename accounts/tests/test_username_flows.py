@@ -450,7 +450,7 @@ class ProvisioningInstructionTests(TestCase):
             any(expected_instruction in (m.body or "") for m in invitation_messages)
         )
         self.assertTrue(
-            any(f'with your email or username <strong style="color:#2b1a12;">{account.username}</strong>.' in (m.html_body or "") for m in invitation_messages)
+            any(f'with your email or username <strong style="color:#243b53;">{account.username}</strong>.' in (m.html_body or "") for m in invitation_messages)
         )
         self.assertFalse(any(STRONG in (m.body or "") for m in invitation_messages))
 

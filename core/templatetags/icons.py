@@ -7,8 +7,8 @@ Load this library and ask for a concept, never for a file name::
     {% icon "success" standalone=True %}
     {% icon "search" size=16 %}
 
-Every icon is an inline, locally stored Lucide SVG. The tag has no style or
-formal-mode switches: the same calm line icon set is used everywhere.
+Every icon is an inline, locally stored Lucide SVG. The tag has no visual style
+switches: the same calm line icon set is used everywhere.
 """
 
 from django import template

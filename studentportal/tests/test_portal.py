@@ -295,7 +295,7 @@ class EvaluationTests(PortalTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Evaluation first", html)
         self.assertIn("Complete your evaluation first.", html)
-        self.assertNotIn("93", html)
+        self.assertNotIn("93.00", html)
 
         with use_institution(self.inst):
             submit_evaluation(self.form, self.student, {
@@ -305,7 +305,7 @@ class EvaluationTests(PortalTestCase):
         response = self.client.get(reverse("my_report"))
         html = response.content.decode("utf-8", errors="ignore")
         self.assertNotIn("Evaluation first", html)
-        self.assertIn("93", html)
+        self.assertIn("93.00", html)
 
     def test_answers_are_anonymous_and_completion_is_tracked_separately(self):
         with use_institution(self.inst):

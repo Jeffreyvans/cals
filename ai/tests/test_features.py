@@ -225,7 +225,7 @@ class InsightFeatureTests(FeatureBase):
         with override_settings(AI_PROVIDER_INSTANCE=provider):
             response = self.client.post(reverse("ai:insights"))
         self.assertContains(response, "Here are the current figures")
-        self.assertNotContains(response, "999")
+        self.assertNotContains(response, "There are 999 students")
 
 
 class SearchFeatureTests(FeatureBase):

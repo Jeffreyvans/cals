@@ -208,14 +208,15 @@ def icon_markup(key, label=None, decorative=True, classes="", size=None):
         f'role="img" aria-label="{escape(label or fallback_label)}"'
         if not decorative else 'aria-hidden="true"'
     )
+    svg_hidden = ' aria-hidden="true"' if decorative else ""
     return format_html(
         '<span class="icon-glyph icon-{}{}{}"{} {}>'
         '<svg class="icon-svg" viewBox="0 0 24 24" width="20" height="20" '
         'fill="none" stroke="currentColor" stroke-width="1.75" '
         'stroke-linecap="round" stroke-linejoin="round" focusable="false" '
-        'data-icon="{}" aria-hidden="true">{}</svg></span>',
+        'data-icon="{}"{}>{}</svg></span>',
         escape(stem), " icon-fallback" if not known else "", extra, mark_safe(size_attr),
-        mark_safe(accessible), escape(stem), mark_safe(inner),
+        mark_safe(accessible), escape(stem), mark_safe(svg_hidden), mark_safe(inner),
     )
 
 

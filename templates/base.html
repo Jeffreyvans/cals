@@ -280,7 +280,7 @@
           <span><small>{{ user.get_role_display }}</small><b>{{ user.get_full_name|default:user.username }}</b></span>
         </a>
         {% url 'platform_admin:pilot_feedback' as feedback_url %}
-        <a class="btn ghost btn-sm" href="{{ feedback_url }}{% if request.path != feedback_url %}?next={{ request.get_full_path|urlencode }}{% if error_reference %}&error={{ error_reference }}{% endif %}{% endif %}">{% icon "help" %} Feedback</a>
+        <a class="btn ghost btn-sm" href="{{ feedback_url }}{% if request.path != feedback_url %}?next={{ request.get_full_path|urlencode }}{% if error_reference %}&error={{ error_reference }}{% endif %}{% endif %}" aria-label="Pilot feedback" title="Pilot feedback">{% icon "help" %} Feedback</a>
       </div>
     </header>
     <div class="page">

@@ -1,4 +1,4 @@
-/* Shared component behaviour for the EduSphere shell.
+/* Shared component behaviour for the Vanpere shell.
  *
  * Progressive enhancement only: every page is rendered complete by Django.
  * This file adds theme switching, table sorting/filtering/pagination, column
@@ -439,7 +439,7 @@
     });
   }
 
-  window.EduSphereToast = function (message, kind) {
+  window.VanpereToast = function (message, kind) {
     var region = document.querySelector(".toast-region");
     if (!region) {
       region = document.createElement("div");
