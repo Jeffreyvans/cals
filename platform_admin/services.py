@@ -68,6 +68,15 @@ GRANT_IDLE_MINUTES = 15
 REQUEST_LIFETIME_DAYS = 7
 RATE_WINDOW = 60 * 60
 
+# This is the exact status set covered by
+# uniq_current_subscription_per_institution. Keep both in sync.
+CURRENT_SUBSCRIPTION_STATUSES = (
+    Subscription.Status.TRIALING,
+    Subscription.Status.ACTIVE,
+    Subscription.Status.PAST_DUE,
+)
+REPLACED_SUBSCRIPTION_NOTE = "superseded by a new plan assignment"
+
 
 # ---------- small helpers ----------
 
@@ -683,6 +692,88 @@ def _send_welcome(institution, admin_user, application, plan, request=None):
     )
 
 
+def _append_subscription_note(existing, note):
+    existing = existing or ""
+    if note in existing:
+        return existing
+    return f"{existing}\n{note}" if existing.strip() else note
+
+
+def assign_subscription(subscription):
+    """Save the one current subscription for an institution.
+
+    The institution row is locked and every current row is closed before the
+    replacement is saved, so two concurrent assignments cannot leave a second
+    trial/active/past-due subscription behind. The database constraint is the
+    final guard. Nothing is deleted: old subscriptions stay as billing history.
+    """
+    if not subscription.institution_id:
+        raise ValidationError("Choose an institution before assigning a plan.")
+    if subscription.status not in CURRENT_SUBSCRIPTION_STATUSES:
+        raise ValidationError("A current subscription must be trialing, active or past due.")
+    if not subscription.plan_id:
+        raise ValidationError("Choose a plan before assigning a subscription.")
+
+    values = {
+        field.attname: getattr(subscription, field.attname)
+        for field in Subscription._meta.fields
+        if field.name
+        in {
+            "plan",
+            "status",
+            "billing_cycle",
+            "start_date",
+            "billing_day",
+            "trial_ends_at",
+            "current_period_start",
+            "current_period_end",
+            "seats",
+            "notes",
+        }
+    }
+
+    with transaction.atomic():
+        institution = Institution.objects.select_for_update().filter(
+            pk=subscription.institution_id
+        ).first()
+        if institution is None:
+            raise ValidationError("That institution no longer exists.")
+
+        current = list(
+            Subscription.objects.select_for_update()
+            .filter(institution=institution, status__in=CURRENT_SUBSCRIPTION_STATUSES)
+            .order_by("-updated", "-pk")
+        )
+        target = (
+            next((row for row in current if row.pk == subscription.pk), None)
+            if subscription.pk
+            else None
+        )
+        if target is None and subscription.pk:
+            target = (
+                Subscription.objects.select_for_update()
+                .filter(pk=subscription.pk, institution=institution)
+                .first()
+            )
+        if target is None:
+            target = current[0] if current else Subscription(institution=institution)
+
+        now = timezone.now()
+        for row in current:
+            if row.pk == target.pk:
+                continue
+            row.status = Subscription.Status.CANCELLED
+            row.current_period_end = now
+            row.notes = _append_subscription_note(row.notes, REPLACED_SUBSCRIPTION_NOTE)
+            row.save(update_fields=["status", "current_period_end", "notes", "updated"])
+
+        for name, value in values.items():
+            setattr(target, name, value)
+        target.institution = institution
+        target.save()
+        return target
+
+
 def approve_application(application, actor, plan=None, request=None):
     """Approve once, create the institution, first admin and trial.
 
@@ -774,16 +865,18 @@ def approve_application(application, actor, plan=None, request=None):
         now = timezone.now()
         cycle = Subscription.Cycle.MONTHLY
         trial_days = chosen_plan.trial_days or 0
-        subscription = Subscription.objects.create(
-            institution=institution,
-            plan=chosen_plan,
-            status=Subscription.Status.TRIALING if trial_days else Subscription.Status.ACTIVE,
-            billing_cycle=cycle,
-            start_date=now.date(),
-            billing_day=now.day,
-            trial_ends_at=now + timedelta(days=trial_days) if trial_days else None,
-            current_period_start=now,
-            current_period_end=now + timedelta(days=30),
+        subscription = assign_subscription(
+            Subscription(
+                institution=institution,
+                plan=chosen_plan,
+                status=Subscription.Status.TRIALING if trial_days else Subscription.Status.ACTIVE,
+                billing_cycle=cycle,
+                start_date=now.date(),
+                billing_day=now.day,
+                trial_ends_at=now + timedelta(days=trial_days) if trial_days else None,
+                current_period_start=now,
+                current_period_end=now + timedelta(days=30),
+            )
         )
 
         locked.status = InstitutionApplication.Status.APPROVED

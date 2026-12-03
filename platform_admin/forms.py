@@ -470,27 +470,14 @@ class SubscriptionForm(forms.ModelForm):
         return cleaned
 
     def save(self, commit=True):
-        from .onboarding import current_subscription, institution_has_plan
+        from .services import assign_subscription
 
-        institution = self.cleaned_data["institution"]
-        existing = current_subscription(institution) if institution_has_plan(institution) else None
-        if existing is not None and (not self.instance.pk or self.instance.pk != existing.pk):
-            self.instance = existing
         subscription = super().save(commit=False)
-        # Keep exactly one current subscription per institution: any other live
-        # row for this institution is closed as cancelled history.
-        if commit:
-            subscription.save()
-            Subscription.objects.filter(institution=institution).exclude(
-                pk=subscription.pk
-            ).filter(
-                status__in=(
-                    Subscription.Status.TRIALING,
-                    Subscription.Status.ACTIVE,
-                    Subscription.Status.PAST_DUE,
-                )
-            ).update(status=Subscription.Status.CANCELLED)
-        return subscription
+        if not commit:
+            return subscription
+        # The service locks the institution, closes any previous current plan
+        # and saves the replacement in one transaction.
+        return assign_subscription(subscription)
 
 
 class PlatformInvoiceForm(forms.ModelForm):

@@ -3,6 +3,89 @@
 import django.db.models.functions.text
 from django.conf import settings
 from django.db import migrations, models
+from django.db.models import Count
+from django.db.models.functions import Lower
+
+
+def resolve_duplicate_custom_domains(apps, schema_editor):
+    """Clear colliding non-empty domains before adding the case-insensitive key.
+
+    The domain fields were added without a uniqueness rule, so an older
+    database can contain "Learn.Example.org" and "learn.example.org". Keep the
+    verified row (then the newest row) and clear the branding fields on the
+    others; the institution, its users and its data are untouched. Each change
+    is recorded in core.AuditEntry so the original values remain recoverable.
+    """
+    Institution = apps.get_model("core", "Institution")
+    AuditEntry = apps.get_model("core", "AuditEntry")
+
+    duplicates = (
+        Institution.objects.exclude(custom_domain="")
+        .annotate(domain_key=Lower("custom_domain"))
+        .values("domain_key")
+        .annotate(total=Count("id"))
+        .filter(total__gt=1)
+        .values_list("domain_key", flat=True)
+    )
+    for domain in list(duplicates):
+        rows = list(
+            Institution.objects.filter(custom_domain__iexact=domain).order_by("pk")
+        )
+        kept = max(
+            rows,
+            key=lambda row: (
+                bool(row.custom_domain_verified),
+                row.custom_domain_verified_at.timestamp()
+                if row.custom_domain_verified_at
+                else 0,
+                row.created.timestamp() if row.created else 0,
+                row.pk,
+            ),
+        )
+        for row in rows:
+            if row.pk == kept.pk:
+                continue
+            before = {
+                "custom_domain": row.custom_domain,
+                "custom_domain_enabled": row.custom_domain_enabled,
+                "custom_domain_verified": row.custom_domain_verified,
+                "custom_domain_token": row.custom_domain_token,
+                "custom_domain_verified_at": (
+                    row.custom_domain_verified_at.isoformat()
+                    if row.custom_domain_verified_at
+                    else None
+                ),
+            }
+            row.custom_domain = ""
+            row.custom_domain_enabled = False
+            row.custom_domain_verified = False
+            row.custom_domain_token = ""
+            row.custom_domain_verified_at = None
+            row.save(
+                update_fields=[
+                    "custom_domain",
+                    "custom_domain_enabled",
+                    "custom_domain_verified",
+                    "custom_domain_token",
+                    "custom_domain_verified_at",
+                ]
+            )
+            AuditEntry.objects.create(
+                institution_id=row.pk,
+                actor=None,
+                action="institution.custom_domain_duplicate_resolved",
+                model_name="Institution",
+                object_id=str(row.pk),
+                before=before,
+                after={
+                    "custom_domain": "",
+                    "custom_domain_enabled": False,
+                    "custom_domain_verified": False,
+                    "custom_domain_token": "",
+                    "custom_domain_verified_at": None,
+                    "kept_institution_id": kept.pk,
+                },
+            )
 
 
 class Migration(migrations.Migration):
@@ -13,6 +96,10 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunPython(
+            resolve_duplicate_custom_domains,
+            migrations.RunPython.noop,
+        ),
         migrations.AddConstraint(
             model_name="institution",
             constraint=models.UniqueConstraint(

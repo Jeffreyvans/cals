@@ -3,6 +3,7 @@
 import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
+from django.db.models import Count
 from django.utils import timezone
 
 
@@ -14,6 +15,59 @@ def _stamp_existing_sequences(apps, schema_editor):
     """
     NumberSequence = apps.get_model("core", "NumberSequence")
     NumberSequence.objects.filter(year=0).update(year=timezone.localdate().year)
+
+
+def _resolve_duplicate_employee_numbers(apps, schema_editor):
+    """Make existing non-blank staff numbers unique within each institution.
+
+    Employee numbers were not constrained before this migration. Keep the
+    oldest row's number and suffix later collisions with -DUP<id>, staying
+    inside the 30-character field. No staff row is deleted and the original
+    value is saved in the core audit trail.
+    """
+    StaffProfile = apps.get_model("core", "StaffProfile")
+    AuditEntry = apps.get_model("core", "AuditEntry")
+
+    duplicates = (
+        StaffProfile.objects.exclude(employee_no="")
+        .values("institution_id", "employee_no")
+        .annotate(total=Count("id"))
+        .filter(total__gt=1)
+    )
+    for group in list(duplicates):
+        rows = list(
+            StaffProfile.objects.filter(
+                institution_id=group["institution_id"],
+                employee_no=group["employee_no"],
+            ).order_by("pk")
+        )
+        for row in rows[1:]:
+            original = row.employee_no
+            suffix = f"-DUP{row.pk}"
+            candidate = f"{original[: max(0, 30 - len(suffix))]}{suffix}"
+            counter = 2
+            while (
+                StaffProfile.objects.filter(
+                    institution_id=row.institution_id,
+                    employee_no=candidate,
+                )
+                .exclude(pk=row.pk)
+                .exists()
+            ):
+                suffix = f"-DUP{row.pk}-{counter}"
+                candidate = f"{original[: max(0, 30 - len(suffix))]}{suffix}"
+                counter += 1
+            row.employee_no = candidate
+            row.save(update_fields=["employee_no"])
+            AuditEntry.objects.create(
+                institution_id=row.institution_id,
+                actor=None,
+                action="staff.employee_number_duplicate_resolved",
+                model_name="StaffProfile",
+                object_id=str(row.pk),
+                before={"employee_no": original},
+                after={"employee_no": candidate},
+            )
 
 
 class Migration(migrations.Migration):
@@ -153,6 +207,10 @@ class Migration(migrations.Migration):
             constraint=models.UniqueConstraint(
                 fields=("institution", "kind", "year"), name="uniq_number_sequence"
             ),
+        ),
+        migrations.RunPython(
+            _resolve_duplicate_employee_numbers,
+            migrations.RunPython.noop,
         ),
         migrations.AddConstraint(
             model_name="staffprofile",
