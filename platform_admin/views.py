@@ -812,12 +812,7 @@ def institution_detail(request, pk):
             if action == "delete":
                 return redirect("platform_admin:institutions")
             return redirect("platform_admin:institution_detail", pk=institution.pk)
-    subscription = (
-        Subscription.objects.select_related("plan")
-        .filter(institution=institution)
-        .order_by("-created")
-        .first()
-    )
+    subscription = onboarding.current_subscription(institution)
     return render(
         request,
         "platform_admin/institution_detail.html",
@@ -1273,17 +1268,49 @@ def plan_detail(request, pk):
 
 @platform_required("platform.manage_plans")
 def subscriptions(request):
-    form = SubscriptionForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        subscription = form.save()
-        services.log_platform_action(
-            request.user, "subscription.created", institution=subscription.institution,
-            record_type="Subscription", record_id=subscription.pk,
-            after={"plan": subscription.plan.code, "status": subscription.status},
-            request=request,
-        )
-        messages.success(request, "Subscription saved.")
-        return redirect("platform_admin:subscriptions")
+    selected_institution = None
+    institution_pk = request.GET.get("institution") or request.POST.get("institution")
+    if institution_pk:
+        selected_institution = Institution.objects.filter(
+            pk=institution_pk, deleted_at__isnull=True
+        ).first()
+
+    form = SubscriptionForm(
+        request.POST or None, institution=selected_institution
+    )
+    if request.method == "POST":
+        if not Plan.objects.filter(is_active=True).exists():
+            messages.error(
+                request,
+                "No active plans exist yet. Create a plan before assigning a subscription.",
+            )
+        elif form.is_valid():
+            subscription = form.save()
+            services.log_platform_action(
+                request.user,
+                "subscription.saved",
+                institution=subscription.institution,
+                record_type="Subscription",
+                record_id=subscription.pk,
+                after={
+                    "plan": subscription.plan.code,
+                    "status": subscription.status,
+                    "start_date": str(subscription.start_date),
+                    "billing_day": subscription.billing_day,
+                },
+                request=request,
+            )
+            messages.success(
+                request,
+                f"Plan assigned for {subscription.institution.name}. "
+                "The onboarding checklist will reflect this immediately.",
+            )
+            return redirect(
+                f"{reverse('platform_admin:subscriptions')}?institution={subscription.institution_id}"
+            )
+        else:
+            messages.error(request, "Please correct the errors below.")
+
     return render(
         request,
         "platform_admin/subscriptions.html",
@@ -1291,6 +1318,8 @@ def subscriptions(request):
             "subscriptions": Subscription.objects.select_related("institution", "plan"),
             "form": form,
             "staff": request.platform_staff,
+            "selected_institution": selected_institution,
+            "has_plans": Plan.objects.filter(is_active=True).exists(),
         },
     )
 

@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -72,6 +73,12 @@ class Subscription(models.Model):
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="subscriptions")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.TRIALING)
     billing_cycle = models.CharField(max_length=20, choices=Cycle.choices, default=Cycle.MONTHLY)
+    start_date = models.DateField(default=timezone.localdate)
+    billing_day = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+        help_text="Day of the month on which the billing period renews.",
+    )
     trial_ends_at = models.DateTimeField(null=True, blank=True)
     current_period_start = models.DateTimeField(null=True, blank=True)
     current_period_end = models.DateTimeField(null=True, blank=True)
@@ -83,6 +90,15 @@ class Subscription(models.Model):
     class Meta:
         ordering = ["-created", "-pk"]
         indexes = [models.Index(fields=["institution", "status"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["institution"],
+                condition=models.Q(
+                    status__in=("trialing", "active", "past_due")
+                ),
+                name="uniq_current_subscription_per_institution",
+            )
+        ]
 
     def __str__(self):
         return f"{self.institution.name} - {self.plan.name} ({self.get_status_display()})"

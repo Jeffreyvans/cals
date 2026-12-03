@@ -779,6 +779,8 @@ def approve_application(application, actor, plan=None, request=None):
             plan=chosen_plan,
             status=Subscription.Status.TRIALING if trial_days else Subscription.Status.ACTIVE,
             billing_cycle=cycle,
+            start_date=now.date(),
+            billing_day=now.day,
             trial_ends_at=now + timedelta(days=trial_days) if trial_days else None,
             current_period_start=now,
             current_period_end=now + timedelta(days=30),

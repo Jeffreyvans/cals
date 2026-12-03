@@ -350,18 +350,147 @@ class PlanForm(forms.ModelForm):
 
 
 class SubscriptionForm(forms.ModelForm):
+    """Assign or update the one current subscription for an institution.
+
+    The form is institution-aware: when given an institution (or a preselected
+    one from the query string) it updates that institution's existing current
+    subscription instead of creating a competing row. The checklist and the
+    assign flow both read plan state through ``institution_has_plan``.
+    """
+
     class Meta:
         model = Subscription
         fields = [
-            "institution", "plan", "status", "billing_cycle", "trial_ends_at",
-            "current_period_start", "current_period_end", "seats", "notes",
+            "institution",
+            "plan",
+            "status",
+            "billing_cycle",
+            "start_date",
+            "billing_day",
+            "trial_ends_at",
+            "current_period_start",
+            "current_period_end",
+            "seats",
+            "notes",
         ]
         widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date"}),
             "trial_ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "current_period_start": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "current_period_end": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
+
+    def __init__(self, *args, institution=None, **kwargs):
+        self.preselected_institution = institution
+        super().__init__(*args, **kwargs)
+        from .onboarding import current_subscription, institution_has_plan
+
+        self.fields["institution"].queryset = Institution.objects.filter(
+            is_active=True, archived_at__isnull=True, deleted_at__isnull=True
+        ).order_by("name")
+        self.fields["plan"].queryset = Plan.objects.filter(is_active=True).order_by(
+            "ordering", "name"
+        )
+        self.fields["status"].choices = [
+            choice
+            for choice in Subscription.Status.choices
+            if choice[0] in (Subscription.Status.TRIALING, Subscription.Status.ACTIVE)
+        ]
+        self.fields["status"].initial = Subscription.Status.TRIALING
+        self.fields["start_date"].required = False
+        self.fields["billing_day"].required = False
+
+        target = self.instance.institution if self.instance and self.instance.pk else institution
+        if self.is_bound and target is None:
+            # Bind to the submitted institution before _post_clean() validates
+            # the single-current-subscription constraint. Otherwise a second
+            # assignment is rejected as a duplicate before save() can reuse it.
+            submitted_pk = self.data.get("institution")
+            if submitted_pk and str(submitted_pk).isdigit():
+                target = Institution.objects.filter(pk=submitted_pk).first()
+        if target is not None:
+            self.fields["institution"].initial = target.pk
+            self.initial["institution"] = target.pk
+            current = current_subscription(target) if institution_has_plan(target) else None
+            if current is not None and not self.instance.pk:
+                self.instance = current
+                if not self.is_bound:
+                    for name in self.Meta.fields:
+                        self.initial.setdefault(name, getattr(current, name))
+
+        if not self.is_bound:
+            start = self.initial.get("start_date") or self.fields["start_date"].initial
+            if not start:
+                from django.utils import timezone
+
+                start = timezone.localdate()
+            self.initial.setdefault("start_date", start)
+            self.initial.setdefault("billing_day", getattr(start, "day", 1) or 1)
+            if not self.initial.get("current_period_start"):
+                self.initial["current_period_start"] = start
+
+    def clean(self):
+        cleaned = super().clean()
+        import calendar
+        from datetime import datetime, time, timedelta
+
+        from django.utils import timezone
+
+        start = cleaned.get("start_date") or timezone.localdate()
+        cleaned["start_date"] = start
+        billing_day = cleaned.get("billing_day") or start.day
+        cleaned["billing_day"] = min(int(billing_day), 31)
+        period_start = cleaned.get("current_period_start") or timezone.make_aware(
+            datetime.combine(start, time.min)
+        )
+        cleaned["current_period_start"] = period_start
+
+        plan = cleaned.get("plan")
+        status = cleaned.get("status")
+        if status == Subscription.Status.TRIALING and not cleaned.get("trial_ends_at"):
+            days = plan.trial_days if plan else 0
+            if days:
+                cleaned["trial_ends_at"] = period_start + timedelta(days=days)
+        if status == Subscription.Status.ACTIVE:
+            cleaned["trial_ends_at"] = None
+
+        if not cleaned.get("current_period_end"):
+            if cleaned.get("billing_cycle") == Subscription.Cycle.ANNUAL:
+                year = start.year + 1
+                month = start.month
+            else:
+                month = start.month + 1
+                year = start.year + (1 if month == 13 else 0)
+                month = 1 if month == 13 else month
+            day = min(int(cleaned["billing_day"]), calendar.monthrange(year, month)[1])
+            cleaned["current_period_end"] = timezone.make_aware(
+                datetime.combine(start.replace(year=year, month=month, day=day), time.min)
+            )
+        return cleaned
+
+    def save(self, commit=True):
+        from .onboarding import current_subscription, institution_has_plan
+
+        institution = self.cleaned_data["institution"]
+        existing = current_subscription(institution) if institution_has_plan(institution) else None
+        if existing is not None and (not self.instance.pk or self.instance.pk != existing.pk):
+            self.instance = existing
+        subscription = super().save(commit=False)
+        # Keep exactly one current subscription per institution: any other live
+        # row for this institution is closed as cancelled history.
+        if commit:
+            subscription.save()
+            Subscription.objects.filter(institution=institution).exclude(
+                pk=subscription.pk
+            ).filter(
+                status__in=(
+                    Subscription.Status.TRIALING,
+                    Subscription.Status.ACTIVE,
+                    Subscription.Status.PAST_DUE,
+                )
+            ).update(status=Subscription.Status.CANCELLED)
+        return subscription
 
 
 class PlatformInvoiceForm(forms.ModelForm):

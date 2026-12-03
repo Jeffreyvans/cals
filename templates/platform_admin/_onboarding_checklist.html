@@ -4,6 +4,9 @@
   <div class="progress" role="img" aria-label="{{ checklist.percent }} percent complete">
     <div class="progress-bar" style="width: {{ checklist.percent }}%"></div>
   </div>
+  {% if not checklist.has_plans %}
+    <p class="msg warning">No plans exist yet. <a href="{% url 'platform_admin:plans' %}">Create one on the Plans page</a> before assigning a plan.</p>
+  {% endif %}
   <ul class="checklist">
     {% for item in checklist.items %}
       <li class="{% if item.done %}done{% else %}todo{% endif %}">

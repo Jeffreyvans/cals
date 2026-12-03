@@ -108,39 +108,121 @@ def administrators(institution):
     ).distinct()
 
 
+def institution_has_administrator(institution):
+    """True when this institution has at least one administrator account."""
+    return administrators(institution).exists()
+
+
+def institution_admin_signed_in(institution):
+    """True when the first administrator of this institution has signed in."""
+    onboarding = InstitutionOnboarding.for_institution(institution)
+    if onboarding.first_admin_login_at:
+        return True
+    return administrators(institution).filter(last_login__isnull=False).exists()
+
+
+def institution_has_logo(institution):
+    """True when either the model field or the settings copy has a logo."""
+    return bool(institution.logo) or bool((institution.settings or {}).get("logo"))
+
+
+def institution_has_academic_year(institution):
+    """True when an academic year exists for this institution, even if archived."""
+    from academics.models import AcademicYear
+
+    return AcademicYear.all_objects.filter(institution=institution).exists()
+
+
+def institution_has_modules(institution):
+    """True when at least one module is switched on for this institution."""
+    return institution.modules.filter(enabled=True).exists()
+
+
+def institution_has_first_users(institution):
+    """True when a non-administrator staff or student account exists."""
+    admins = administrators(institution)
+    return institution_users(institution).exclude(
+        pk__in=admins.values_list("pk", flat=True)
+    ).exists()
+
+
+def current_subscriptions(institution):
+    """The live subscriptions of one institution, newest first.
+
+    This is the only query that decides what "has a plan" means. It is scoped
+    to the given institution and ignores cancelled or suspended history. The
+    assign form and the onboarding checklist both read through this helper, so
+    they can never disagree about which subscription is current.
+    """
+    from .models import Subscription
+
+    statuses = (
+        Subscription.Status.TRIALING,
+        Subscription.Status.ACTIVE,
+        Subscription.Status.PAST_DUE,
+    )
+    return (
+        Subscription.objects.filter(institution=institution, status__in=statuses)
+        .select_related("plan")
+        .order_by("-created", "-pk")
+    )
+
+
+def current_subscription(institution):
+    """The single current subscription of one institution, or None."""
+    return current_subscriptions(institution).first()
+
+
+def institution_has_plan(institution):
+    """True when this institution has a trial, active or past-due plan.
+
+    Deliberately uncached: the assign form and the onboarding page call this on
+    every request, and a save must be visible on the very next page load.
+    """
+    return current_subscriptions(institution).exists()
+
+
 def admin_checklist(institution):
     """The seven onboarding steps, with their current state and next link."""
-    from academics.models import AcademicYear
-    from platform_admin.models import Subscription
+    from .models import Plan
 
-    onboarding = InstitutionOnboarding.for_institution(institution)
-    people = institution_users(institution)
     admins = administrators(institution)
-    signed_in = bool(onboarding.first_admin_login_at) or admins.filter(
-        last_login__isnull=False
-    ).exists()
-    logo = bool(institution.logo) or bool((institution.settings or {}).get("logo"))
-    year = AcademicYear.all_objects.filter(institution=institution).exists()
-    modules = institution.modules.filter(enabled=True).exists()
-    other_users = people.exclude(pk__in=admins.values_list("pk", flat=True)).exists()
-    plan = Subscription.objects.filter(institution=institution).exists()
+    has_admin = institution_has_administrator(institution)
+    signed_in = institution_admin_signed_in(institution)
+    logo = institution_has_logo(institution)
+    year = institution_has_academic_year(institution)
+    modules = institution_has_modules(institution)
+    other_users = institution_has_first_users(institution)
+    plan = institution_has_plan(institution)
 
-    def step(key, label, done, detail, url_name=None, url_args=(institution.pk,)):
+    has_plans = Plan.objects.exists()
+    plan_url = (
+        reverse("platform_admin:plans")
+        if not has_plans
+        else f"{reverse('platform_admin:subscriptions')}?institution={institution.pk}"
+    )
+    plan_detail = (
+        "No plans exist yet. Create one on the Plans page."
+        if not has_plans
+        else ("A current plan is assigned." if plan else "Assign a plan.")
+    )
+
+    def step(key, label, done, detail, *, url="", url_name=None, url_args=(institution.pk,)):
         return {
             "key": key,
             "label": label,
             "done": bool(done),
             "detail": detail,
-            "url": reverse(url_name, args=url_args) if url_name else "",
+            "url": url or (reverse(url_name, args=url_args) if url_name else ""),
         }
 
     items = [
         step(
             "administrator",
             "Administrator created",
-            admins.exists(),
+            has_admin,
             f"{admins.count()} administrator account(s)",
-            "platform_admin:institution_admins",
+            url_name="platform_admin:institution_admins",
         ),
         step(
             "signed_in",
@@ -165,7 +247,7 @@ def admin_checklist(institution):
             "Modules chosen",
             modules,
             "At least one module is switched on." if modules else "Choose the modules.",
-            "platform_admin:institution_modules",
+            url_name="platform_admin:institution_modules",
         ),
         step(
             "first_users",
@@ -177,9 +259,8 @@ def admin_checklist(institution):
             "plan",
             "Plan assigned",
             plan,
-            "A subscription is in place." if plan else "Assign a plan.",
-            "platform_admin:subscriptions",
-            [],
+            plan_detail,
+            url=plan_url,
         ),
     ]
     done = sum(item["done"] for item in items)
@@ -189,6 +270,7 @@ def admin_checklist(institution):
         "total": len(items),
         "percent": round(done * 100 / len(items)),
         "missing": [item["label"] for item in items if not item["done"]],
+        "has_plans": has_plans,
     }
 
 

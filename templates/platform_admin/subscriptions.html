@@ -17,18 +17,20 @@
   {% endfor %}
 </table>
 
-<h2>Add a subscription</h2>
+<h2>Assign a plan</h2>
+{% if not has_plans %}
+  <p class="msg warning">No plans exist yet. <a href="{% url 'platform_admin:plans' %}">Create one on the Plans page</a> before assigning a subscription.</p>
+{% endif %}
+{% if selected_institution %}
+  <p class="muted">Assigning for <strong>{{ selected_institution.name }}</strong>. Saving updates this institution's current subscription instead of adding a second one.</p>
+{% endif %}
 <form method="post" class="inline wide">
   {% csrf_token %}
-  <p><label>Institution<select name="institution">{% for institution in form.fields.institution.queryset %}<option value="{{ institution.pk }}">{{ institution.name }}</option>{% endfor %}</select></label></p>
-  <p><label>Plan<select name="plan">{% for plan in form.fields.plan.queryset %}<option value="{{ plan.pk }}">{{ plan.name }}</option>{% endfor %}</select></label></p>
-  <p><label>Status<select name="status">{% for value, label in form.fields.status.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label></p>
-  <p><label>Cycle<select name="billing_cycle">{% for value, label in form.fields.billing_cycle.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label></p>
-  <p><label>Trial ends<input type="datetime-local" name="trial_ends_at"></label></p>
-  <p><label>Period starts<input type="datetime-local" name="current_period_start"></label></p>
-  <p><label>Period ends<input type="datetime-local" name="current_period_end"></label></p>
-  <p><label>Seats<input type="number" name="seats" min="0"></label></p>
-  <p class="full"><label>Notes<textarea name="notes" rows="2"></textarea></label></p>
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    <p><label>{{ field.label }}{% if field.field.required %} <span aria-hidden="true">*</span>{% endif %}</label>{{ field }}{{ field.errors }}</p>
+  {% endfor %}
+  <p class="full muted">Start date defaults to today; billing day is taken from the start date unless you change it. Choose <strong>On trial</strong> or <strong>Active</strong>.</p>
   <p><button class="btn" type="submit">Save subscription</button></p>
 </form>
 {% endblock %}
