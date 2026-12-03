@@ -76,6 +76,7 @@ PERMISSIONS = [
     ("admin.manage_users", "Create and edit user accounts", "admin"),
     ("admin.create_institutions", "Create and set up new institutions", "admin"),
     ("admin.manage_roles", "Edit roles and the permission matrix", "admin"),
+    ("admin.manage_permissions", "Give or block permissions for individual accounts", "admin"),
     ("admin.manage_settings", "Edit institution settings", "admin"),
     ("admin.manage_branding", "Change the logo and the institution colours", "admin"),
     ("admin.manage_departments", "Edit departments and staff profiles", "admin"),

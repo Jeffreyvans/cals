@@ -1,0 +1,96 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}My permissions{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>My permissions</h1>
+    <p class="muted">Everything your account may do at {{ INSTITUTION }}. You cannot change these yourself; this page is a clear record of what your role gives you and what was added or blocked for you personally.</p>
+  </div>
+  <a class="btn ghost" href="{% url 'account_settings' %}">Account settings</a>
+</div>
+
+<div class="permission-summary">
+  <div class="summary-item">
+    <span class="summary-value">{{ additions }}</span>
+    <span class="muted">permission{{ additions|pluralize }} added for you personally</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-value">{{ removals }}</span>
+    <span class="muted">permission{{ removals|pluralize }} blocked for you personally</span>
+  </div>
+  <div class="summary-item summary-note">
+    <span class="muted">A block always wins over a role. Expired changes stop applying automatically.</span>
+  </div>
+</div>
+
+{% if additions or removals %}
+  <div class="msg info">
+    Your account has individual permission changes. They are listed below with who made them and when.
+  </div>
+{% endif %}
+
+<div class="permission-toolbar">
+  <label class="permission-search">
+    <span class="sr-only">Search permissions</span>
+    <input type="search" data-permission-search placeholder="Search permissions or areas">
+  </label>
+  <label class="inline-check">
+    <input type="checkbox" data-permission-custom-only>
+    Only show my individual changes
+  </label>
+  <span class="muted" data-permission-filter-count></span>
+</div>
+
+{% for group in groups %}
+  <details class="perm-group" open>
+    <summary>
+      <span>{{ group.name }}</span>
+      <span class="muted">{{ group.permissions|length }} permission{{ group.permissions|length|pluralize }}</span>
+    </summary>
+    <div class="permission-list">
+      {% for entry in group.permissions %}
+        <div class="permission-row permission-row-readonly"
+             data-permission-row
+             data-custom="{% if entry.state != 'role' %}1{% else %}0{% endif %}"
+             data-search="{{ entry.area }} {{ entry.code }} {{ entry.description }}">
+          <div class="permission-main">
+            <strong>{{ entry.description|default:entry.code }}</strong>
+            {% if entry.protected %}<span class="badge warn">Protected</span>{% endif %}
+            <br><code>{{ entry.code }}</code>
+          </div>
+          <div class="permission-state">
+            {% if entry.state == 'allow' %}
+              <span class="badge ok">Allowed</span>
+            {% elif entry.state == 'block' %}
+              <span class="badge bad">Blocked</span>
+            {% elif entry.effective %}
+              <span class="badge ok">Allowed</span>
+            {% else %}
+              <span class="badge">Not granted</span>
+            {% endif %}
+            <br><span class="muted">{{ entry.label }}</span>
+            {% if entry.override and entry.override.expires_at %}
+              <br><span class="muted">
+                {% if entry.expired %}Expired{% else %}Expires{% endif %}
+                {{ entry.override.expires_at|date:"j M Y H:i" }}
+              </span>
+            {% endif %}
+            {% if entry.state != 'role' and entry.override %}
+              <br><span class="muted">
+                {% if entry.override.granted_by %}{{ entry.override.granted_by.get_full_name|default:entry.override.granted_by.username }}{% else %}The institution{% endif %}
+                on {{ entry.override.created|date:"j M Y" }}
+              </span>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </details>
+{% endfor %}
+
+<div class="card">
+  <h2>Something looks wrong?</h2>
+  <p class="muted">Contact your institution administrator and quote the permission code. Every change is recorded, so they can see who changed it and why.</p>
+</div>
+{% endblock %}
+{% block js %}<script src="{% static 'js/permissions.js' %}" defer></script>{% endblock %}

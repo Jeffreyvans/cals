@@ -42,8 +42,74 @@ def _roles_for_user(user):
     return roles.filter(q)
 
 
+def role_permission_sources(user):
+    """The permissions each role gives this user, with where they come from.
+
+    The return value maps a permission code to a list of sources. A source is
+    ``{"role": name, "code": role_code, "kind": "primary" | "extra" | "legacy"}``.
+    The individual-account screen uses the same map to explain *why* somebody
+    holds a permission before an override changes it.
+    """
+    sources = {}
+    primary_id = getattr(user, "primary_role_id", None)
+    extra_ids = set()
+    extra = getattr(user, "extra_roles", None)
+    if extra is not None:
+        extra_ids = set(extra.values_list("pk", flat=True))
+    roles = _roles_for_user(user).prefetch_related("role_permissions__permission")
+    for role in roles:
+        if primary_id and role.pk == primary_id:
+            kind = "primary"
+        elif role.pk in extra_ids:
+            kind = "extra"
+        else:
+            kind = "legacy"
+        source = {"role": role.name, "code": role.code, "kind": kind}
+        for link in role.role_permissions.all():
+            sources.setdefault(link.permission.code, []).append(source)
+    return sources
+
+
+def active_overrides_for(user, now=None):
+    """Grants, blocks and the earliest expiry for one account.
+
+    Expired rows are deliberately ignored rather than deleted: the account
+    page still shows that a permission once carried an expiry date, while the
+    access check stops applying it the moment it lapses.
+    """
+    from django.db.models import Q
+    from django.utils import timezone
+
+    from core.models import UserPermissionOverride
+
+    now = now or timezone.now()
+    institution_id = getattr(user, "institution_id", None)
+    if institution_id is None:
+        return set(), set(), None
+    rows = UserPermissionOverride.all_objects.filter(
+        user_id=user.pk, institution_id=institution_id
+    ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+    grants, blocks = set(), set()
+    earliest = None
+    for code, effect, expires_at in rows.values_list(
+        "permission__code", "effect", "expires_at"
+    ):
+        if effect == UserPermissionOverride.Effect.DENY:
+            blocks.add(code)
+        else:
+            grants.add(code)
+        if expires_at is not None and (earliest is None or expires_at < earliest):
+            earliest = expires_at
+    return grants, blocks, earliest
+
+
 def permission_codes_for(user):
-    """All permission codes this user holds (cached on the user object)."""
+    """All permission codes this user holds (cached on the user object).
+
+    The effective set is the role baseline (primary and extra roles) plus
+    individual grants, minus individual blocks. A block always wins. Overrides
+    that have passed their expiry date are ignored.
+    """
     if not getattr(user, "is_authenticated", False):
         return set()
     cached = getattr(user, "_permission_codes", None)
@@ -63,6 +129,7 @@ def permission_codes_for(user):
         stored = cache.get(key)
         if stored is not None:
             codes = set(stored)
+    earliest_expiry = None
     if codes is None:
         if user.is_superuser:
             from core.models import RolePermission
@@ -77,15 +144,23 @@ def permission_codes_for(user):
                     "permission__code", flat=True
                 )
             )
+            grants, blocks, earliest_expiry = active_overrides_for(user)
+            codes = (codes | grants) - blocks
         if not settings.TESTING and getattr(user, "pk", None):
             from django.core.cache import cache
 
             from core.cache import permission_cache_key
 
+            timeout = getattr(settings, "CACHE_TTL_PERMISSIONS", 300)
+            if earliest_expiry is not None:
+                from django.utils import timezone
+
+                remaining = int((earliest_expiry - timezone.now()).total_seconds())
+                timeout = min(timeout, max(1, remaining))
             cache.set(
                 permission_cache_key(user),
                 sorted(codes),
-                getattr(settings, "CACHE_TTL_PERMISSIONS", 300),
+                timeout,
             )
     user._permission_codes = codes
     return codes

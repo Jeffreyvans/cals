@@ -76,6 +76,9 @@ ALLOWED_LINES = (
     (None, re.compile(r"x-edusphere-[a-z-]+")),
     (None, re.compile(r"window\.EDUSPHERE_ERRORS|window\.EdusphereErrors")),
     (None, re.compile(r"edusphere-error-banner")),
+    # The support mailbox keeps its historic address; it is a contact address,
+    # not the product name. Deployments can override SUPPORT_EMAIL.
+    (None, re.compile(r"sphereeedu@gmail\.com")),
     # Cache keys, loggers, Celery app, DNS labels, bucket names, fixture
     # domains and template storage keys. All lower case and dot/colon/dash
     # separated: never a sentence shown to a user.

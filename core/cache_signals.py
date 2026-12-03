@@ -27,6 +27,7 @@ def _connect():
     Payment = apps.get_model("finance", "Payment")
     Role = apps.get_model("core", "Role")
     RolePermission = apps.get_model("core", "RolePermission")
+    UserPermissionOverride = apps.get_model("core", "UserPermissionOverride")
     User = apps.get_model("accounts", "User")
     Plan = apps.get_model("platform_admin", "Plan")
     Subscription = apps.get_model("platform_admin", "Subscription")
@@ -45,7 +46,7 @@ def _connect():
         post_save.connect(_clear_feature_hosts, sender=model, dispatch_uid=f"cache-hosts-{model.__name__}")
         post_delete.connect(_clear_feature_hosts, sender=model, dispatch_uid=f"cache-hosts-del-{model.__name__}")
 
-    for model in (Role, RolePermission, User):
+    for model in (Role, RolePermission, UserPermissionOverride, User):
         post_save.connect(_bump_permissions, sender=model, dispatch_uid=f"cache-perm-{model.__name__}")
         post_delete.connect(_bump_permissions, sender=model, dispatch_uid=f"cache-perm-del-{model.__name__}")
 

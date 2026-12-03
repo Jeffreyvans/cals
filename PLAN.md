@@ -967,3 +967,100 @@ changed. Branch `redesign-wip` builds on the Phase 20 shell.
 Known follow-up: the admin dashboard is above the project's 25-query target, and
 pages outside the bespoke list inherit the system but were not individually
 redesigned. Both are recorded in `docs/UI_AUDIT.md`.
+
+## PHASE 22 - Per-account permission overrides and a reachable roles screen (session 48, 2026-12-03)
+Status: complete. Role permissions still provide the baseline; individual
+accounts can now add or block a single permission without changing anybody
+else. The roles screen was rebuilt so long matrices stay reachable at every
+width.
+
+### Individual permission overrides
+
+- [x] Added `core.UserPermissionOverride` (institution, user, permission,
+  GRANT/DENY effect, mandatory reason, who granted it, created time, optional
+  expiry, one row per institution + user + permission). Migration `0028`
+  creates the table and seeds `admin.manage_permissions` into existing
+  institution-administrator roles; new institutions get it from the catalogue.
+- [x] Effective permissions are calculated in one place,
+  `core.access.permission_codes_for`: primary role + extra roles + grants -
+  blocks. A block always wins, extra roles count, expired rows stop applying
+  automatically, and the per-request/user cache expires no later than the
+  earliest override expiry. Saving or deleting an override bumps the shared
+  permission version and clears the target's cached codes.
+- [x] Added `core.permission_overrides` for the rules and safeguards: only
+  `admin.manage_permissions` may use the screens; an actor cannot edit their own
+  account, a higher-level account, or another institution's account; an actor
+  cannot grant a permission they do not hold; institution staff can never
+  receive `platform.*`; the last active administrator cannot lose
+  administrator access; protected categories (health, counselling, payroll,
+  discipline, other people's personal data, `admin.manage_permissions`) need an
+  explicit confirmation, a longer reason and allow an expiry.
+- [x] Every grant, block, removal, reset and expiry writes an audit row with
+  who/what/before/after/reason (no tokens or passwords) and notifies the
+  affected person in-app plus by email through the central email function, with
+  a link to their read-only "My permissions" page. Reasons pass through
+  `sanitize_detail` first.
+- [x] Built the Individual accounts tab: search by name/username/email, filter
+  by role, department and "has custom permissions", paginated, with role,
+  status and active/expired override counts. The account editor groups every
+  permission by area in collapsible sections, shows role source and effective
+  state, supports a three-state From role / Allow / Block control, a summary of
+  additions and removals, reason, optional expiry, preview, confirmation and a
+  single Save. "Reset to role defaults" removes every override after the same
+  safeguards.
+- [x] Added bulk grant/block for selected accounts with one reason, the same
+  preview and safeguards, and a per-account result table.
+- [x] Added the read-only "My permissions" page, a "Report" page listing
+  accounts with custom permissions and soon-expiring overrides, CSV and Excel
+  exports, and a "Clear expired overrides now" action scoped to the current
+  institution. The `expire_permission_overrides` management command with
+  `--dry-run` sweeps all tenants. Expiry is audited and notified just like a
+  manual change.
+- [x] Tenant isolation is enforced on every query: overrides are scoped to the
+  target's institution and never follow a person into another institution;
+  accounts from another institution return 404 and the bulk picker only accepts
+  users from the current tenant.
+
+### Roles screen and shared layout
+
+- [x] Replaced the unreachable matrix with normal page scrolling and a table
+  that has its own horizontal scroll container. The first column and header are
+  sticky inside that container only, role columns have minimum widths, and
+  section headings are collapsible.
+- [x] Phones get a stacked layout with a "Show one role" picker instead of a
+  matrix wider than the screen; the bottom Save/Cancel bar is sticky, page
+  content reserves space for it, and the body never needs to scroll sideways.
+- [x] Documented one z-index scale in `static/css/tokens.css` and replaced the
+  scattered values in `app.css`. Shared rules fix fixed/absolute overlap,
+  stacking, fixed heights, overflow, wide tables, bottom padding, scroll
+  padding and `scroll-margin` so keyboard focus is not hidden under the sticky
+  top bar or Save bar.
+- [x] Kept the existing matrix save and role routes working, kept the matrix
+  POST behind `admin.manage_roles`, and let either role managers or permission
+  managers open the page. Added the "My permissions" link to the Overview and
+  the Roles and permissions link outside the administrator-only block.
+
+### Verification
+
+- [x] Added `core/tests/test_permission_overrides.py` (29 tests) covering the
+  effective set, grants, blocks, block-beats-grant, expiry, extra roles, cache
+  invalidation, immediate menu/page changes, no escalation, self/higher-level
+  refusal, protected confirmation and reason length, platform codes, last-admin
+  protection, audit/notification without secrets, account search/filters,
+  previews, bulk apply, reset, report exports, My permissions and tenant
+  isolation (including a scoped "clear expired" action).
+- [x] Extended `core/tests/test_ui_assets.py` with a static layout contract
+  (documented z-index scale, matrix-scoped sticky header, its own scroll
+  container, reserved Save-bar space, focus scroll margins, phone rule) because
+  the project has no headless browser dependency.
+- [x] Targeted suite `test_permission_overrides.py`, `test_ui_assets.py` and
+  `test_roles.py`: **54 passed**. Full suite: **2008 passed** in 1242.44s
+  (20:42). `ruff check .` is clean; `makemigrations --check --dry-run` reports
+  "No changes detected";
+  `python manage.py check` shows only the expected `core.email.W001` console
+  email warning.
+
+Known follow-up: a real headless browser is not installed, so the 360/768/1024/
+1440px review is protected by static CSS/JS contract tests plus the manual steps
+in `PROGRESS.md`, not an automated screenshot test. Add Playwright (or an
+equivalent) before treating the layout as permanently regression-tested.

@@ -1,0 +1,187 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Permissions for {{ target.get_full_name|default:target.username }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <p class="muted"><a href="{% url 'role_list' %}?tab=accounts">Roles and permissions</a> / Individual account</p>
+    <h1>{{ target.get_full_name|default:target.username }}</h1>
+    <p class="muted">
+      <code>{{ target.username }}</code>
+      {% if target.email %} &middot; {{ target.email }}{% endif %}
+      {% if target.primary_role %} &middot; {{ target.primary_role.name }}{% else %} &middot; {{ target.get_role_display }}{% endif %}
+      {% if not target.is_active %} &middot; <span class="badge bad">Inactive</span>{% endif %}
+    </p>
+  </div>
+  <div class="row">
+    <a class="btn ghost" href="{% url 'role_list' %}?tab=accounts">Back to accounts</a>
+    <a class="btn ghost" href="{% url 'user_detail' target.pk %}">Open account</a>
+  </div>
+</div>
+
+<div class="permission-summary">
+  <div class="summary-item">
+    <span class="summary-value">{{ additions }}</span>
+    <span class="muted">permission{{ additions|pluralize }} added on top of the role</span>
+  </div>
+  <div class="summary-item">
+    <span class="summary-value">{{ removals }}</span>
+    <span class="muted">permission{{ removals|pluralize }} blocked despite the role</span>
+  </div>
+  <div class="summary-item summary-note">
+    <span class="muted">A block always wins. Expired changes stop applying automatically.</span>
+  </div>
+</div>
+
+<div class="permission-toolbar">
+  <label class="permission-search">
+    <span class="sr-only">Search permissions</span>
+    <input type="search" data-permission-search placeholder="Search permissions or areas">
+  </label>
+  <label class="inline-check">
+    <input type="checkbox" data-permission-custom-only>
+    Only show custom permissions
+  </label>
+  <span class="muted" data-permission-filter-count></span>
+</div>
+
+{% if preview %}
+  <div class="card preview-card">
+    <h2>Preview</h2>
+    {% if preview_errors %}
+      <div class="msg error">Some changes cannot be saved. Fix the problems below, then preview again.</div>
+    {% else %}
+      <div class="msg success">Review the changes, then confirm to save them.</div>
+    {% endif %}
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Account</th><th>Permission</th><th>Before</th><th>After</th><th>Result</th></tr></thead>
+        <tbody>
+          {% for row in preview %}
+            <tr>
+              <td>{{ row.target.get_full_name|default:row.target.username }}</td>
+              <td><code>{{ row.code }}</code><br><span class="muted">{{ row.description }}</span></td>
+              <td>{{ row.before }}</td>
+              <td>{{ row.after }}</td>
+              <td>
+                {% if row.error %}<span class="badge bad">Not allowed</span><br><span class="muted">{{ row.error }}</span>
+                {% elif row.changed %}<span class="badge ok">Will change</span>
+                {% else %}<span class="badge">No change</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+<form method="post" class="permission-form" novalidate>
+  {% csrf_token %}
+
+  {% for group in groups %}
+    <details class="perm-group" open>
+      <summary>
+        <span>{{ group.name }}</span>
+        <span class="muted">{{ group.permissions|length }} permission{{ group.permissions|length|pluralize }}</span>
+      </summary>
+      <div class="permission-list">
+        {% for entry in group.permissions %}
+          <div class="permission-row"
+               data-permission-row
+               data-custom="{% if entry.state != 'role' %}1{% else %}0{% endif %}"
+               data-search="{{ entry.area }} {{ entry.code }} {{ entry.description }}">
+            <div class="permission-main">
+              <strong>{{ entry.description|default:entry.code }}</strong>
+              {% if entry.protected %}<span class="badge warn">Protected</span>{% endif %}
+              <br>
+              <code>{{ entry.code }}</code>
+              {% if entry.state == 'role' and not entry.effective %}
+                <span class="muted"> &middot; not in this account's role</span>
+              {% endif %}
+            </div>
+            <div class="permission-state">
+              {% if entry.state == 'allow' %}
+                <span class="badge ok">Allowed</span>
+              {% elif entry.state == 'block' %}
+                <span class="badge bad">Blocked</span>
+              {% elif entry.effective %}
+                <span class="badge">From role</span>
+              {% else %}
+                <span class="badge">Not granted</span>
+              {% endif %}
+              <br><span class="muted">{{ entry.label }}</span>
+              {% if entry.override and entry.override.expires_at %}
+                <br><span class="muted">
+                  {% if entry.expired %}Expired{% else %}Expires{% endif %}
+                  {{ entry.override.expires_at|date:"j M Y H:i" }}
+                </span>
+              {% endif %}
+              {% if entry.state == 'block' and entry.override.granted_by %}
+                <br><span class="muted">
+                  Blocked by {{ entry.override.granted_by.get_full_name|default:entry.override.granted_by.username }}
+                  on {{ entry.override.created|date:"j M Y" }}
+                </span>
+              {% endif %}
+            </div>
+            <div class="permission-control">
+              <label class="sr-only" for="state_{{ entry.code }}">{{ entry.description|default:entry.code }}</label>
+              <select id="state_{{ entry.code }}" name="state_{{ entry.code }}">
+                <option value="role" {% if entry.selected == 'role' %}selected{% endif %}>From role</option>
+                <option value="allow" {% if entry.selected == 'allow' %}selected{% endif %}>Allow</option>
+                <option value="block" {% if entry.selected == 'block' %}selected{% endif %}>Block</option>
+              </select>
+              {% if entry.protected %}
+                <label class="expiry-field">Expires
+                  <input type="date" name="expires_{{ entry.code }}" value="{{ entry.posted_expiry }}"
+                         aria-label="Expiry date for {{ entry.description|default:entry.code }}">
+                </label>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </details>
+  {% endfor %}
+
+  <div class="card permission-reason">
+    <h2>Why this change?</h2>
+    <p class="muted">The reason is saved in the audit trail and included in the notice the person receives. Do not put passwords or other secrets here.</p>
+    <label for="reason">Reason <span class="muted">(at least {{ min_reason }} characters)</span></label>
+    <textarea id="reason" name="reason" rows="3" required>{{ posted_reason }}</textarea>
+    <label class="inline-check">
+      <input type="checkbox" name="confirm_sensitive" value="1" {% if confirm_sensitive %}checked{% endif %}>
+      I understand that protected permissions (health, counselling, payroll, discipline, personal data and account administration) carry extra responsibility and need a reason of at least {{ protected_min_reason }} characters.
+    </label>
+  </div>
+
+  <div class="sticky-actions" role="group" aria-label="Save permissions">
+    <span class="muted">Nothing is saved until you confirm.</span>
+    <div class="row">
+      <a class="btn ghost" href="{% url 'user_permissions' target.pk %}">Cancel</a>
+      <button class="btn" type="submit" name="action" value="preview">
+        {% if preview %}Preview again{% else %}Preview changes{% endif %}
+      </button>
+      {% if preview and not preview_errors %}
+        <button class="btn" type="submit" name="action" value="apply">Confirm and save</button>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+<form method="post" class="reset-form" onsubmit="return confirm('Reset every individual permission for this account back to the role defaults?');">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="reset">
+  <h2>Reset to role defaults</h2>
+  <p class="muted">Removes every individual allow or block from this account. The role itself does not change. This is also written to the audit trail.</p>
+  <label for="reset_reason">Reason <span class="muted">(at least {% if has_protected_override %}{{ protected_min_reason }}{% else %}{{ min_reason }}{% endif %} characters)</span></label>
+  <textarea id="reset_reason" name="reason" rows="2" required></textarea>
+  {% if has_protected_override %}
+    <label class="inline-check">
+      <input type="checkbox" name="confirm_sensitive" value="1">
+      I understand this account has protected permissions and confirm the reset.
+    </label>
+  {% endif %}
+  <button class="btn ghost" type="submit">Reset to role defaults</button>
+</form>
+{% endblock %}
+{% block js %}<script src="{% static 'js/permissions.js' %}" defer></script>{% endblock %}

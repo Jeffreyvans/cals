@@ -74,3 +74,66 @@ class LowDataStyleTests(SimpleTestCase):
         self.assertIn(".low-data .workspace-hero .hero-art", css)
         self.assertIn(".low-data [data-chart]", css)
         self.assertNotIn(".low-data .chart-card", css)
+
+
+class PermissionLayoutAssetTests(SimpleTestCase):
+    """Static guarantees for the long roles and permission screens.
+
+    A real headless browser is not part of this project's test dependencies, so
+    these tests protect the CSS/JS contract that keeps the matrix reachable:
+    one scroll container, a documented stacking scale, room for the sticky Save
+    bar and focus that is not hidden under the sticky top bar.
+    """
+
+    def setUp(self):
+        self.components = (STATIC_DIR / "css" / "components.css").read_text(
+            encoding="utf-8"
+        )
+        self.tokens = (STATIC_DIR / "css" / "tokens.css").read_text(
+            encoding="utf-8"
+        )
+
+    def test_the_stacking_scale_is_documented_in_tokens(self):
+        for token in (
+            "--z-table-head",
+            "--z-sticky",
+            "--z-sticky-actions",
+            "--z-topbar",
+            "--z-dropdown",
+            "--z-mobile-tabs",
+            "--sticky-bar-h",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.tokens)
+
+    def test_the_sticky_table_header_only_applies_inside_the_matrix(self):
+        self.assertIn(".matrix-scroll .tbl th", self.components)
+        # The plain table header must never be sticky on its own; only the
+        # matrix rule (which starts with ``.matrix-scroll``) may be sticky.
+        self.assertNotRegex(
+            self.components,
+            r"(?m)^\.tbl th \{\n\s+position:\s+sticky",
+        )
+        self.assertIn(".matrix-sticky", self.components)
+        self.assertIn("overflow-x: auto", self.components)
+
+    def test_the_save_bar_reserves_page_space_and_focus_stays_visible(self):
+        self.assertIn(".sticky-actions", self.components)
+        self.assertIn("var(--z-sticky-actions)", self.components)
+        self.assertIn("padding-bottom: calc(var(--sticky-bar-h)", self.components)
+        self.assertIn("scroll-padding-top", self.components)
+        self.assertIn("scroll-margin-top", self.components)
+
+    def test_the_permission_script_enhances_without_taking_over(self):
+        script = (STATIC_DIR / "js" / "permissions.js").read_text(encoding="utf-8")
+        for hook in (
+            "data-matrix-role",
+            "data-select-all",
+            "data-row-select",
+            "data-permission-search",
+            "data-permission-custom-only",
+        ):
+            with self.subTest(hook=hook):
+                self.assertIn(hook, script)
+        # Progressive enhancement: never replace the server-rendered page.
+        self.assertNotIn("innerHTML", script)

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Accounts with custom permissions{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <p class="muted"><a href="{% url 'role_list' %}">Roles and permissions</a> / Report</p>
+    <h1>Accounts with custom permissions</h1>
+    <p class="muted">Every account at {{ inst.name }} with at least one permission added or blocked outside its role. Includes changes that have already expired, so nothing disappears from the record.</p>
+  </div>
+  <div class="row">
+    <a class="btn ghost" href="{% url 'permission_report_export' 'csv' %}">Download CSV</a>
+    <a class="btn ghost" href="{% url 'permission_report_export' 'xlsx' %}">Download Excel</a>
+  </div>
+</div>
+
+{% if expiring %}
+  <div class="card">
+    <h2>Expiring in the next {{ soon_days }} days</h2>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Account</th><th>Permission</th><th>Change</th><th>Expires</th></tr></thead>
+        <tbody>
+          {% for override in expiring %}
+            <tr>
+              <td>
+                <a href="{% url 'user_permissions' override.user_id %}">{{ override.user.get_full_name|default:override.user.username }}</a>
+                <br><span class="muted"><code>{{ override.user.username }}</code></span>
+              </td>
+              <td><code>{{ override.permission.code }}</code><br><span class="muted">{{ override.permission.description }}</span></td>
+              <td>
+                {% if override.effect == 'grant' %}<span class="badge ok">Allowed</span>
+                {% else %}<span class="badge bad">Blocked</span>{% endif %}
+              </td>
+              <td>{{ override.expires_at|date:"j M Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+{% if rows %}
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Account</th>
+          <th>Role</th>
+          <th>Departments</th>
+          <th class="r">Active</th>
+          <th>Allowed</th>
+          <th>Blocked</th>
+          <th class="r">Expired</th>
+          <th>Next expiry</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>
+              <a href="{% url 'user_permissions' row.user.pk %}"><strong>{{ row.name }}</strong></a>
+              <br><span class="muted"><code>{{ row.username }}</code>{% if row.email %} &middot; {{ row.email }}{% endif %}</span>
+            </td>
+            <td>{{ row.role|default:"-" }}</td>
+            <td>{{ row.departments|join:", "|default:"-" }}</td>
+            <td class="r">{{ row.active_count }}</td>
+            <td>
+              {% for override in row.granted %}
+                <span class="badge ok"><code>{{ override.permission.code }}</code></span>
+              {% empty %}
+                <span class="muted">None</span>
+              {% endfor %}
+            </td>
+            <td>
+              {% for override in row.blocked %}
+                <span class="badge bad"><code>{{ override.permission.code }}</code></span>
+              {% empty %}
+                <span class="muted">None</span>
+              {% endfor %}
+            </td>
+            <td class="r">{{ row.expired_count }}</td>
+            <td>{{ row.next_expiry|date:"j M Y H:i"|default:"-" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty">
+    <h2>No custom permissions yet</h2>
+    <p>Every account currently follows its role exactly. Individual changes will appear here.</p>
+    <a class="btn" href="{% url 'role_list' %}?tab=accounts">Open individual accounts</a>
+  </div>
+{% endif %}
+
+<form method="post" class="row" onsubmit="return confirm('Remove every expired override? This writes an audit entry for each one.');">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="expire">
+  <button class="btn ghost" type="submit">Clear expired overrides now</button>
+  <span class="muted">Expired changes already stop applying; this just tidies the stored rows and records the expiry.</span>
+</form>
+{% endblock %}

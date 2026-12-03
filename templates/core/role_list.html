@@ -1,63 +1,233 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Roles and permissions{% endblock %}
 {% block content %}
 <div class="head">
   <div>
     <h1>Roles and permissions</h1>
-    <p class="muted">Who may do what inside {{ inst.name }}. Tick a box to give a role that permission.</p>
+    <p class="muted">Who may do what inside {{ inst.name }}. Roles give the baseline; individual accounts can add or block one permission without changing everybody else.</p>
   </div>
-  <a class="btn" href="{% url 'role_create' %}">Add a role</a>
+  {% if can_manage_roles %}
+    <a class="btn" href="{% url 'role_create' %}">Add a role</a>
+  {% endif %}
 </div>
 
-<h2>Roles</h2>
-<div class="tbl-wrap">
-<table class="tbl">
-  <thead><tr><th>Role</th><th>Code</th><th class="r">Permissions</th><th></th></tr></thead>
-  <tbody>
-  {% for role in roles %}
-    <tr>
-      <td><strong>{{ role.name }}</strong>{% if role.is_system %} <span class="badge">built in</span>{% endif %}
-        <br><span class="muted">{{ role.description }}</span></td>
-      <td><code>{{ role.code }}</code></td>
-      <td class="r">{{ role.held_count }}</td>
-      <td class="r"><a href="{% url 'role_detail' role.pk %}">Edit</a></td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="4" class="muted">No roles yet.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
+<nav class="tabs role-tabs" aria-label="Roles and individual accounts">
+  <a class="tab {% if tab == 'roles' %}active{% endif %}" href="{% url 'role_list' %}" {% if tab == 'roles' %}aria-current="page"{% endif %}>Roles</a>
+  {% if can_manage_permissions %}
+    <a class="tab {% if tab == 'accounts' %}active{% endif %}" href="{% url 'role_list' %}?tab=accounts" {% if tab == 'accounts' %}aria-current="page"{% endif %}>Individual accounts</a>
+    <a class="tab" href="{% url 'permission_report' %}">Report</a>
+  {% endif %}
+</nav>
 
-<h2>Permission matrix</h2>
-<form method="post" action="{% url 'role_matrix' %}">
-{% csrf_token %}
-<div class="tbl-wrap">
-<table class="tbl">
-  <thead>
-    <tr>
-      <th>Permission</th>
-      {% for role in roles %}<th class="c">{{ role.code }}</th>{% endfor %}
-    </tr>
-  </thead>
-  <tbody>
-  {% for cat in categories %}
-    <tr><th colspan="{{ roles|length|add:1 }}">{{ cat.name }}</th></tr>
-    {% for code, desc in cat.perms %}
-    <tr>
-      <td><code>{{ code }}</code><br><span class="muted">{{ desc }}</span></td>
-      {% for role in roles %}
-      <td class="c">
-        <input type="checkbox" name="p_{{ role.pk }}_{{ code }}" {% if code in role.held_codes %}checked{% endif %}
-               aria-label="{{ code }} for {{ role.code }}">
-      </td>
+{% if tab == 'accounts' and can_manage_permissions %}
+<section aria-labelledby="accounts-heading">
+  <div class="section-head">
+    <h2 id="accounts-heading">Individual accounts</h2>
+    <p class="muted">Search for a person, then open their permissions to add or block a single permission. Their role stays exactly as it is.</p>
+  </div>
+
+  <form method="get" class="filters" role="search">
+    <input type="hidden" name="tab" value="accounts">
+    <label>Search
+      <input type="search" name="q" value="{{ query }}" placeholder="Name, username or email">
+    </label>
+    <label>Role
+      <select name="role">
+        <option value="">All roles</option>
+        {% for role in roles_filter %}
+          <option value="{{ role.pk }}" {% if current_role == role.pk|stringformat:"s" %}selected{% endif %}>{{ role.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Department
+      <select name="department">
+        <option value="">All departments</option>
+        {% for department in departments %}
+          <option value="{{ department.pk }}" {% if current_department == department.pk|stringformat:"s" %}selected{% endif %}>{{ department.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="inline-check">
+      <input type="checkbox" name="custom" value="1" {% if custom_only %}checked{% endif %}>
+      Has custom permissions
+    </label>
+    <button class="btn" type="submit">Filter</button>
+    {% if query or current_role or current_department or custom_only %}
+      <a class="btn ghost" href="{% url 'role_list' %}?tab=accounts">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if accounts_page.object_list %}
+    <form method="get" action="{% url 'permission_bulk' %}" id="accountsBulkForm">
+      <div class="tbl-wrap accounts-table-wrap">
+        <table class="tbl accounts-table">
+          <thead>
+            <tr>
+              <th class="select-col"><input type="checkbox" data-select-all aria-label="Select every account on this page"></th>
+              <th>Name</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Department</th>
+              <th>Status</th>
+              <th class="r">Custom permissions</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for account in accounts_page %}
+              <tr>
+                <td class="select-col">
+                  <input type="checkbox" name="ids" value="{{ account.pk }}" data-row-select aria-label="Select {{ account.username }}">
+                </td>
+                <td>
+                  <a href="{% url 'user_permissions' account.pk %}"><strong>{{ account.get_full_name|default:account.username }}</strong></a>
+                </td>
+                <td><code>{{ account.username }}</code></td>
+                <td>{{ account.email|default:"-" }}</td>
+                <td>{{ account.display_role }}</td>
+                <td>{{ account.department_names|default:"-" }}</td>
+                <td>
+                  {% if not account.is_active %}<span class="badge bad">Inactive</span>
+                  {% elif account.locked_until and account.locked_until > now %}<span class="badge warn">Locked</span>
+                  {% elif account.must_change_password %}<span class="badge warn">Must change password</span>
+                  {% else %}<span class="badge ok">Active</span>{% endif %}
+                </td>
+                <td class="r">
+                  {% if account.active_override_count %}
+                    <a href="{% url 'user_permissions' account.pk %}"><span class="badge info">{{ account.active_override_count }} active</span></a>
+                  {% else %}
+                    <span class="muted">None</span>
+                  {% endif %}
+                  {% if account.override_count > account.active_override_count %}
+                    <br><span class="muted">{{ account.override_count }} including expired</span>
+                  {% endif %}
+                </td>
+                <td class="actions">
+                  <a class="btn ghost" href="{% url 'user_permissions' account.pk %}">Manage</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="bulk-bar">
+        <button class="btn" type="submit" data-bulk-apply disabled>Apply to selected</button>
+        <span class="muted" data-bulk-count>Select one or more accounts.</span>
+      </div>
+    </form>
+
+    {% if accounts_page.has_other_pages %}
+      <div class="row pagination">
+        {% if accounts_page.has_previous %}
+          <a class="btn ghost" href="{% querystring tab='accounts' page=accounts_page.previous_page_number %}">Previous</a>
+        {% endif %}
+        <span class="muted">Page {{ accounts_page.number }} of {{ accounts_page.paginator.num_pages }}</span>
+        {% if accounts_page.has_next %}
+          <a class="btn ghost" href="{% querystring tab='accounts' page=accounts_page.next_page_number %}">Next</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty">
+      <h2>No accounts found</h2>
+      <p>{% if query or current_role or current_department or custom_only %}Try clearing the filters.{% else %}There are no accounts in this institution yet.{% endif %}</p>
+    </div>
+  {% endif %}
+</section>
+
+{% else %}
+<section aria-labelledby="roles-heading">
+  <div class="section-head">
+    <h2 id="roles-heading">Roles</h2>
+    <p class="muted">Each role is a reusable set of permissions. Change a role once and everybody who holds it follows.</p>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th>Role</th><th>Code</th><th class="r">Permissions</th><th></th></tr></thead>
+      <tbody>
+        {% for role in roles %}
+          <tr>
+            <td>
+              <strong>{{ role.name }}</strong>{% if role.is_system %} <span class="badge">built in</span>{% endif %}
+              <br><span class="muted">{{ role.description }}</span>
+            </td>
+            <td><code>{{ role.code }}</code></td>
+            <td class="r">{{ role.held_count }}</td>
+            <td class="r">
+              {% if can_manage_roles %}
+                <a href="{% url 'role_detail' role.pk %}">Edit</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="muted">No roles yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if can_manage_roles %}
+    <div class="section-head">
+      <h2>Permission matrix</h2>
+      <p class="muted">Tick a box to give a role that permission. Section headings fold away so the page stays short; the table scrolls sideways on a small screen.</p>
+    </div>
+
+    <div class="phone-role-picker">
+      <label for="matrixRole">Show one role</label>
+      <select id="matrixRole" data-matrix-role>
+        {% for role in roles %}<option value="{{ role.pk }}">{{ role.name }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <form method="post" action="{% url 'role_matrix' %}" class="matrix-form">
+      {% csrf_token %}
+      {% for cat in categories %}
+        <details class="perm-group" open>
+          <summary>
+            <span>{{ cat.name }}</span>
+            <span class="muted">{{ cat.perms|length }} permission{{ cat.perms|length|pluralize }}</span>
+          </summary>
+          <div class="matrix-scroll">
+            <table class="tbl matrix">
+              <thead>
+                <tr>
+                  <th class="matrix-sticky">Permission</th>
+                  {% for role in roles %}
+                    <th class="c" data-role="{{ role.pk }}" title="{{ role.name }}">{{ role.name }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for code, desc in cat.perms %}
+                  <tr>
+                    <td class="matrix-sticky">
+                      <code>{{ code }}</code><br><span class="muted">{{ desc }}</span>
+                    </td>
+                    {% for role in roles %}
+                      <td class="c" data-role="{{ role.pk }}">
+                        <input type="checkbox" name="p_{{ role.pk }}_{{ code }}" {% if code in role.held_codes %}checked{% endif %}
+                               aria-label="{{ code }} for {{ role.code }}">
+                      </td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
       {% endfor %}
-    </tr>
-    {% endfor %}
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-<button class="btn">Save permissions</button>
-</form>
+
+      <div class="sticky-actions" role="group" aria-label="Save the permission matrix">
+        <span class="muted">Changes apply the next time each person opens a page.</span>
+        <div class="row">
+          <a class="btn ghost" href="{% url 'role_list' %}">Cancel</a>
+          <button class="btn" type="submit">Save permissions</button>
+        </div>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}
+{% block js %}<script src="{% static 'js/permissions.js' %}" defer></script>{% endblock %}

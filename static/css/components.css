@@ -941,11 +941,16 @@ html:not(.dark) .theme-toggle .icon-moon {
 }
 
 .tbl th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   background: var(--color-surface-2);
   color: var(--color-muted);
+}
+
+/* Only a table with its own scroll container gets a sticky header, so the
+   page header never floats over ordinary content. */
+.matrix-scroll .tbl th {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-table-head);
 }
 
 .tbl th,
@@ -1292,7 +1297,7 @@ input[type="radio"] {
   position: absolute;
   top: calc(100% + 0.4rem);
   left: 0;
-  z-index: 70;
+  z-index: var(--z-dropdown);
   min-width: 210px;
   padding: 0.4rem;
   border: 1px solid var(--color-line);
@@ -1424,7 +1429,7 @@ dialog.modal::backdrop {
   position: fixed;
   right: 1rem;
   bottom: 1rem;
-  z-index: 90;
+  z-index: var(--z-toast);
   display: grid;
   gap: 0.5rem;
   width: min(360px, calc(100vw - 2rem));
@@ -1961,5 +1966,494 @@ dialog.modal::backdrop {
 
   main {
     margin: 0 !important;
+  }
+}
+
+/* ==========================================================================
+   Roles, individual accounts and personal permissions
+   --------------------------------------------------------------------------
+   These screens add long tables and long permission lists. The rules below
+   keep every wide element inside its own scroll container, reserve room for
+   the sticky Save bar, and keep keyboard focus visible below the sticky top
+   bar. Nothing here lets the page body scroll sideways.
+   ========================================================================== */
+
+html {
+  scroll-padding-top: calc(var(--topbar-h) + 1rem);
+  scroll-padding-bottom: calc(var(--sticky-bar-h) + 1rem);
+}
+
+main,
+.dashboard,
+.page,
+.section-head {
+  min-width: 0;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  scroll-margin-top: calc(var(--topbar-h) + 1rem);
+  scroll-margin-bottom: calc(var(--sticky-bar-h) + 1rem);
+}
+
+.tbl-wrap,
+.matrix-scroll {
+  max-width: 100%;
+}
+
+.role-tabs {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 1.25rem;
+  overflow-x: auto;
+}
+
+.section-head {
+  margin: 1.6rem 0 0.85rem;
+}
+
+.section-head h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.12rem;
+}
+
+.section-head p {
+  max-width: 78ch;
+  margin: 0;
+}
+
+/* ---- Collapsible permission groups -------------------------------------- */
+.perm-group {
+  margin: 0 0 0.9rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.perm-group > summary {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  color: var(--color-ink-strong);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.perm-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.perm-group > summary::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--motion-fast) var(--ease);
+}
+
+.perm-group[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.perm-group > summary .muted {
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.perm-group > summary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+  border-radius: var(--radius);
+}
+
+/* ---- Permission matrix -------------------------------------------------- */
+.matrix-scroll {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.matrix-scroll .tbl {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.matrix-scroll .tbl th,
+.matrix-scroll .tbl td {
+  min-width: 6.75rem;
+}
+
+.matrix-scroll .tbl .matrix-sticky {
+  position: sticky;
+  left: 0;
+  z-index: var(--z-sticky);
+  min-width: 15rem;
+  max-width: 22rem;
+  background: var(--color-surface);
+  box-shadow: 1px 0 0 var(--color-line);
+}
+
+.matrix-scroll .tbl th.matrix-sticky {
+  z-index: calc(var(--z-sticky) + 1);
+  background: var(--color-surface-2);
+}
+
+.matrix-scroll .tbl tr:hover .matrix-sticky {
+  background: var(--color-surface-2);
+}
+
+.matrix-scroll .tbl input[type="checkbox"] {
+  width: 1.08rem;
+  height: 1.08rem;
+  accent-color: var(--color-accent);
+}
+
+.matrix-col-hidden {
+  display: none !important;
+}
+
+.phone-role-picker {
+  display: none;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.75rem 0;
+}
+
+.phone-role-picker label {
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.phone-role-picker select {
+  min-width: min(15rem, 100%);
+}
+
+/* ---- Sticky form action bar --------------------------------------------- */
+.matrix-form,
+.permission-form {
+  padding-bottom: calc(var(--sticky-bar-h) + 0.75rem);
+}
+
+.sticky-actions {
+  position: sticky;
+  bottom: 0.5rem;
+  z-index: var(--z-sticky-actions);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1.25rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.sticky-actions .muted {
+  min-width: 0;
+}
+
+.sticky-actions .row {
+  margin: 0;
+}
+
+/* ---- Account list ------------------------------------------------------- */
+.accounts-table-wrap {
+  max-width: 100%;
+}
+
+.accounts-table {
+  min-width: 56rem;
+}
+
+.accounts-table .select-col {
+  width: 2.6rem;
+  text-align: center;
+}
+
+.accounts-table .select-col input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--color-accent);
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  margin: 0 0 1.1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface-2);
+}
+
+.selected-accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.35rem 1rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.selected-accounts li {
+  min-width: 0;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--color-line);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Individual permission editor --------------------------------------- */
+.permission-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 0.75rem;
+  margin: 1.1rem 0;
+}
+
+.summary-item {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.summary-value {
+  color: var(--color-ink-strong);
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.summary-item .muted {
+  font-size: 0.8rem;
+}
+
+.summary-note {
+  align-content: center;
+  background: var(--color-surface-2);
+}
+
+.permission-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+.permission-search {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 26rem;
+}
+
+.permission-search input[type="search"] {
+  width: 100%;
+}
+
+.permission-list {
+  border-top: 1px solid var(--color-line);
+}
+
+.permission-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, auto) minmax(11rem, auto);
+  gap: 0.65rem 1rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.permission-row:last-child {
+  border-bottom: 0;
+}
+
+.permission-row[hidden] {
+  display: none !important;
+}
+
+.permission-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.permission-main code {
+  font-size: 0.76rem;
+}
+
+.permission-state {
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.permission-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.permission-control select {
+  min-width: 7.5rem;
+  max-width: 100%;
+}
+
+.expiry-field {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.76rem;
+  color: var(--color-muted);
+}
+
+.expiry-field input {
+  width: 9.5rem;
+  max-width: 100%;
+}
+
+.permission-row-readonly {
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, auto);
+}
+
+.permission-reason {
+  margin-top: 1rem;
+}
+
+.permission-reason textarea {
+  width: 100%;
+  max-width: 46rem;
+}
+
+.reset-form {
+  margin: 1.5rem 0 0;
+  padding: 1rem;
+  border: 1px solid var(--color-bad-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.reset-form h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.reset-form textarea {
+  width: 100%;
+  max-width: 46rem;
+}
+
+.preview-card {
+  margin-bottom: 1rem;
+}
+
+.card .form-grid {
+  align-items: start;
+}
+
+/* ---- Responsive --------------------------------------------------------- */
+@media (max-width: 900px) {
+  .permission-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .summary-note {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 860px) {
+  .sticky-actions {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 0.5rem);
+  }
+}
+
+@media (max-width: 760px) {
+  .phone-role-picker {
+    display: flex;
+  }
+
+  .matrix-scroll .tbl .matrix-sticky {
+    min-width: 12.5rem;
+    max-width: 15rem;
+  }
+
+  .permission-row,
+  .permission-row-readonly {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .permission-control {
+    justify-content: flex-start;
+  }
+
+  .sticky-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sticky-actions .row {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 560px) {
+  .permission-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary-note {
+    grid-column: auto;
+  }
+
+  .role-tabs {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .role-tabs .tab {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media print {
+  .sticky-actions,
+  .phone-role-picker {
+    position: static;
+    display: none !important;
+  }
+
+  .matrix-form,
+  .permission-form {
+    padding-bottom: 0;
   }
 }

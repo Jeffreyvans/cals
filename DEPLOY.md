@@ -512,6 +512,7 @@ in `python manage.py check_email`. A source-scan test fails the build if a new
 | `welcome` | Welcome message on enrolment | `admissions/services.py` |
 | `account_created` | Account created notice | `accounts/user_admin.py` |
 | `role_changed` | Role changed notice | `accounts/user_admin.py` |
+| `permission_changed` | Individual permission changed or expired | `core/permission_overrides.py` |
 | `email_check` | `check_email` test message | `core/management/commands/check_email.py` |
 | `other` | Explicitly uncategorised message | callers that opt in |
 

@@ -1,6 +1,6 @@
 # PROGRESS.md
 
-Started: 2026-10-21. Session 1. Last updated: 2026-12-02 (session 47, Vanpere navy/ivory/coral redesign complete).
+Started: 2026-10-21. Session 1. Last updated: 2026-12-03 (session 48, per-account permission overrides and roles layout complete).
 
 ## Summary of existing state (read)
 - Apps: `accounts` (User with role admin/registrar/bursar/lecturer/student/parent + `role_required`), `academics` (Programme/Course/Enrollment/Attendance/Activity/Announcement/TimetableEntry/SchoolClass/Subject/AcademicYear/Term/ExamSitting/GradeBand/Guardian + balances_by_student, student search API, portals for student/parent/lecturer), `finance` (Invoice/Payment/Waiver/MoneyLog with overpayment/waiver guards + receipt numbers, audit + reports + exports).
@@ -1537,3 +1537,141 @@ and the platform-admin sub-pages. Treat them as "consistent, not bespoke".
   files listed in `docs/ASSETS.md` with final artwork.
 - Page-by-page review is still needed for the "consistent, not bespoke" surfaces
   before a public launch.
+
+## Session 48 - Per-account permission overrides and reachable roles screen (2026-12-03)
+
+### What was built
+
+- New `core.UserPermissionOverride` model and migration `0028`: one row per
+  institution + user + permission, GRANT or DENY, mandatory reason, who made it,
+  created time and optional expiry. It never follows a user to another
+  institution. Migration `0028` also seeds `admin.manage_permissions` into
+  existing institution-administrator roles.
+- `core.access` now exposes `role_permission_sources` and
+  `active_overrides_for`, and `permission_codes_for` returns the effective set:
+  primary role + extra roles + individual grants - individual blocks. A block
+  always wins. Expired rows are ignored. The cached set expires at the earliest
+  override expiry. Override save/delete bumps the shared permission version and
+  clears the person's cached codes.
+- New `core.permission_overrides` service with area grouping, protected
+  categories, validation, preview, apply, remove, reset, bulk preview/apply,
+  expiry, report data and audit/notification helpers. Minimum reasons are 10
+  characters normally and 20 for protected permissions; soon-expiring means 30
+  days.
+- New screens:
+  - `/settings/roles/?tab=accounts`: searchable, filterable, paginated account
+    list with role, department, status and custom-permission counts.
+  - `/settings/roles/users/<id>/`: grouped, collapsible permission editor with a
+    three-state From role / Allow / Block control, source explanations, summary,
+    preview, mandatory reason, optional expiry, protected confirmation, one Save
+    and "Reset to role defaults".
+  - `/settings/roles/users/bulk/`: bulk grant/block with one reason, preview and
+    a per-account result table.
+  - `/me/permissions/`: read-only personal view, linked from Overview and from
+    every permission-change notification.
+  - `/settings/roles/report/` plus `export.csv` and `export.xlsx`: accounts with
+    custom permissions, soon-expiring overrides, and a "Clear expired overrides
+    now" action scoped to the current institution.
+- New `expire_permission_overrides` management command with `--dry-run`.
+  Expired rows are audited and the affected person is notified in-app and by
+  email, the same as a manual change.
+- Safeguards: only `admin.manage_permissions`; no self-edit; no editing a
+  higher-level account; no granting a permission the actor does not hold;
+  institution staff can never receive `platform.*`; platform administrators
+  stay in the platform area; protected categories need confirmation, a longer
+  reason and allow an expiry; the last active administrator cannot lose
+  administrator access. Audit rows record before/after/reason but no secrets,
+  and reasons are sanitised before storage.
+- Tenant isolation: every query is scoped to the target's institution, foreign
+  accounts 404, and the bulk picker only accepts users in the current tenant.
+
+### Roles screen and layout
+
+- Rebuilt the matrix so the page uses normal scrolling, each table has its own
+  horizontal scroll container, and only that container gets a sticky header.
+  The first column is sticky inside the container, roles have minimum widths,
+  and permission areas are collapsible.
+- Added a phone layout at `<=860px`: a "Show one role" picker replaces the wide
+  matrix. The Save/Cancel bar is sticky at the bottom and the page reserves
+  enough space for it.
+- Documented a single z-index scale in `tokens.css` (`--z-base` through
+  `--z-skip-link`) and replaced scattered values in `app.css`. `components.css`
+  fixes overlap, stacking, fixed heights, wide tables, bottom padding, scroll
+  padding and focus `scroll-margin`; focus is not hidden under the top bar or
+  the sticky action bar.
+- Kept the existing roles routes and matrix POST permission unchanged. The page
+  opens for either `admin.manage_roles` or `admin.manage_permissions`; role
+  management and account overrides keep their separate permissions. Added the
+  Overview "My permissions" link and moved "Roles and permissions" out of the
+  administrator-only navigation block.
+
+### Decisions and fixes
+
+- Overrides use the existing `Permission` catalogue through a foreign key, so
+  descriptions, categories and role checks stay in one place.
+- The effective set stays central in `core.access`; views, menus and decorators
+  do not calculate their own union.
+- `settings.TESTING` still bypasses cross-request permission caching, which is
+  why role and override edits are visible immediately in tests.
+- Permission listings use `User.tenant_objects.for_institution(...)`; the
+  standard `User.objects` manager is not tenant-scoped.
+- The accounts role filter includes both `primary_role_id` and the legacy
+  `User.role` values through `LEGACY_ROLE_MAP`.
+- Reasons are stored after `core.notifications.sanitize_detail()` redaction.
+
+### Verification
+
+- New `core/tests/test_permission_overrides.py`: 29 tests.
+- `core/tests/test_ui_assets.py`: extended with a static layout contract.
+- Targeted suite (`test_permission_overrides.py`, `test_ui_assets.py`,
+  `test_roles.py`): **54 passed**.
+- Full suite: **2008 passed** in 1242.44s (20:42).
+- `python -m ruff check .`: clean.
+- `python manage.py makemigrations --check --dry-run`: "No changes detected"
+  (PowerShell exit 1 is only the expected `core.email.W001` warning).
+- `python manage.py check`: only the expected `core.email.W001` warning.
+
+### Manual testing steps
+
+1. Sign in as an institution administrator who holds
+   `admin.manage_permissions`. Open **Roles and permissions**; confirm the Roles
+   tab and matrix still load and save.
+2. Open **Individual accounts**; search by name, username and email; filter by
+   role, department and "Has custom permissions"; page through the results.
+3. Open a staff account and grant a non-protected permission. Confirm the
+   preview shows the addition, a reason shorter than 10 characters is refused,
+   and Save shows the new effective badge and source. Sign in as that person (or
+   open **My permissions**) and confirm the menu/page access changes.
+4. Block a permission their role carries; confirm the block wins over any grant
+   and that the account page explains who blocked it, when and why.
+5. Try to grant a permission you do not hold, edit your own account, edit a
+   higher-level administrator, grant a `platform.*` code, or remove the last
+   active administrator's access. Each must be refused with a clear message.
+6. Change a protected permission (health, counselling, payroll, discipline,
+   another role's personal data, `admin.manage_permissions`). Confirm the
+   confirmation box and 20-character reason are required and that an expiry can
+   be set.
+7. Set a short expiry, run `python manage.py expire_permission_overrides
+   --dry-run`, then run it for real. Confirm the override stops applying, an
+   audit row is written, and the affected person gets an in-app notification and
+   email linking to **My permissions**.
+8. Select several accounts on the Individual accounts tab, apply one
+   grant/block with one reason, and confirm the preview and per-account result
+   table show who changed and who was skipped.
+9. Use **Reset to role defaults** on an account with overrides and confirm every
+   override is audited and removed.
+10. Open **Report**, check the custom-account and soon-expiring lists, download
+    CSV and Excel, and confirm no secrets or passwords appear.
+11. At 360, 768, 1024 and 1440px in light and dark mode, check that the page
+    itself never scrolls sideways, the last matrix row and Save bar are
+    reachable, the sticky header does not cover the first row, phone mode shows
+    the role picker, and keyboard focus stays visible below the top bar.
+
+### Known follow-up
+
+- No headless browser (Playwright/Selenium) is installed, so the responsive
+  checks are protected by static CSS/JS contract tests plus the manual steps
+  above, not an automated viewport test. Add one before treating the layout as
+  permanently regression-tested.
+- Overrides intentionally do not replace role management: a broad change should
+  still be made on the role so the reason and audit trail stay simple.

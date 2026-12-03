@@ -1,0 +1,122 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Apply permissions to several accounts{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <p class="muted"><a href="{% url 'role_list' %}?tab=accounts">Roles and permissions</a> / Individual accounts / Bulk</p>
+    <h1>Apply to selected accounts</h1>
+    <p class="muted">The same allow or block is proposed for every account below. Each account is checked separately before anything is written.</p>
+  </div>
+  <a class="btn ghost" href="{% url 'role_list' %}?tab=accounts">Back to accounts</a>
+</div>
+
+{% if not targets %}
+  <div class="empty">
+    <h2>No accounts selected</h2>
+    <p>Go back to the account list and tick the people you want to change.</p>
+    <a class="btn" href="{% url 'role_list' %}?tab=accounts">Choose accounts</a>
+  </div>
+{% else %}
+  <div class="card">
+    <h2>{{ targets|length }} account{{ targets|length|pluralize }} selected</h2>
+    <ul class="selected-accounts">
+      {% for account in targets %}
+        <li>
+          <strong>{{ account.get_full_name|default:account.username }}</strong>
+          <span class="muted"><code>{{ account.username }}</code>{% if account.primary_role %} &middot; {{ account.primary_role.name }}{% endif %}</span>
+          <input type="hidden" form="bulkPermissionForm" name="users" value="{{ account.pk }}">
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <form method="post" id="bulkPermissionForm" class="permission-form">
+    {% csrf_token %}
+    <div class="card">
+      <h2>What should change?</h2>
+      <div class="form-grid">
+        <label for="bulkCode">Permission
+          <select id="bulkCode" name="code" required>
+            <option value="">Choose a permission</option>
+            {% for group in grouped %}
+              <optgroup label="{{ group.name }}">
+                {% for permission in group.permissions %}
+                  <option value="{{ permission.code }}" {% if selected_code == permission.code %}selected{% endif %}>
+                    {{ permission.description|default:permission.code }} ({{ permission.code }})
+                  </option>
+                {% endfor %}
+              </optgroup>
+            {% endfor %}
+          </select>
+        </label>
+        <label for="bulkEffect">Change
+          <select id="bulkEffect" name="effect">
+            <option value="grant" {% if selected_effect == 'grant' %}selected{% endif %}>Allow this permission</option>
+            <option value="deny" {% if selected_effect == 'deny' %}selected{% endif %}>Block this permission</option>
+          </select>
+        </label>
+        <label for="bulkExpiry">Expires (optional)
+          <input type="date" id="bulkExpiry" name="expires_at" value="{{ expires_at }}">
+        </label>
+      </div>
+      <p class="muted">An expiry date is optional but recommended for protected permissions. An expired change stops applying automatically.</p>
+    </div>
+
+    <div class="card permission-reason">
+      <h2>Why this change?</h2>
+      <p class="muted">One reason covers every account in this batch and is written to the audit trail. Do not include passwords or secrets.</p>
+      <label for="bulkReason">Reason <span class="muted">(at least {{ min_reason }} characters)</span></label>
+      <textarea id="bulkReason" name="reason" rows="3" required>{{ reason }}</textarea>
+      <label class="inline-check">
+        <input type="checkbox" name="confirm_sensitive" value="1" {% if confirm_sensitive %}checked{% endif %}>
+        I understand that protected permissions carry extra responsibility and need a reason of at least {{ protected_min_reason }} characters.
+      </label>
+    </div>
+
+    {% if preview %}
+      <div class="card">
+        <h2>Preview</h2>
+        {% if applied is not None %}
+          <div class="msg success">{{ applied }} account{{ applied|pluralize }} updated. The table shows every result.</div>
+        {% else %}
+          <div class="msg info">Nothing has been saved yet. Review every line, then apply.</div>
+        {% endif %}
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Account</th><th>Role</th><th>Before</th><th>After</th><th>Result</th></tr></thead>
+            <tbody>
+              {% for row in preview %}
+                <tr>
+                  <td>
+                    <a href="{% url 'user_permissions' row.target.pk %}">{{ row.target.get_full_name|default:row.target.username }}</a>
+                    <br><span class="muted"><code>{{ row.target.username }}</code></span>
+                  </td>
+                  <td>{% if row.target.primary_role %}{{ row.target.primary_role.name }}{% else %}{{ row.target.get_role_display }}{% endif %}</td>
+                  <td>{{ row.before }}</td>
+                  <td>{{ row.after }}</td>
+                  <td>
+                    {% if row.error %}<span class="badge bad">Skipped</span><br><span class="muted">{{ row.error }}</span>
+                    {% elif row.changed %}<span class="badge ok">Will change</span>
+                    {% else %}<span class="badge">Already this state</span>{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="sticky-actions" role="group" aria-label="Apply permissions in bulk">
+      <span class="muted">Each account is checked against the same safeguards.</span>
+      <div class="row">
+        <a class="btn ghost" href="{% url 'role_list' %}?tab=accounts">Cancel</a>
+        <button class="btn ghost" type="submit" name="action" value="preview">Preview each account</button>
+        {% if preview and applied is None %}
+          <button class="btn" type="submit" name="action" value="apply">Apply to {{ targets|length }} account{{ targets|length|pluralize }}</button>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

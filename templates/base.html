@@ -105,6 +105,7 @@
               <a href="{% url 'operations:hub' %}" aria-label="Administration" title="Administration">{% icon "services" %}<span class="nav-text">Administration</span></a>
             {% endif %}
             <a href="{% url 'department_portal' %}" aria-label="My department" title="My department">{% icon "department" %}<span class="nav-text">My department</span></a>
+            <a href="{% url 'my_permissions' %}" aria-label="My permissions" title="My permissions">{% icon "security" %}<span class="nav-text">My permissions</span></a>
             <a href="{% url 'module_directory' %}" aria-label="School services" title="School services">{% icon "services" %}<span class="nav-text">School services</span></a>
             {% if "reports.view_dashboards" in my_perms or "admin.dashboard_school" in my_perms %}<a href="{% url 'role_dashboard' %}" aria-label="Role dashboard" title="Role dashboard">{% icon "reports" %}<span class="nav-text">Role dashboard</span></a>{% endif %}
             {% if "search.global" in my_perms %}<a href="{% url 'global_search' %}" aria-label="Search" title="Search">{% icon "search" %}<span class="nav-text">Search</span></a>{% endif %}
@@ -187,7 +188,7 @@
             </div>
           </section>
         {% endif %}
-        {% if user.role == 'bursar' or user.role == 'admin' or can_approve or user.is_superuser or "admin.manage_users" in my_perms %}
+        {% if user.role == 'bursar' or user.role == 'admin' or can_approve or user.is_superuser or "admin.manage_users" in my_perms or "admin.manage_roles" in my_perms or "admin.manage_permissions" in my_perms %}
           <section class="nav-group" data-nav-group="administration">
             <button class="nav-group-toggle" type="button" data-nav-group-toggle aria-expanded="true" aria-controls="nav-group-administration"><span class="nav-label-text">Administration</span><span class="nav-chevron" aria-hidden="true"></span></button>
             <div class="nav-group-body" id="nav-group-administration">
@@ -201,7 +202,6 @@
                 <a href="{% url 'grade_bands' %}" aria-label="Grade scale" title="Grade scale">{% icon "results" %}<span class="nav-text">Grade scale</span></a>
                 <a href="{% url 'institution_settings' %}" aria-label="Institution" title="Institution">{% icon "institutions" %}<span class="nav-text">Institution</span></a>
                 <a href="{% url 'numbering_settings' %}" aria-label="Numbering" title="Numbering">{% icon "numbering" %}<span class="nav-text">Numbering</span></a>
-                <a href="{% url 'role_list' %}" aria-label="Roles and permissions" title="Roles and permissions">{% icon "users" %}<span class="nav-text">Roles and permissions</span></a>
                 <a href="{% url 'department_list' %}" aria-label="Departments" title="Departments">{% icon "department" %}<span class="nav-text">Departments</span></a>
                 <a href="{% url 'workflow_list' %}" aria-label="Workflows" title="Workflows">{% icon "workflows" %}<span class="nav-text">Workflows</span></a>
                 <a href="{% url 'platform_admin:institution_access_requests' %}" aria-label="Data access requests" title="Data access requests">{% icon "grants" %}<span class="nav-text">Data access requests</span></a>
@@ -209,6 +209,9 @@
                 <a href="{% url 'platform_admin:institution_consent_log' %}" aria-label="Data processing consent" title="Data processing consent">{% icon "consent" %}<span class="nav-text">Data processing consent</span></a>
                 <a href="{% url 'api_keys' %}" aria-label="API keys" title="API keys">{% icon "api_keys" %}<span class="nav-text">API keys</span></a>
                 <a href="{% url 'admin:index' %}" aria-label="Administration" title="Administration">{% icon "settings" %}<span class="nav-text">Administration</span></a>
+              {% endif %}
+              {% if user.role == 'admin' or "admin.manage_roles" in my_perms or "admin.manage_permissions" in my_perms %}
+                <a href="{% url 'role_list' %}" aria-label="Roles and permissions" title="Roles and permissions">{% icon "users" %}<span class="nav-text">Roles and permissions</span></a>
               {% endif %}
               {% if can_approve %}<a href="{% url 'approvals' %}" aria-label="Approvals" title="Approvals">{% icon "approvals" %}<span class="nav-text">Approvals</span></a>{% endif %}
               {% if user.is_superuser %}<a href="{% url 'setup_wizard' %}" aria-label="Set up an institution" title="Set up an institution">{% icon "setup" %}<span class="nav-text">Set up an institution</span></a>{% endif %}

@@ -377,6 +377,67 @@ class RolePermission(models.Model):
         return f"{self.role.code}:{self.permission.code}"
 
 
+class UserPermissionOverride(TenantModel):
+    """One permission given to, or taken from, one account.
+
+    A role still provides the baseline. An override only changes that one
+    account inside this institution: a grant adds a permission the role does
+    not carry, and a block removes one the role does carry. Blocks always win.
+    An override never follows a person to another institution, and an expired
+    override is ignored as soon as its ``expires_at`` has passed.
+    """
+
+    class Effect(models.TextChoices):
+        GRANT = "grant", "Allow"
+        DENY = "deny", "Block"
+
+    institution = models.ForeignKey(
+        Institution, on_delete=models.CASCADE, related_name="permission_overrides"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name="permission_overrides",
+    )
+    permission = models.ForeignKey(
+        Permission, on_delete=models.CASCADE, related_name="user_overrides"
+    )
+    effect = models.CharField(max_length=10, choices=Effect.choices)
+    reason = models.CharField(max_length=500)
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="permission_overrides_made",
+    )
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["institution", "user", "permission"],
+                name="uniq_permission_override",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["institution", "user", "expires_at"],
+                name="permission_override_scope_idx",
+            )
+        ]
+
+    def __str__(self):
+        state = "allow" if self.effect == self.Effect.GRANT else "block"
+        return f"{self.user} {state} {self.permission.code}"
+
+    @property
+    def is_expired(self):
+        return self.expires_at is not None and self.expires_at <= timezone.now()
+
+    @property
+    def is_active(self):
+        return not self.is_expired
+
+
 class Department(TenantModel):
     institution = models.ForeignKey(Institution, on_delete=models.CASCADE, related_name="departments")
     name = models.CharField(max_length=120)

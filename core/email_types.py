@@ -52,6 +52,7 @@ ANNOUNCEMENT = "announcement"
 WELCOME = "welcome"
 ACCOUNT_CREATED = "account_created"
 ROLE_CHANGED = "role_changed"
+PERMISSION_CHANGED = "permission_changed"
 
 # Operations and administrators
 ADMIN_ERROR = "admin_error"
@@ -92,6 +93,7 @@ EMAIL_TYPES = (
     (WELCOME, "Welcome message"),
     (ACCOUNT_CREATED, "Account created notice"),
     (ROLE_CHANGED, "Role changed notice"),
+    (PERMISSION_CHANGED, "Permission changed notice"),
     (EMAIL_CHECK, "check_email test message"),
     (OTHER, "Other"),
 )

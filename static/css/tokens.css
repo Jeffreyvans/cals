@@ -144,6 +144,39 @@
   --motion-base: 200ms;
   --motion-slow: 250ms;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* ---- stacking scale --------------------------------------------------
+     One documented order for everything that leaves the normal flow. New
+     components must pick a token from this list instead of inventing a
+     number, so a dropdown never lands behind a sticky header by accident.
+       base            ordinary positioned content
+       table-head      a table header inside its own scroll container
+       sticky          a sticky table column or group heading
+       sticky-actions  the Save/Cancel bar at the bottom of a form
+       topbar          the application top bar
+       overlay         the mobile navigation dimmer
+       sidebar         the navigation drawer
+       dropdown        top-bar menus and popovers
+       mobile-tabs     the phone bottom navigation
+       toast           transient toasts
+       banner          the system error banner
+       skip-link       the keyboard "skip to content" link
+  */
+  --z-base: 0;
+  --z-table-head: 1;
+  --z-sticky: 2;
+  --z-sticky-actions: 20;
+  --z-topbar: 30;
+  --z-overlay: 45;
+  --z-sidebar: 50;
+  --z-dropdown: 70;
+  --z-mobile-tabs: 80;
+  --z-toast: 90;
+  --z-banner: 95;
+  --z-skip-link: 200;
+
+  /* Height reserved for the sticky form action bar, used for page padding. */
+  --sticky-bar-h: 76px;
 }
 
 /* The prepaint script sets .dark before first paint. data-theme remains on the

@@ -44,6 +44,7 @@ DOCUMENTED_TYPES = {
     "welcome",
     "account_created",
     "role_changed",
+    "permission_changed",
     "email_check",
     "other",
 }
