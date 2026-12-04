@@ -1066,7 +1066,7 @@ in `PROGRESS.md`, not an automated screenshot test. Add Playwright (or an
 equivalent) before treating the layout as permanently regression-tested.
 
 ## PHASE 23 - Staged premium UI redesign (session 49, 2026-12-04)
-Status: Stage 0 complete; Stages 1-6 not started. Presentation only; no URL,
+Status: Stages 0-1 complete; Stages 2-6 not started. Presentation only; no URL,
 permission, model or business rule changes.
 
 ### Stage 0 - production image audit and missing-image guard
@@ -1101,10 +1101,53 @@ Known follow-up: the crawl also exposed unrelated page errors (`usable_password`
 on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
 404/403 module URLs). They are not image failures and were not changed here.
 
+### Stage 1 - design foundation
+- [x] Self-host Figtree as two variable WOFF2 subsets (Latin and Latin
+  Extended, weights 400-800) with the SIL OFL licence. `tokens.css` declares
+  both with `font-display: swap`; the app, public and login heads preload the
+  Latin file. No third-party font host remains in any template or stylesheet.
+- [x] Extend the existing scale with `--text-display`, `--font-display`, named
+  weights, `--leading-snug`, `--leading-relaxed` and `--numeric`, and add the
+  shared `.eyebrow`, `.display` and `.lede` helpers. Money, counts, stat values
+  and right-aligned table cells use tabular lining numerals.
+- [x] Refine shape and depth without replacing the palette: cards settle at
+  16px, buttons at 12px, dialogs/hero surfaces keep 24px, and light and dark
+  themes get layered contact-plus-ambient shadows. The default button is navy;
+  coral is reserved for `.btn.accent` and state meaning.
+- [x] Unify the page header through `.page > .head` (eyebrow, title, supporting
+  line, right-aligned actions and a hairline rule) so the existing dashboards
+  pick it up without new markup. Page entry runs for 250ms and is disabled
+  under `prefers-reduced-motion`.
+- [x] Replace the inline styles on the enterprise group and sponsor sign-in
+  pages with the shared `.auth-page`/`.auth-card` surfaces; no URL or login
+  behaviour changed.
+- [x] Remove the superseded `static/css/landing.css` now that the public pages
+  use `public.css`.
+- [x] Regression tests: `TypographyFoundationTests` in
+  `core/tests/test_ui_assets.py` covers self-hosting, swap, third-party hosts,
+  display/numeric tokens and the 150-250ms motion band. The CSS reference test
+  now resolves relative `url()` paths from the stylesheet folder. The brand
+  guard skips gitignored `*.log` run artefacts, which embed the checkout path.
+- [x] Evidence: 15 screenshots in `docs/screens/stage1/` cover the public login
+  at 1440/390, all six signed-in roles at 1440, a student 390 view and one
+  dark-mode dashboard. Headless Chrome confirmed Figtree loads, no requests
+  fail, the card radius is 16px, the primary button is navy and stat values
+  report `lining-nums tabular-nums`.
+- [x] Verification: targeted asset/theme/brand run **102 passed**; full suite
+  **2048 passed, 1 skipped** after the log-guard fix; `ruff check .` clean;
+  `makemigrations --check --dry-run` reports no changes. Details in
+  `PROGRESS.md` and `docs/UI_AUDIT.md`.
+
+Known follow-up (Stage 2): the top bar's action row overflows its container by
+9-54px at 768-1440px, so the Feedback button sits past the right edge and the
+document can scroll sideways. Page content itself fits. This belongs to the
+Stage 2 shell/navigation work (progressive hiding, compact actions and the
+command palette), not the Stage 1 foundation.
+
 ### Remaining stages
-- [ ] Stage 1 - design foundation: tokens, type, spacing, motion and shared
-  component contracts (build on the existing Phase 21 system, remove obsolete
-  CSS rather than layering a second theme).
+- [x] Stage 1 - design foundation: tokens, type, spacing, motion and shared
+  component contracts delivered above; the obsolete `landing.css` was removed
+  rather than layering a second theme.
 - [ ] Stage 2 - shell and navigation: every role's top bar, sidebar, menus,
   breadcrumbs, search and a keyboard-accessible command palette.
 - [ ] Stage 3 - reusable page patterns: list, detail, form, empty, error,

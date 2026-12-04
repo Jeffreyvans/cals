@@ -1,12 +1,9 @@
 /* ==========================================================================
-   Vanpere app design system
-   Navy #1E3A8A · Light Blue #3B82F6 · White
-   Every class name used by the templates is preserved; the tokens below can
-   be overridden per institution by the inline <style> in base.html.
+   Vanpere application base
+   The signed-in shell consumes the navy, ivory and coral tokens in tokens.css.
+   Every class name used by the templates is preserved; institution colours can
+   still be overridden by the inline <style> in base.html.
    ========================================================================== */
-
-/* All design tokens live in tokens.css. This file only consumes them, so the
-   light and dark themes share one vocabulary. */
 
 *,
 *::before,
@@ -21,16 +18,20 @@ html {
 
 body {
   margin: 0;
-  font: 15.5px/1.6 var(--font);
-  color: var(--ink);
-  background: var(--bg);
+  font-family: var(--font);
+  font-size: var(--text-base);
+  line-height: var(--leading);
+  color: var(--color-ink);
+  background: var(--color-bg);
+  font-optical-sizing: auto;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: var(--blue);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 img,
@@ -53,26 +54,25 @@ h1,
 h2,
 h3,
 h4 {
-  color: var(--ink);
-  line-height: 1.25;
+  color: var(--color-ink-strong);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
 }
 
 h1 {
-  font-size: clamp(1.55rem, 2.2vw, 2rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: var(--text-2xl);
+  font-weight: 750;
   margin: 0.1em 0 0.35em;
 }
 
 h2 {
-  font-size: 1.12rem;
+  font-size: var(--text-lg);
   font-weight: 700;
-  letter-spacing: -0.01em;
   margin: 1.9em 0 0.55em;
 }
 
 h3 {
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 700;
   margin: 1.4em 0 0.45em;
 }
@@ -82,23 +82,23 @@ p {
 }
 
 a {
-  color: var(--blue-dark);
+  color: var(--color-primary);
   text-decoration: none;
-  transition: color 0.15s ease;
+  transition: color var(--motion-fast) var(--ease);
 }
 
 a:hover {
-  color: var(--navy);
+  color: var(--color-ink-strong);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.86em;
-  color: #334155;
-  background: var(--subtle);
-  border: 1px solid var(--line);
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-line);
   border-radius: 6px;
   padding: 0.08rem 0.35rem;
 }
@@ -129,6 +129,43 @@ ol {
   color: var(--mut);
 }
 
+/* Editorial helpers shared by the signed-in and public surfaces. */
+.eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+.lede {
+  color: var(--color-muted);
+  font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
+}
+
+/* Money, counts, dates and table figures line up in columns. */
+.tnum,
+.num,
+.money,
+.amount,
+.balance,
+.metric,
+.stat-value,
+td.r,
+th.r {
+  font-variant-numeric: var(--numeric);
+}
+
 .r {
   text-align: right !important;
 }
@@ -149,8 +186,8 @@ a:focus-visible,
 button:focus-visible,
 [tabindex]:focus-visible,
 summary:focus-visible {
-  outline: 3px solid rgba(59, 130, 246, 0.5);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
   border-radius: 6px;
 }
 
@@ -171,13 +208,12 @@ summary:focus-visible {
   flex-direction: column;
   gap: 1.1rem;
   padding: 1.1rem 0.9rem 1rem;
-  color: var(--side-text, #fff);
-  background-color: var(--side);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.2));
+  color: var(--side-text);
+  background: var(--side-bg);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  scrollbar-color: var(--side-scrollbar) transparent;
 }
 
 .side::-webkit-scrollbar {
@@ -185,7 +221,7 @@ summary:focus-visible {
 }
 
 .side::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--side-scrollbar);
   border-radius: 99px;
 }
 
@@ -194,16 +230,16 @@ summary:focus-visible {
   align-items: center;
   gap: 0.7rem;
   padding: 0.35rem 0.45rem 0.95rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  color: var(--side-text, #fff);
+  border-bottom: 1px solid var(--side-line-strong);
+  color: var(--side-text);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: var(--text-md);
   letter-spacing: -0.01em;
   text-decoration: none;
 }
 
 .brand:hover {
-  color: var(--side-text, #fff);
+  color: var(--side-text);
   text-decoration: none;
 }
 
@@ -214,10 +250,10 @@ summary:focus-visible {
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  background: var(--side-surface-strong);
+  border: 1px solid var(--side-surface-active);
+  color: var(--side-ink-strong);
+  box-shadow: inset 0 1px 0 var(--side-line-strong);
 }
 
 .brand-mark .ico {
@@ -227,7 +263,7 @@ summary:focus-visible {
 
 .brand-mark.logo {
   overflow: hidden;
-  background: #fff;
+  background: var(--brand-white);
 }
 
 .brand-mark.logo img {
@@ -237,8 +273,8 @@ summary:focus-visible {
 }
 
 .brand-mark.initials {
-  background: var(--accent, #3b82f6);
-  color: var(--accent-text, #fff);
+  background: var(--accent);
+  color: var(--accent-text);
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -270,9 +306,9 @@ summary:focus-visible {
   height: 96px;
   padding: 4px;
   object-fit: contain;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .logo-preview .brand-initials {
@@ -299,7 +335,7 @@ summary:focus-visible {
   gap: 1rem;
   margin-bottom: 1rem;
   padding-bottom: 0.9rem;
-  border-bottom: 1px solid var(--line, #e2e8f0);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .doc-logo {
@@ -316,8 +352,8 @@ summary:focus-visible {
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  background: var(--accent, #3b82f6);
-  color: var(--accent-text, #fff);
+  background: var(--accent);
+  color: var(--accent-text);
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -329,14 +365,14 @@ summary:focus-visible {
 
 .doc-name {
   margin: 0 0 0.25rem;
-  color: var(--navy, #0f172a);
+  color: var(--color-ink-strong);
   font-size: 1.15rem;
   font-weight: 800;
 }
 
 .doc-line {
   margin: 0.1rem 0;
-  color: var(--muted, #64748b);
+  color: var(--color-muted);
   font-size: 0.78rem;
   line-height: 1.45;
 }
@@ -382,7 +418,7 @@ summary:focus-visible {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--side-text-muted);
 }
 
 .side nav {
@@ -399,7 +435,7 @@ summary:focus-visible {
   font-weight: 700;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--side-text-faint);
 }
 
 .side nav .nav-label:first-of-type {
@@ -412,7 +448,7 @@ summary:focus-visible {
   gap: 0.65rem;
   padding: 0.54rem 0.65rem;
   border-radius: var(--radius-xs);
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--side-text-soft);
   font-size: 0.91rem;
   font-weight: 500;
   line-height: 1.3;
@@ -430,8 +466,8 @@ summary:focus-visible {
 
 .side nav a:hover,
 .side nav a:focus-visible {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: var(--side-surface-hover);
+  color: var(--side-ink-strong);
   text-decoration: none;
 }
 
@@ -444,9 +480,9 @@ summary:focus-visible {
 .side nav a.active:hover,
 .side nav a.active:focus-visible {
   background: var(--accent);
-  color: var(--accent-text, #fff);
+  color: var(--accent-text);
   font-weight: 600;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+  box-shadow: var(--shadow-sm);
 }
 
 .side nav a.active .ico {
@@ -459,10 +495,10 @@ summary:focus-visible {
   gap: 0.65rem;
   margin-top: auto;
   padding: 0.7rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--side-line-strong);
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--side-text, #fff);
+  background: var(--side-surface);
+  color: var(--side-text);
   font-size: 0.86rem;
   font-weight: 600;
 }
@@ -474,9 +510,9 @@ summary:focus-visible {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
+  background: var(--side-surface-active);
+  border: 1px solid var(--side-line-strong);
+  color: var(--side-ink-strong);
   font-size: 0.82rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -497,7 +533,7 @@ summary:focus-visible {
 
 .who small {
   display: block;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--side-text-muted);
   font-size: 0.72rem;
   font-weight: 500;
 }
@@ -513,12 +549,12 @@ summary:focus-visible {
   height: 30px;
   margin: 0;
   border-radius: 8px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--side-text-soft);
 }
 
 .who .link:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: var(--side-surface-strong);
+  color: var(--side-ink-strong);
 }
 
 .who .link .ico {
@@ -530,7 +566,7 @@ summary:focus-visible {
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay);
-  background: rgba(15, 23, 42, 0.48);
+  background: var(--overlay);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
@@ -672,15 +708,16 @@ main {
 }
 
 .page {
-  max-width: 1180px;
+  max-width: var(--wrap);
   margin: 0 auto;
-  animation: page-in 0.28s ease both;
+  padding-bottom: var(--space-8);
+  animation: page-in var(--motion-slow) var(--ease) both;
 }
 
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -700,27 +737,42 @@ main {
   padding: 0.6rem 1rem;
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
-  background: var(--accent);
-  color: var(--accent-text, #fff);
-  font: 600 0.9rem/1.2 var(--font);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: var(--weight-semibold) 0.9rem/1.2 var(--font);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease,
-    background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease),
+    background var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease),
+    color var(--motion-fast) var(--ease);
 }
 
 .btn:hover {
-  color: var(--accent-text, #fff);
+  background: var(--navy-deep);
+  color: var(--color-on-primary);
   text-decoration: none;
-  filter: brightness(0.94);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn:active {
   transform: translateY(1px);
   box-shadow: var(--shadow-xs);
+}
+
+/* Coral is reserved for an action that needs attention, never the default. */
+.btn.accent {
+  background: var(--brand-coral);
+  border-color: transparent;
+  color: var(--brand-navy);
+}
+
+.btn.accent:hover {
+  background: #f49a7a;
+  color: var(--brand-navy);
 }
 
 .btn.ghost {
@@ -731,10 +783,9 @@ main {
 }
 
 .btn.ghost:hover {
-  border-color: var(--blue-line);
-  background: var(--blue-soft);
-  color: var(--navy);
-  filter: none;
+  border-color: var(--color-line-strong);
+  background: var(--color-surface-2);
+  color: var(--ink);
   box-shadow: var(--shadow-xs);
 }
 
@@ -1046,8 +1097,8 @@ main {
 }
 
 .tbl th {
-  background: var(--subtle);
-  color: #475569;
+  background: var(--color-surface-2);
+  color: var(--color-ink);
   font-size: 0.71rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -1106,40 +1157,42 @@ main {
 label {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--color-ink);
 }
 
 input,
 select,
 textarea {
   max-width: 100%;
+  min-height: var(--control-h);
   padding: 0.56rem 0.72rem;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--color-line-strong);
   border-radius: 9px;
-  background: #fff;
-  color: var(--ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
   font: inherit;
   font-size: 0.92rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease,
-    background 0.15s ease;
+  transition: border-color var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease),
+    background var(--motion-fast) var(--ease);
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #94a3b8;
+  color: var(--color-muted);
 }
 
 input:hover,
 select:hover,
 textarea:hover {
-  border-color: #94a3b8;
+  border-color: var(--color-muted);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--blue);
+  border-color: var(--focus-ring);
   box-shadow: var(--ring);
 }
 
@@ -1147,19 +1200,16 @@ input[type="checkbox"],
 input[type="radio"] {
   width: 1.05rem;
   height: 1.05rem;
+  min-height: 0;
   padding: 0;
   border-radius: 4px;
-  accent-color: var(--blue);
+  accent-color: var(--color-accent);
   vertical-align: middle;
 }
 
 input[type="file"] {
   padding: 0.42rem;
-  background: var(--bg);
-}
-
-input[type="date"] {
-  color-scheme: light;
+  background: var(--color-bg);
 }
 
 select {
@@ -1351,7 +1401,7 @@ label.check input,
   margin: 0.35rem 0 1rem;
   font-weight: 600;
   font-size: 0.87rem;
-  color: #334155;
+  color: var(--color-ink);
 }
 
 .inline-l input {
@@ -1381,9 +1431,9 @@ label.check input,
   width: 100%;
   margin: 0.55rem 0 1.15rem;
   padding: 0.82rem 1rem 0.82rem 2.7rem;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--color-line-strong);
   border-radius: 12px;
-  background-color: #fff;
+  background-color: var(--color-surface);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.2-3.2'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: 0.95rem center;
@@ -1393,7 +1443,7 @@ label.check input,
 }
 
 .search:focus {
-  border-color: var(--blue);
+  border-color: var(--focus-ring);
   box-shadow: var(--ring);
 }
 
@@ -2224,26 +2274,26 @@ label.check input,
 
 /* ---- Accessibility helpers ---- */
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-.skip-link { position: absolute; left: -999px; top: .5rem; z-index: var(--z-skip-link); background: var(--navy, #1e3a8a); color: #fff; padding: .6rem 1rem; border-radius: .5rem; }
+.skip-link { position: absolute; left: -999px; top: .5rem; z-index: var(--z-skip-link); background: var(--color-primary); color: var(--color-on-primary); padding: .6rem 1rem; border-radius: .5rem; }
 .skip-link:focus { left: .75rem; }
-:focus-visible { outline: 3px solid var(--blue, #3b82f6); outline-offset: 2px; }
+:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 
 /* ---- Topbar search ---- */
-.topbar-search { display: flex; align-items: center; gap: .35rem; background: var(--card, #fff); border: 1px solid var(--line, #e2e8f0); border-radius: 999px; padding: .2rem .75rem; min-width: 220px; }
+.topbar-search { display: flex; align-items: center; gap: .35rem; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 999px; padding: .2rem .75rem; min-width: 220px; }
 .topbar-search input { border: 0; background: transparent; padding: .35rem 0; min-width: 0; width: 100%; font: inherit; color: inherit; }
 .topbar-search input:focus { outline: none; box-shadow: none; }
-.topbar-search .ico { width: 1rem; height: 1rem; color: var(--mut, #64748b); flex: 0 0 auto; }
+.topbar-search .ico { width: 1rem; height: 1rem; color: var(--color-muted); flex: 0 0 auto; }
 @media (max-width: 900px) { .topbar-search { display: none; } }
 
 /* ---- Mobile bottom tabs (students) ---- */
 .mobile-tabs { display: none; }
 @media (max-width: 860px) {
   body { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
-  .mobile-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-mobile-tabs); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--card, #fff); border-top: 1px solid var(--line, #e2e8f0); padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -4px 20px rgba(15,23,42,.06); }
-  .mobile-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: .55rem .25rem .5rem; color: var(--mut, #64748b); text-decoration: none; font-size: .72rem; font-weight: 600; min-height: 64px; }
+  .mobile-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-mobile-tabs); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--color-surface); border-top: 1px solid var(--color-line); padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -4px 20px rgba(15,23,42,.06); }
+  .mobile-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: .55rem .25rem .5rem; color: var(--color-muted); text-decoration: none; font-size: .72rem; font-weight: 600; min-height: 64px; }
   .mobile-tab .ico { width: 1.35rem; height: 1.35rem; }
-  .mobile-tab.active, .mobile-tab[aria-current="page"] { color: var(--navy, #1e3a8a); }
-  .mobile-tab.active .ico, .mobile-tab[aria-current="page"] .ico { color: var(--blue, #3b82f6); }
+  .mobile-tab.active, .mobile-tab[aria-current="page"] { color: var(--color-ink-strong); }
+  .mobile-tab.active .ico, .mobile-tab[aria-current="page"] .ico { color: var(--color-accent); }
   .side { padding-bottom: 5rem; }
 }
 
@@ -2256,29 +2306,9 @@ html.large-text .btn, html.large-text input, html.large-text select, html.large-
 html.low-data img { content-visibility: auto; }
 html.low-data .hero-media, html.low-data .decorative { display: none !important; }
 
-/* ---- Dark mode (app) ---- */
-html.dark {
-  --bg: #0f172a; --card: #1e293b; --ink: #f1f5f9; --mut: #94a3b8;
-  --line: #334155; --line-strong: #475569; --subtle: #1e293b;
-  --blue-soft: rgba(59,130,246,.12); --blue-line: rgba(59,130,246,.35);
-  --ok-bg: rgba(21,128,61,.15); --ok-line: rgba(21,128,61,.4);
-  --bad-bg: rgba(185,28,28,.15); --bad-line: rgba(185,28,28,.4);
-  --warn-bg: rgba(180,83,9,.15); --warn-line: rgba(180,83,9,.4);
-  --info-bg: rgba(29,78,216,.15);
-  --shadow-xs: 0 1px 2px rgba(0,0,0,.3); --shadow: 0 6px 22px rgba(0,0,0,.35);
-}
-html.dark body { background: var(--bg); color: var(--ink); }
-html.dark .card, html.dark .stat, html.dark .tbl, html.dark .side, html.dark .topbar,
-html.dark .mobile-tabs, html.dark .topbar-search, html.dark dialog, html.dark .modal { background: var(--card); color: var(--ink); }
-html.dark input, html.dark select, html.dark textarea { background: #0f172a; color: var(--ink); border-color: var(--line); }
-html.dark .tbl th { background: #162033; color: var(--ink); }
-html.dark .tbl td, html.dark .tbl th { border-color: var(--line); }
-html.dark .muted { color: var(--mut); }
-html.dark a { color: #93c5fd; }
-html.dark .btn.primary { color: var(--accent-text, #fff); }
-html.dark .msg { background: #162033; color: var(--ink); border-color: var(--line); }
-html.dark .error-card, html.dark .error-technical { border-color: var(--line); background: var(--card); }
-html.dark .error-banner { background: #020617; }
+/* Dark mode is a token swap in tokens.css. The old slate-blue override block
+   that lived here was removed in Stage 1 so legacy aliases and semantic roles
+   resolve to the same navy palette instead of fighting each other. */
 
 /* ---- Dashboard cards ---- */
 .dash-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; margin: 1rem 0 1.5rem; }

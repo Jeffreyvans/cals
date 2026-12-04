@@ -18,7 +18,8 @@
   <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/landing/hero-classroom-1040.jpg' %}">
   <meta name="twitter:card" content="summary_large_image">
   <script src="{% static 'js/prepaint.js' %}"></script>
-  <!-- System font stack used to avoid third-party requests. -->
+  <!-- Figtree is self-hosted and declared in tokens.css; no third-party font host. -->
+  <link rel="preload" href="{% static 'fonts/figtree/figtree-latin-400-800.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/components.css' %}">
   <link rel="stylesheet" href="{% static 'css/public.css' %}">

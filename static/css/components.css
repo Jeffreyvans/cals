@@ -133,7 +133,46 @@ code {
 }
 
 /* --------------------------------------------------------------------------
-   2. Application shell
+   2. Standalone authentication surface
+   Enterprise group and sponsor sign-in pages use the same card, field and
+   button vocabulary as the rest of the product instead of page-local styles.
+   -------------------------------------------------------------------------- */
+
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-6);
+  background:
+    radial-gradient(circle at 12% -10%, rgba(169, 154, 232, 0.18), transparent 28rem),
+    radial-gradient(circle at 92% 4%, rgba(242, 139, 104, 0.16), transparent 24rem),
+    var(--color-bg);
+}
+
+.auth-card {
+  width: min(440px, 100%);
+  padding: var(--space-8);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.auth-card h1 {
+  margin-top: 0;
+}
+
+.auth-card > p:last-child {
+  margin-bottom: 0;
+}
+
+.auth-card .btn {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+/* --------------------------------------------------------------------------
+   3. Application shell
    -------------------------------------------------------------------------- */
 
 .shell {
@@ -144,26 +183,25 @@ code {
   width: var(--side-w);
   gap: 0.85rem;
   padding: 1rem 0.8rem 1.1rem;
-  background:
-    linear-gradient(180deg, #243b53 0%, #1b3043 62%, #172a3a 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 12px 0 40px rgba(15, 32, 45, 0.12);
+  background: var(--side-bg);
+  border-right: 1px solid var(--side-line);
+  box-shadow: var(--side-shadow);
   color: var(--side-text);
 }
 
 .side .brand {
   gap: 0.7rem;
   padding: 0.4rem 0.45rem 0.8rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--side-line);
 }
 
 .side .brand-mark {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--brand-ivory);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  background: var(--side-surface-hover);
+  color: var(--side-ink-strong);
+  box-shadow: inset 0 0 0 1px var(--side-line-strong);
 }
 
 .side .brand-mark .icon-svg {
@@ -192,10 +230,10 @@ code {
 .side nav a {
   position: relative;
   gap: 0.6rem;
-  min-height: 40px;
+  min-height: var(--tap-target);
   padding: 0.48rem 0.58rem;
   border-radius: 10px;
-  color: #d9e2ea;
+  color: var(--side-text-soft);
   font-size: 0.86rem;
   font-weight: 550;
   transition: background var(--motion-fast) var(--ease),
@@ -204,16 +242,16 @@ code {
 
 .side nav a:hover,
 .side nav a:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  background: var(--side-surface-hover);
+  color: var(--side-ink-strong);
   text-decoration: none;
 }
 
 .side nav a.active {
-  background: rgba(242, 139, 104, 0.16);
-  color: #ffffff;
+  background: var(--side-active-surface);
+  color: var(--side-ink-strong);
   font-weight: 650;
-  box-shadow: inset 3px 0 0 var(--brand-coral);
+  box-shadow: inset var(--focus-width) 0 0 var(--brand-coral);
 }
 
 .side nav a.active::after {
@@ -221,9 +259,9 @@ code {
 }
 
 .side nav a .icon-glyph {
-  width: 1.3rem;
-  height: 1.3rem;
-  color: #b9c7d3;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--side-text-muted);
 }
 
 .side nav a.active .icon-glyph,
@@ -233,14 +271,14 @@ code {
 
 .nav-group-toggle {
   margin: 0.9rem 0.58rem 0.25rem;
-  color: #96a7b6;
+  color: var(--side-text-muted);
   font-size: 0.63rem;
   letter-spacing: 0.14em;
 }
 
 .nav-group-toggle:hover,
 .nav-group-toggle:focus-visible {
-  color: #ffffff;
+  color: var(--side-ink-strong);
 }
 
 .nav-chevron {
@@ -252,7 +290,7 @@ code {
 .side .who {
   margin-top: auto;
   padding: 0.8rem 0.55rem 0.4rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--side-line);
 }
 
 .side .who .avatar {
@@ -264,7 +302,7 @@ code {
 }
 
 .side .who-name {
-  color: #ffffff;
+  color: var(--side-ink-strong);
   font-size: 0.82rem;
 }
 
@@ -274,7 +312,7 @@ code {
 }
 
 .side .link {
-  color: #c4d0da;
+  color: var(--side-text-muted);
 }
 
 main {
@@ -453,26 +491,29 @@ html:not(.dark) .theme-toggle .icon-moon {
 }
 
 /* --------------------------------------------------------------------------
-   3. Buttons, badges, avatars, alerts
+   4. Buttons, badges, avatars, alerts
    -------------------------------------------------------------------------- */
 
 .btn {
+  min-height: var(--control-h);
   padding: 0.56rem 0.95rem;
-  border-radius: var(--radius-pill);
-  background: var(--brand-coral);
-  color: var(--brand-navy);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: 0.86rem;
-  font-weight: 700;
-  box-shadow: 0 1px 2px rgba(36, 59, 83, 0.1);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--shadow-xs);
   transition: transform var(--motion-fast) var(--ease),
-    box-shadow var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease);
+    box-shadow var(--motion-fast) var(--ease),
+    background var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease);
 }
 
 .btn:hover {
-  background: #f49a7a;
-  color: var(--brand-navy);
+  background: var(--navy-deep);
+  color: var(--color-on-primary);
   filter: none;
-  box-shadow: 0 6px 18px rgba(242, 139, 104, 0.26);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn.primary,
@@ -481,10 +522,28 @@ html:not(.dark) .theme-toggle .icon-moon {
   color: var(--color-on-primary);
 }
 
+.dark .btn,
 .dark .btn.primary,
 .dark .btn.btn-deep {
   background: var(--brand-blue);
   color: #10202b;
+}
+
+.dark .btn:hover {
+  background: #a9cce8;
+}
+
+/* A coral action is intentionally rare: it marks the one action on a page
+   that needs attention, not the ordinary Save or Continue button. */
+.btn.accent {
+  background: var(--brand-coral);
+  color: var(--brand-navy);
+}
+
+.btn.accent:hover {
+  background: #f49a7a;
+  color: var(--brand-navy);
+  box-shadow: 0 6px 18px rgba(242, 139, 104, 0.24);
 }
 
 .btn.ghost,
@@ -497,8 +556,8 @@ html:not(.dark) .theme-toggle .icon-moon {
 
 .btn.ghost:hover,
 .btn.btn-ghost:hover {
-  border-color: var(--brand-coral);
-  background: var(--color-accent-soft);
+  border-color: var(--color-line-strong);
+  background: var(--color-surface-2);
   color: var(--color-ink);
   box-shadow: var(--shadow-xs);
 }
@@ -511,11 +570,13 @@ html:not(.dark) .theme-toggle .icon-moon {
 
 .btn.btn-sm,
 .btn.small {
+  min-height: var(--control-h-sm);
   padding: 0.38rem 0.72rem;
   font-size: 0.78rem;
 }
 
 .btn.btn-lg {
+  min-height: var(--control-h-lg);
   padding: 0.75rem 1.25rem;
   font-size: 0.95rem;
 }
@@ -652,7 +713,7 @@ html:not(.dark) .theme-toggle .icon-moon {
 }
 
 /* --------------------------------------------------------------------------
-   4. Cards, stats, dashboard grids
+   5. Cards, stats, dashboard grids
    -------------------------------------------------------------------------- */
 
 .card,
@@ -719,7 +780,9 @@ html:not(.dark) .theme-toggle .icon-moon {
 .stats b {
   color: var(--color-ink-strong);
   font-size: clamp(1.55rem, 2.4vw, 2rem);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: var(--numeric);
+  letter-spacing: -0.02em;
 }
 
 .stat-card {
@@ -764,7 +827,8 @@ html:not(.dark) .theme-toggle .icon-moon {
 .stat-card .stat-value {
   color: var(--color-ink-strong);
   font-size: clamp(1.55rem, 2.4vw, 2rem);
-  font-weight: 750;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: var(--numeric);
   letter-spacing: -0.03em;
   line-height: 1.12;
 }
@@ -828,15 +892,35 @@ html:not(.dark) .theme-toggle .icon-moon {
 .head {
   gap: 1rem;
   align-items: flex-end;
-  margin-bottom: 1.1rem;
+  margin-bottom: 1.25rem;
 }
 
 .head h1 {
   margin-bottom: 0.2rem;
+  font-size: clamp(1.6rem, 1.35rem + 0.9vw, 2.05rem);
 }
 
 .head p {
-  max-width: 62ch;
+  max-width: 66ch;
+}
+
+/* The page-level header is the one shared pattern every signed-in screen
+   uses. A hairline rule and a little breathing room separate the title from
+   the working surface without adding a second card. */
+.page > .head {
+  align-items: flex-end;
+  margin-bottom: 1.4rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.page > .head .eyebrow {
+  margin-bottom: 0.3rem;
+}
+
+.page > .head .quick-actions {
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .workspace-hero {
@@ -930,7 +1014,7 @@ html:not(.dark) .theme-toggle .icon-moon {
 }
 
 /* --------------------------------------------------------------------------
-   5. Tables
+   6. Tables
    -------------------------------------------------------------------------- */
 
 .tbl-wrap,
@@ -1147,7 +1231,7 @@ html:not(.dark) .theme-toggle .icon-moon {
 }
 
 /* --------------------------------------------------------------------------
-   6. Forms
+   7. Forms
    -------------------------------------------------------------------------- */
 
 label,
@@ -1277,7 +1361,7 @@ input[type="radio"] {
 }
 
 /* --------------------------------------------------------------------------
-   7. Dropdowns, tabs, modals, toasts
+   8. Dropdowns, tabs, modals, toasts
    -------------------------------------------------------------------------- */
 
 .dropdown {
@@ -1467,7 +1551,7 @@ dialog.modal::backdrop {
 }
 
 /* --------------------------------------------------------------------------
-   8. Stepper, progress, skeleton, empty states, timeline, calendar
+   9. Stepper, progress, skeleton, empty states, timeline, calendar
    -------------------------------------------------------------------------- */
 
 .stepper {
@@ -1744,7 +1828,7 @@ dialog.modal::backdrop {
 }
 
 /* --------------------------------------------------------------------------
-   9. Charts
+   10. Charts
    -------------------------------------------------------------------------- */
 
 .chart-card {
@@ -1799,7 +1883,7 @@ dialog.modal::backdrop {
 }
 
 /* --------------------------------------------------------------------------
-   10. Mobile tabs, footer, utilities
+   11. Mobile tabs, footer, utilities
    -------------------------------------------------------------------------- */
 
 .mobile-tabs {

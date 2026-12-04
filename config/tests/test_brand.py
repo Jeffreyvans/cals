@@ -61,6 +61,9 @@ SKIP_DIRS = {
     "node_modules", "staticfiles", "venv", ".venv",
 }
 SKIP_EXTS = {
+    # Generated test/run logs are gitignored build artefacts, not source. They
+    # also embed the absolute checkout path, which contains the old name.
+    ".log",
     ".ico", ".jpg", ".jpeg", ".map", ".pdf", ".png", ".pyc", ".sqlite3",
     ".woff", ".woff2", ".ttf", ".zip",
 }

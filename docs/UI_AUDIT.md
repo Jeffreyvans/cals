@@ -242,3 +242,71 @@ raises `FieldError` for `usable_password`, `/me/data-access/` raises a
 `FieldError` for `guardian`, and a few module URLs return 404 or 403 for roles
 that do not hold them. None are image failures and none were changed in this
 stage.
+
+## 12. Design foundation (Stage 1, 2026-12-04)
+
+Stage 1 builds on the existing navy/ivory/coral system rather than replacing it.
+No URL, permission, model or business rule changed.
+
+### Type
+
+- Figtree is now **self-hosted** in `static/fonts/figtree/` as two variable
+  WOFF2 subsets (Latin and Latin Extended, weights 400-800) with the licence in
+  `OFL.txt`. `tokens.css` declares both with `font-display: swap`, and the app,
+  public and login heads preload the Latin file. There is no third-party font
+  host anywhere in the templates or stylesheets.
+- The scale adds `--text-display`, `--leading-snug`, `--leading-relaxed`,
+  named weights and `--font-display` without renaming the existing
+  `--text-xs` … `--text-2xl` steps, so untouched pages keep working.
+- Money, counts, stat values and right-aligned table cells use
+  `font-variant-numeric: tabular-nums lining-nums` via the `--numeric` token.
+- `.eyebrow`, `.display` and `.lede` are shared editorial helpers for both the
+  signed-in and public surfaces.
+
+### Colour, shape and depth
+
+- The semantic navy/ivory/coral roles stay the only colours a component uses.
+  Legacy `--navy`, `--blue`, `--muted` and `--side-*` names remain aliases.
+- Cards settle at **16px** radius; buttons use 12px; dialogs and hero panels
+  keep the 24px step.
+- Shadows are layered — a tight contact shadow plus a wide ambient shadow — so
+  cards lift without the heavy single-shadow look. Dark mode has its own
+  layered set.
+- The default button is **navy** (primary). `ghost` is the secondary style and
+  coral is reserved for `.btn.accent` and for state meaning such as unread
+  notices, warning bars and the active navigation marker.
+
+### Layout and motion
+
+- The page shell keeps the `1200px` content width (raised to `1280px` at
+  1440px), 4/8px spacing steps and 272px navigation rail.
+- `.page > .head` is the one page-header pattern: eyebrow, title, supporting
+  line, right-aligned quick actions and a hairline rule. It was already used by
+  the role, student, parent and lecturer dashboards, so the refinement lands
+  everywhere without per-page markup.
+- Section tabs, breadcrumbs in the top bar, skeletons, toasts and empty states
+  keep their existing markup and tokens.
+- Page entry is a 250ms fade/rise; all motion is disabled under
+  `prefers-reduced-motion: reduce`.
+
+### Evidence
+
+- `docs/screens/stage1/` holds 1440px screenshots for the public login page and
+  the admin, registrar, bursar, lecturer, student and parent workspaces, plus
+  390px public/student views and one dark-mode dashboard.
+- A headless Chrome check confirmed Figtree loads from
+  `/static/fonts/figtree/figtree-latin-400-800.woff2` with no failed requests,
+  the computed card radius is 16px, the primary button is navy
+  `rgb(36, 59, 83)`, the page header rule is present and stat values report
+  `lining-nums tabular-nums`.
+- `core/tests/test_ui_assets.py::TypographyFoundationTests` protects the
+  self-hosted font, the swap rule, the absence of third-party font hosts, the
+  display/numeric tokens and the 150-250ms motion band.
+
+### Known follow-up (Stage 2 shell work)
+
+- At 768-1440px the top bar's action row is wider than its container, so the
+  Feedback button extends past the right edge and the document can scroll
+  sideways by 9-54px. The page content itself fits. This belongs to the Stage 2
+  shell/navigation redesign (progressive hiding, a compact action menu and the
+  command palette) rather than the Stage 1 type and surface foundation.

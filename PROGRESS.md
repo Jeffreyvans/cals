@@ -1778,3 +1778,98 @@ and the platform-admin sub-pages. Treat them as "consistent, not bespoke".
   static contract tests rather than visual screenshot tests.
 - Stages 1-6 of the premium redesign (foundation, shell and command palette,
   page patterns, full rollout, public site, quality) remain to be delivered.
+
+## Session 50 - Stage 1 design foundation (2026-12-04)
+
+### What changed
+
+- **Self-hosted type.** Figtree now ships as two variable WOFF2 subsets in
+  `static/fonts/figtree/` (Latin ~20 KB, Latin Extended ~10 KB, weights
+  400-800) with the SIL Open Font License in `OFL.txt`. `tokens.css` declares
+  both faces with `font-display: swap` and the standard `unicode-range` split.
+  `base.html`, `public_base.html` and `registration/login.html` preload the
+  Latin file. The font URL stays relative so hashed production storage rewrites
+  it with the stylesheet.
+- **Editorial scale.** `tokens.css` gains `--font-display`, `--text-display`,
+  `--leading-snug`, `--leading-relaxed`, named weights and the `--numeric`
+  (tabular lining numerals) token without renaming the existing
+  `--text-xs`...`--text-2xl` steps. `app.css` adds the shared `.eyebrow`,
+  `.display` and `.lede` helpers and applies tabular numerals to money, counts,
+  tables and stat values.
+- **Shape and depth.** Cards settle at a 16px radius, buttons at 12px, and
+  dialogs/hero panels keep 24px. Light and dark themes get layered
+  contact-plus-ambient shadows. The default button is navy; `.btn.accent` is the
+  only coral button, so coral keeps its state meaning.
+- **Page header.** The existing `.page > .head` markup now renders one pattern
+  everywhere: eyebrow, title, supporting line, right-aligned quick actions and
+  a hairline rule. Page entry is a 250ms fade/rise and is disabled by
+  `prefers-reduced-motion: reduce`.
+- **Auth surfaces.** The enterprise group and sponsor sign-in templates no
+  longer carry page-local inline styles; they use the shared `.auth-page` and
+  `.auth-card` surfaces already used by the rest of the product. No URL,
+  permission or form behaviour changed.
+- **Cleanup.** Deleted the superseded `static/css/landing.css`; no template or
+  test references it. Updated `docs/ASSETS.md` with the font inventory and
+  licence, and `docs/UI_AUDIT.md` with the Stage 1 record and the Stage 2 shell
+  follow-up.
+- **Tests.** Added `TypographyFoundationTests` to
+  `core/tests/test_ui_assets.py` for self-hosting, `font-display: swap`, the
+  absence of third-party font hosts, the display/numeric tokens and the
+  150-250ms motion band. The CSS reference test now resolves relative `url()`
+  paths from the stylesheet folder. The brand guard skips gitignored `*.log`
+  run artefacts, which embed the absolute checkout path and caused a false
+  positive during verification.
+
+### Evidence
+
+- `docs/screens/stage1/` holds 15 screenshots: public login at 1440 and 390,
+  the admin, registrar, bursar, lecturer, student and parent workspaces at 1440,
+  a student 390 view and one dark-mode insights page.
+- Headless Chrome against the running app confirmed Figtree loads from
+  `/static/fonts/figtree/figtree-latin-400-800.woff2` with no failed requests,
+  the computed card radius is 16px, the primary button is navy
+  `rgb(36, 59, 83)`, the page header rule is present and stat values report
+  `lining-nums tabular-nums`.
+
+### Verification
+
+- Targeted asset, public-theme and brand run (`core/tests/test_ui_assets.py`,
+  `core/tests/test_public_theme.py`, `config/tests/test_brand.py`):
+  **102 passed**.
+- Full suite: **2048 passed, 1 skipped** in 1026.78s (17:06), after the
+  log-guard fix; the preceding run was 2047 passed, 1 failed, and the single
+  failure was the brand guard reading its own UTF-8 pytest log.
+- `python -m ruff check .`: clean.
+- `python manage.py makemigrations --check --dry-run`: "No changes detected".
+- `python manage.py check`: only the expected `core.email.W001` console email
+  warning.
+
+### Manual testing steps
+
+1. Open the public login page and a signed-in dashboard. In DevTools, confirm
+   the Figtree WOFF2 request is served from this site, returns 200 and is not
+   blocked by CORS.
+2. Resize through 360, 390, 768, 1024 and 1440px. Text should wrap without
+   clipping and figures should stay aligned in tables and stat cards.
+3. Check the login page, the enterprise group/sponsor sign-in pages and a
+   settings form. Labels, inputs and the navy primary button should share the
+   same shape and spacing.
+4. Toggle dark mode on an insights page. Cards, inputs, table headers and
+   shadows should invert through the token set, not through page-local rules.
+5. Enable "reduce motion" in the OS and reload. The page should appear without
+   the 250ms rise and all transitions should complete immediately.
+6. Run `python -m pytest core/tests/test_ui_assets.py
+   core/tests/test_public_theme.py config/tests/test_brand.py`.
+
+### Known follow-up
+
+- At 768-1440px the top bar's action row is wider than its container, so the
+  Feedback button extends past the right edge and the document can scroll
+  sideways by 9-54px. This is why several full-page screenshots are slightly
+  wider than their viewport. Page content fits; the shell fix belongs to
+  Stage 2 (progressive hiding, compact actions and the command palette).
+- Some older parts of `docs/UI_AUDIT.md` and `docs/ASSETS.md` still contain
+  mojibake from an earlier encoding import. Clean them during the Stage 6
+  quality pass rather than rewriting historical records now.
+- Stages 2-6 (shell and command palette, page patterns, full rollout, public
+  site and quality) remain to be delivered.

@@ -79,8 +79,10 @@ class StaticReferenceTests(SimpleTestCase):
                 reference = reference.strip()
                 if reference.startswith(("data:", "http:", "https:", "#")):
                     continue
-                reference = reference.removeprefix("/static/")
-                if finders.find(reference) is None:
+                # Resolve relative URLs from the stylesheet's own folder, the
+                # same way the browser and collectstatic do.
+                path = _static_reference_path(reference, stylesheet.parent)
+                if path is None or not _exact_static_file(path):
                     missing.append(f"{stylesheet.relative_to(ROOT)}: {reference}")
         self.assertEqual(missing, [], "CSS assets without a file")
 
@@ -182,6 +184,62 @@ class StaticReferenceTests(SimpleTestCase):
                     if not _exact_static_file(STATIC_DIR / reference):
                         missing.append(reference)
         self.assertEqual(missing, [], "Generated landing variants without a file")
+
+
+class TypographyFoundationTests(SimpleTestCase):
+    """The stage 1 type foundation stays self-hosted and consistent.
+
+    These contracts protect the parts a screenshot cannot: the font is served
+    from ``static/fonts`` with ``font-display: swap``, no template quietly adds
+    a third-party font host, numbers line up, and motion stays in the designed
+    150-250ms band.
+    """
+
+    def setUp(self):
+        self.tokens = (STATIC_DIR / "css" / "tokens.css").read_text(encoding="utf-8")
+        self.app = (STATIC_DIR / "css" / "app.css").read_text(encoding="utf-8")
+
+    def test_figtree_is_self_hosted_and_swaps(self):
+        self.assertIn('font-family: "Figtree"', self.tokens)
+        self.assertGreaterEqual(self.tokens.count("@font-face"), 2)
+        self.assertIn("font-display: swap", self.tokens)
+        for file in (
+            "../fonts/figtree/figtree-latin-400-800.woff2",
+            "../fonts/figtree/figtree-latin-ext-400-800.woff2",
+        ):
+            with self.subTest(file=file):
+                self.assertIn(file, self.tokens)
+                path = _static_reference_path(file, STATIC_DIR / "css")
+                self.assertTrue(_exact_static_file(path))
+
+    def test_no_template_or_stylesheet_uses_a_third_party_font_host(self):
+        offenders = []
+        for path in list(TEMPLATES_DIR.rglob("*.html")) + list(
+            STATIC_DIR.glob("css/*.css")
+        ):
+            text = path.read_text(encoding="utf-8")
+            if "fonts.googleapis.com" in text or "fonts.gstatic.com" in text:
+                offenders.append(str(path.relative_to(ROOT)))
+        self.assertEqual(offenders, [], "Third-party font hosts found")
+
+    def test_editorial_scale_and_tabular_numerals_are_defined(self):
+        for token in (
+            "--font-display",
+            "--text-display",
+            "--leading-snug",
+            "--leading-relaxed",
+            "--weight-semibold",
+            "--numeric",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.tokens)
+        self.assertIn("font-variant-numeric: var(--numeric)", self.app)
+
+    def test_motion_tokens_stay_in_the_designed_band(self):
+        self.assertIn("--motion-fast: 150ms", self.tokens)
+        self.assertIn("--motion-base: 200ms", self.tokens)
+        self.assertIn("--motion-slow: 250ms", self.tokens)
+        self.assertIn("prefers-reduced-motion: reduce", self.tokens)
 
 
 class EmptyImageSourceTests(SimpleTestCase):

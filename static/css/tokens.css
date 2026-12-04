@@ -10,6 +10,33 @@
      Soft Blue #8CB9DD     White #FFFFFF
    ========================================================================== */
 
+/* Figtree is self-hosted so the interface never waits on a third-party font
+   host. The two files are variable fonts covering weights 400-800; the browser
+   picks the exact weight from the range. font-display: swap keeps text visible
+   while the file downloads. */
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../fonts/figtree/figtree-latin-400-800.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../fonts/figtree/figtree-latin-ext-400-800.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
 :root {
   color-scheme: light;
 
@@ -96,11 +123,19 @@
   --accent: var(--brand-coral);
   --accent-text: var(--brand-navy);
 
-  /* ---- type ------------------------------------------------------------ */
+  /* ---- type ------------------------------------------------------------
+     Editorial scale: one display size for public hero headlines, a tighter
+     page-title step for the application, and a small label step for metadata.
+     Weights are expressed as numbers because Figtree is a variable font. */
   --font: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
     monospace;
+  --weight-regular: 400;
+  --weight-medium: 550;
+  --weight-semibold: 650;
+  --weight-bold: 750;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
@@ -108,9 +143,15 @@
   --text-lg: 1.125rem;
   --text-xl: clamp(1.35rem, 1.2rem + 0.7vw, 1.7rem);
   --text-2xl: clamp(1.7rem, 1.45rem + 1.2vw, 2.35rem);
-  --leading-tight: 1.22;
+  --text-display: clamp(2.2rem, 1.6rem + 2.6vw, 3.6rem);
+  --leading-tight: 1.18;
+  --leading-snug: 1.38;
   --leading: 1.6;
+  --leading-relaxed: 1.72;
   --tracking-tight: -0.022em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.09em;
+  --numeric: tabular-nums lining-nums;
 
   /* ---- spacing and layout --------------------------------------------- */
   --space-1: 0.25rem;
@@ -126,18 +167,52 @@
   --topbar-h: 68px;
   --wrap: 1200px;
 
-  /* ---- shape and depth ------------------------------------------------- */
+  /* ---- shape and depth -------------------------------------------------
+     Cards settle at 16px; only dialogs and hero panels use the 24px step.
+     Shadows are layered (a tight contact shadow plus a wide ambient one) so
+     surfaces lift without the heavy single-shadow look. */
   --radius-xs: 8px;
   --radius-sm: 12px;
-  --radius: 18px;
+  --radius: 16px;
   --radius-lg: 24px;
   --radius-pill: 999px;
-  --shadow-xs: 0 1px 2px rgba(36, 59, 83, 0.06);
-  --shadow-sm: 0 2px 8px rgba(36, 59, 83, 0.07);
-  --shadow: 0 12px 32px rgba(36, 59, 83, 0.08);
-  --shadow-lg: 0 24px 64px rgba(36, 59, 83, 0.14);
+  --shadow-xs: 0 1px 2px rgba(36, 59, 83, 0.06), 0 1px 1px rgba(36, 59, 83, 0.04);
+  --shadow-sm: 0 1px 2px rgba(36, 59, 83, 0.06), 0 4px 12px rgba(36, 59, 83, 0.06);
+  --shadow: 0 2px 4px rgba(36, 59, 83, 0.05), 0 14px 34px rgba(36, 59, 83, 0.09);
+  --shadow-lg: 0 4px 8px rgba(36, 59, 83, 0.06), 0 28px 64px rgba(36, 59, 83, 0.16);
   --ring: 0 0 0 3px rgba(242, 139, 104, 0.45);
   --focus-ring: #b45232;
+  --focus-width: 3px;
+  --focus-offset: 2px;
+
+  /* ---- shell, overlays and controls ------------------------------------
+     The navigation is a fixed dark surface in both themes. These tokens keep
+     its gradient, dividers and white overlays out of component files, so a
+     change happens once and dark mode can deepen the surface without a second
+     set of selectors. */
+  --side-bg: linear-gradient(180deg, #243b53 0%, #1b3043 62%, #172a3a 100%);
+  --side-line: rgba(255, 255, 255, 0.1);
+  --side-line-strong: rgba(255, 255, 255, 0.14);
+  --side-surface: rgba(255, 255, 255, 0.07);
+  --side-surface-hover: rgba(255, 255, 255, 0.1);
+  --side-surface-strong: rgba(255, 255, 255, 0.14);
+  --side-surface-active: rgba(255, 255, 255, 0.18);
+  --side-active-surface: rgba(242, 139, 104, 0.16);
+  --side-scrollbar: rgba(255, 255, 255, 0.25);
+  --side-text-soft: rgba(255, 255, 255, 0.82);
+  --side-text-muted: rgba(255, 255, 255, 0.62);
+  --side-text-faint: rgba(255, 255, 255, 0.48);
+  --side-ink-strong: #ffffff;
+  --side-shadow: 12px 0 40px rgba(15, 32, 45, 0.12);
+  --overlay: rgba(15, 23, 42, 0.48);
+  --overlay-strong: rgba(15, 32, 45, 0.55);
+  --control-h-sm: 2rem;
+  --control-h: 2.75rem;
+  --control-h-lg: 3rem;
+  --tap-target: 2.75rem;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
 
   /* ---- motion ---------------------------------------------------------- */
   --motion-fast: 150ms;
@@ -234,12 +309,17 @@
   --accent: #f28b68;
   --accent-text: #243b53;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
-  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.45);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.2);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.26);
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.28), 0 14px 34px rgba(0, 0, 0, 0.34);
+  --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.3), 0 28px 64px rgba(0, 0, 0, 0.48);
   --ring: 0 0 0 3px rgba(242, 139, 104, 0.5);
   --focus-ring: #f2a387;
+
+  --side-bg: linear-gradient(180deg, #142431 0%, #10202b 62%, #0b1720 100%);
+  --side-shadow: 12px 0 40px rgba(0, 0, 0, 0.35);
+  --overlay: rgba(0, 0, 0, 0.55);
+  --overlay-strong: rgba(0, 0, 0, 0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {

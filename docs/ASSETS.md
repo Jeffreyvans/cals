@@ -76,8 +76,27 @@ The favicon is an SVG referenced by `{% brand_favicon_url %}`. Keep a square
 ## 3. Typography
 
 The interface uses **Figtree** with `ui-sans-serif, system-ui, Segoe UI, Roboto,
-Arial` as the fallback stack. The font is loaded by the existing stylesheet
-setup; no new font file or third-party font host is introduced by the redesign.
+Arial` as the fallback stack. Figtree is self-hosted, so no request leaves the
+site for a font host.
+
+| File | Size | Purpose |
+| --- | --- | --- |
+| `fonts/figtree/figtree-latin-400-800.woff2` | ~20 KB | Variable Latin face, weights 400-800 |
+| `fonts/figtree/figtree-latin-ext-400-800.woff2` | ~10 KB | Variable Latin Extended face |
+| `fonts/figtree/OFL.txt` | ~4 KB | SIL Open Font License for the two files |
+
+`static/css/tokens.css` declares both faces with `font-display: swap`,
+`font-weight: 400 800` and the standard Latin/Latin Extended `unicode-range`
+split. The URL is relative (`../fonts/...`) so hashed production storage
+rewrites it with the rest of the stylesheet. `base.html`, `public_base.html`
+and the login page preload the Latin file to reduce the swap window. The
+preload and the `@font-face` rules are covered by
+`core/tests/test_ui_assets.py::TypographyFoundationTests`.
+
+The display, body and small-label sizes live beside the font in
+`tokens.css` (`--text-display`, `--text-2xl` … `--text-xs`). Money, counts and
+table figures use `font-variant-numeric: tabular-nums lining-nums` through the
+`--numeric` token so columns never jump as values change.
 Monospace uses the platform UI monospace stack.
 
 Headings use tighter tracking and leading from `--tracking-tight` and
@@ -194,5 +213,6 @@ THIS SOFTWARE.
 **Chart.js** (`static/vendor/chartjs/`): MIT. The licence text ships beside the
 bundle as `static/vendor/chartjs/LICENSE.md`.
 
-**Figtree**: SIL Open Font License. Confirm the licence file that ships with the
-font build before redistributing the font files.
+**Figtree** (`static/fonts/figtree/`): SIL Open Font License 1.1. The full
+licence ships beside the font as `static/fonts/figtree/OFL.txt`. Keep the
+licence file when replacing or regenerating the WOFF2 subsets.
