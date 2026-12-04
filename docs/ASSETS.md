@@ -51,6 +51,14 @@ settings. That replaces the bundled public wordmark at runtime; SVG uploads are
 refused on purpose because an uploaded SVG can carry script. Institution logos
 are stored and resized by `core/logo.py`.
 
+An upload is used only while its file really exists in the configured media
+storage. A database row can outlive its file after a storage change or a local
+to production move, so `stored_file_exists()` checks the bucket before a URL is
+rendered. A missing platform upload falls back to the bundled wordmark and
+favicon; a missing institution logo returns no URL and the shell shows the
+institution's initials instead of a broken frame. Deleting an upload clears the
+cached existence answer.
+
 ### Replacing the wordmark
 
 1. Keep `viewBox="0 0 260 56"` and the `Vanpere` label unless the artwork needs
@@ -115,7 +123,9 @@ documents call `strip_emoji()`; HTML email icons come from the registry.
 
 - Every generated landing file is below 200 KB.
 - `scripts/build_landing_images.py` rebuilds the WebP and JPEG widths from the
-  originals. Re-run it after replacing an original.
+  originals. Re-run it after replacing an original. `build.sh` runs it before
+  `collectstatic`, so a deploy cannot reference a variant the build did not
+  produce.
 - Templates offer WebP first and fall back to JPEG, and check existence with the
   `static_exists` filter before rendering a `<picture>`.
 - Login photography is decorative and never carries information that is not

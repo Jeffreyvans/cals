@@ -1064,3 +1064,55 @@ Known follow-up: a real headless browser is not installed, so the 360/768/1024/
 1440px review is protected by static CSS/JS contract tests plus the manual steps
 in `PROGRESS.md`, not an automated screenshot test. Add Playwright (or an
 equivalent) before treating the layout as permanently regression-tested.
+
+## PHASE 23 - Staged premium UI redesign (session 49, 2026-12-04)
+Status: Stage 0 complete; Stages 1-6 not started. Presentation only; no URL,
+permission, model or business rule changes.
+
+### Stage 0 - production image audit and missing-image guard
+- [x] Reproduced the missing-image report with `DEBUG=False`, production static
+  storage and `STORAGE_BACKEND=s3` backed by a dummy bucket; crawled 600 page
+  views across the public pages and all six signed-in roles.
+- [x] Final crawl: **8 unique static image URLs, 0 image 404s, 0 empty image
+  sources or favicon links**. No image URL 404s remain to list. The visible
+  failure was an empty `href`/`src`, not a missing file: empty
+  `brand_logo_public`, `brand_logo_app` and `brand_favicon` settings overrode
+  the bundled defaults, and institution logo paths could outlive their files.
+- [x] Checked `.gitignore`, untracked files, Linux filename case, generated
+  landing variants and `build.sh`, hashed names, local-only media, WhiteNoise
+  and the service-worker shell. Committed image filenames are lowercase and
+  every template/CSS/brand/manifest reference matches their case.
+- [x] Use an uploaded platform logo only when its stored file exists; add a
+  cached `stored_file_exists()` check and clear it when an upload is deleted.
+  Institution logos and platform previews return no URL for a missing file.
+- [x] Hide a broken `img[data-image-fallback]` and reveal its designed fallback;
+  the sidebar shows institution initials. Removed hard-coded `src=""` previews
+  from institution settings and the setup wizard.
+- [x] `build.sh` regenerates the responsive landing images before
+  `collectstatic`, so a deploy cannot reference a variant it did not build.
+- [x] Regression tests: `config/tests/test_brand.py`,
+  `core/tests/test_ui_assets.py`, plus rendered-page checks in
+  `core/tests/test_logo.py` and `core/tests/test_wizard.py`.
+- [x] Verification: full suite **2044 passed, 1 skipped**, `ruff check .` clean
+  and `makemigrations --check --dry-run` reports no changes; details in
+  `PROGRESS.md` and `docs/UI_AUDIT.md`.
+
+Known follow-up: the crawl also exposed unrelated page errors (`usable_password`
+on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
+404/403 module URLs). They are not image failures and were not changed here.
+
+### Remaining stages
+- [ ] Stage 1 - design foundation: tokens, type, spacing, motion and shared
+  component contracts (build on the existing Phase 21 system, remove obsolete
+  CSS rather than layering a second theme).
+- [ ] Stage 2 - shell and navigation: every role's top bar, sidebar, menus,
+  breadcrumbs, search and a keyboard-accessible command palette.
+- [ ] Stage 3 - reusable page patterns: list, detail, form, empty, error,
+  loading, confirmation and reporting layouts used by every module.
+- [ ] Stage 4 - rollout: give every signed-in role and page a bespoke pass,
+  remove older-style pages and record the result in `docs/UI_AUDIT.md`.
+- [ ] Stage 5 - public marketing site: honest, local-asset pages with no
+  invented customers, numbers, awards or prices.
+- [ ] Stage 6 - quality: WCAG 2.1 AA, 360/768/1024/1440px, dark mode,
+  performance budgets, low-data mode, hashed assets, service-worker cache bump,
+  no emoji, before/after screenshots in `docs/screens`, final report.

@@ -9,6 +9,7 @@ that card carries the accessible table fallback.
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -24,6 +25,38 @@ STATIC_DIR = ROOT / "static"
 STATIC_TAG_RE = re.compile(r"{%\s*static\s+['\"]([^'\"]+)['\"]\s*%}")
 HARD_CODED_STATIC_RE = re.compile(r"/static/([A-Za-z0-9_./-]+)")
 CSS_URL_RE = re.compile(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)")
+EMPTY_IMAGE_SRC_RE = re.compile(r"<img\b[^>]*\bsrc\s*=\s*\"\"", re.I | re.S)
+
+
+def _exact_static_file(path):
+    """True when ``path`` exists with exactly this filename case.
+
+    ``Path.exists`` is case-insensitive on Windows, so a template that points
+    at ``Logo.svg`` can pass locally and 404 on a Linux container. Walk the
+    static tree one component at a time and compare the real directory names.
+    """
+    try:
+        relative = path.relative_to(STATIC_DIR)
+    except ValueError:
+        return False
+    current = STATIC_DIR
+    for part in relative.parts:
+        if not current.is_dir():
+            return False
+        names = {entry.name for entry in current.iterdir()}
+        if part not in names:
+            return False
+        current = current / part
+    return current.is_file()
+
+
+def _static_reference_path(reference, base=STATIC_DIR):
+    reference = reference.strip()
+    if reference.startswith("/static/"):
+        reference = reference.removeprefix("/static/")
+    elif reference.startswith("/"):
+        return None
+    return Path(os.path.normpath(base / reference))
 
 
 class StaticReferenceTests(SimpleTestCase):
@@ -64,6 +97,119 @@ class StaticReferenceTests(SimpleTestCase):
         ]
         missing = [asset for asset in assets if finders.find(asset) is None]
         self.assertEqual(missing, [], "Brand assets without a file")
+
+    def test_template_references_match_the_committed_filename_case(self):
+        wrong_case = []
+        for template in sorted(TEMPLATES_DIR.rglob("*.html")):
+            text = template.read_text(encoding="utf-8")
+            references = STATIC_TAG_RE.findall(text)
+            references += [
+                f"img/{rest}" if not rest.startswith("img/") else rest
+                for rest in HARD_CODED_STATIC_RE.findall(text)
+            ]
+            for reference in references:
+                if finders.find(reference) is None:
+                    continue
+                path = _static_reference_path(reference)
+                if path is None or not _exact_static_file(path):
+                    wrong_case.append(
+                        f"{template.relative_to(ROOT)}: {reference}"
+                    )
+        self.assertEqual(
+            wrong_case,
+            [],
+            "Static references whose filename case differs from the file on disk",
+        )
+
+    def test_css_references_match_the_committed_filename_case(self):
+        wrong_case = []
+        for stylesheet in sorted(STATIC_DIR.glob("css/*.css")):
+            text = stylesheet.read_text(encoding="utf-8")
+            for reference in CSS_URL_RE.findall(text):
+                reference = reference.strip()
+                if reference.startswith(("data:", "http:", "https:", "#")):
+                    continue
+                # Relative URLs such as ../img/foo.svg resolve from the
+                # stylesheet's own folder; /static/... starts at STATIC_DIR.
+                path = _static_reference_path(reference, stylesheet.parent)
+                if path is None:
+                    continue
+                if not _exact_static_file(path):
+                    wrong_case.append(
+                        f"{stylesheet.relative_to(ROOT)}: {reference}"
+                    )
+        self.assertEqual(
+            wrong_case,
+            [],
+            "CSS references whose filename case differs from the file on disk",
+        )
+
+    def test_brand_and_manifest_assets_match_the_committed_filename_case(self):
+        assets = [
+            brand.LOGO_PUBLIC,
+            brand.LOGO_APP,
+            brand.LOGO_MARIGOLD,
+            brand.FAVICON,
+        ]
+        manifest = json.loads((STATIC_DIR / "manifest.json").read_text(encoding="utf-8"))
+        assets += [
+            icon["src"].removeprefix("/static/") for icon in manifest["icons"]
+        ]
+        wrong_case = [
+            asset
+            for asset in assets
+            if finders.find(asset) is not None
+            and not _exact_static_file(STATIC_DIR / asset)
+        ]
+        self.assertEqual(
+            wrong_case,
+            [],
+            "Brand or manifest filenames that differ from the disk case",
+        )
+
+    def test_every_generated_landing_variant_exists(self):
+        import importlib.util
+
+        path = ROOT / "scripts" / "build_landing_images.py"
+        spec = importlib.util.spec_from_file_location("build_landing_images", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        missing = []
+        for stem, widths in module.IMAGES.items():
+            for width in widths:
+                for extension in ("webp", "jpg"):
+                    reference = f"img/landing/{stem}-{width}.{extension}"
+                    if not _exact_static_file(STATIC_DIR / reference):
+                        missing.append(reference)
+        self.assertEqual(missing, [], "Generated landing variants without a file")
+
+
+class EmptyImageSourceTests(SimpleTestCase):
+    def test_no_template_hard_codes_an_empty_image_source(self):
+        offenders = []
+        for template in sorted(TEMPLATES_DIR.rglob("*.html")):
+            text = template.read_text(encoding="utf-8")
+            if EMPTY_IMAGE_SRC_RE.search(text):
+                offenders.append(str(template.relative_to(ROOT)))
+        self.assertEqual(offenders, [], "Templates that emit src=\"\"")
+
+    def test_the_setup_preview_only_sets_a_source_when_one_exists(self):
+        text = (TEMPLATES_DIR / "core" / "setup_wizard.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(
+            '{% if logo_preview %} src="{{ logo_preview }}"{% endif %}',
+            text,
+        )
+        self.assertNotIn(
+            '<img class="logo-preview" src="{{ logo_preview }}"',
+            text,
+        )
+        self.assertNotIn(
+            '<img class="logo-preview" id="wizard-logo-preview" '
+            'src="{{ logo_preview }}"',
+            text,
+        )
 
 
 class LowDataStyleTests(SimpleTestCase):

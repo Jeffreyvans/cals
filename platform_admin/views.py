@@ -1884,7 +1884,7 @@ def announcements(request):
 def settings_view(request):
     from config.brand import clear_logo_cache
     from core.platform_logo import process_platform_logo, remove_platform_logo
-    from core.uploads import media_url
+    from core.uploads import media_url, stored_file_exists
 
     keys = ["email", "branding", "legal", "support"]
     logo_keys = ["logo_public", "logo_app", "favicon"]
@@ -1919,7 +1919,13 @@ def settings_view(request):
     logos = {}
     for key in logo_keys:
         row = (PlatformSetting.get(f"brand_{key}", {}) or {})
-        logos[key] = media_url(row.get("value", ""))
+        path = row.get("value", "")
+        # A setting can outlive its file (for example after a storage change).
+        # Only show a preview when the upload really exists, so the settings
+        # screen never renders a broken image.
+        logos[key] = (
+            media_url(path) if path and stored_file_exists(path) else ""
+        )
     return render(
         request,
         "platform_admin/settings.html",

@@ -18,6 +18,11 @@ pip install -r requirements.txt || fail "could not install Python requirements"
 # web process when the build exits non-zero.
 python manage.py migrate --noinput || fail "database migration failed; see the Django traceback above"
 
+# Rebuild the responsive landing images from their committed originals. The
+# generated variants are committed too, but regenerating here means a deploy can
+# never ship a template that references a variant the build did not produce.
+python scripts/build_landing_images.py || fail "could not build the responsive landing images"
+
 python manage.py collectstatic --noinput || fail "collectstatic failed"
 
 # Create or repair the main platform administrator. This is idempotent and

@@ -478,8 +478,39 @@
     );
   }
 
+  /* ------------------------------------------------------------------
+     Images: a missing upload must never leave an empty frame. A broken
+     picture is hidden and its designed fallback (typically initials) is
+     revealed. Static artwork is checked by the asset tests; this covers a
+     database path whose file was not uploaded to production storage.
+     ------------------------------------------------------------------ */
+  function revealImageFallback(image) {
+    image.hidden = true;
+    var holder = image.closest("[data-image-fallback]");
+    if (holder) holder.classList.add("image-missing");
+  }
+
+  function setUpImageFallbacks() {
+    document.addEventListener(
+      "error",
+      function (event) {
+        var image = event.target;
+        if (!image || image.tagName !== "IMG") return;
+        if (!image.hasAttribute("data-image-fallback")) return;
+        revealImageFallback(image);
+      },
+      true
+    );
+    Array.prototype.slice
+      .call(document.querySelectorAll("img[data-image-fallback]"))
+      .forEach(function (image) {
+        if (image.complete && image.naturalWidth === 0) revealImageFallback(image);
+      });
+  }
+
   function boot() {
     setUpTheme();
+    setUpImageFallbacks();
     setUpDialogs();
     setUpDropdowns();
     setUpToasts();

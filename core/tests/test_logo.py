@@ -405,6 +405,13 @@ class BrandingSettingsTests(MediaTestCase):
         self.assertContains(resp, "Logo and branding")
         self.assertContains(resp, 'name="logo"')
 
+    def test_the_branding_page_never_renders_an_empty_image_source(self):
+        self.client.force_login(self.admin)
+        resp = self.client.get(reverse("institution_settings"))
+        self.assertNotRegex(
+            resp.content.decode(), r'<img[^>]*\bsrc\s*=\s*""'
+        )
+
     def test_branding_only_touches_the_users_own_institution(self):
         self.client.force_login(self.other_admin)
         self.client.post(reverse("institution_settings"), {

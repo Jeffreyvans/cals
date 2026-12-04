@@ -357,3 +357,39 @@ def media_url(name):
         return default_storage.url(name)
     except Exception:  # pragma: no cover - a broken storage must not 500 a page
         return ""
+
+
+def stored_file_exists(name):
+    """True when ``name`` really exists in the configured media storage.
+
+    Production uploads live in an S3-compatible bucket while the database may
+    still contain a path copied from a local development machine. Rendering a
+    URL for a file that is not there produces a broken image, so callers that
+    have a designed fallback (the institution's initials, the bundled platform
+    wordmark) ask this first. The answer is cached briefly because a page can
+    ask about the same logo several times.
+    """
+    if not name:
+        return False
+    from django.core.cache import cache
+    from django.core.files.storage import default_storage
+
+    key = f"vanpere.storage.exists.{name}"
+    cached = cache.get(key)
+    if cached is not None:
+        return bool(cached)
+    try:
+        exists = bool(default_storage.exists(name))
+    except Exception:  # pragma: no cover - storage outage must not 500 a page
+        exists = False
+    cache.set(key, exists, 300)
+    return exists
+
+
+def forget_stored_file(name):
+    """Drop the cached existence answer for a file that was just deleted."""
+    if not name:
+        return
+    from django.core.cache import cache
+
+    cache.delete(f"vanpere.storage.exists.{name}")

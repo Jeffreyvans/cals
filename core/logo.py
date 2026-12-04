@@ -18,7 +18,13 @@ from django.core.files.storage import default_storage
 from django.utils.text import slugify
 from PIL import Image
 
-from core.uploads import IMAGE_MAX_BYTES, image_bytes, open_image
+from core.uploads import (
+    IMAGE_MAX_BYTES,
+    forget_stored_file,
+    image_bytes,
+    open_image,
+    stored_file_exists,
+)
 
 # The largest file an administrator may upload.
 MAX_BYTES = 2 * 1024 * 1024
@@ -113,6 +119,7 @@ def _delete_files(names):
             default_storage.delete(name)
         except Exception:  # pragma: no cover - a missing file must not stop a save
             pass
+        forget_stored_file(name)
 
 
 def _delete_stored(institution):
@@ -177,6 +184,11 @@ def _png_name(institution):
 
 def _url_for(name):
     if not name:
+        return ""
+    # A database row may point at a file uploaded on a developer machine. The
+    # file is not in production storage, so return nothing and let the caller
+    # render the institution's initials instead of a broken image.
+    if not stored_file_exists(name):
         return ""
     try:
         return default_storage.url(name)

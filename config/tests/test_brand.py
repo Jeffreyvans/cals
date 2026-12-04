@@ -20,19 +20,34 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.template.loader import render_to_string
+from django.templatetags.static import static
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
 from academics import documents as academic_documents
 from admissions import documents as admission_documents
-from config.brand import COMPANY_NAME, POWERED_BY, PRODUCT_NAME, SUPPORT_EMAIL, TAGLINE
+from config import brand as brand_module
+from config.brand import (
+    COMPANY_NAME,
+    POWERED_BY,
+    PRODUCT_NAME,
+    SUPPORT_EMAIL,
+    TAGLINE,
+    clear_logo_cache,
+    values,
+)
 from core.branding import primary_colour
 from core.document_header import header_context, platform_attribution
 from core.middleware import OldDomainRedirectMiddleware
 from core.models import Institution
 from finance import invoices, receipts, statements
 from operations import documents as operation_documents
+from platform_admin.models import PlatformSetting
+
+User = get_user_model()
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -222,3 +237,60 @@ class BrandGuardTests(TestCase):
             response = OldDomainRedirectMiddleware(lambda _request: None)(request)
         self.assertEqual(response.status_code, 301)
         self.assertEqual(response["Location"], "https://vanpere.example/old/path/?x=1")
+
+
+class BundledBrandFallbackTests(TestCase):
+    """A missing platform upload must fall back to the checked-in artwork.
+
+    This is the production failure the stage-0 audit found: an empty
+    ``brand_logo*``/``brand_favicon`` setting overrode the bundled paths, so
+    every page rendered ``<link rel="icon" href="">`` and an empty image frame.
+    """
+
+    def setUp(self):
+        cache.clear()
+        clear_logo_cache()
+        self.addCleanup(cache.clear)
+        self.addCleanup(clear_logo_cache)
+
+    def test_empty_or_missing_uploads_keep_the_bundled_assets(self):
+        for value in ("", "platform/logos/missing.webp"):
+            with self.subTest(value=value or "empty"):
+                for name in ("logo_public", "logo_app", "favicon"):
+                    PlatformSetting.set(f"brand_{name}", {"value": value})
+                clear_logo_cache()
+                data = values()
+                self.assertEqual(data["logo_public"], brand_module.LOGO_PUBLIC)
+                self.assertEqual(data["logo_app"], brand_module.LOGO_APP)
+                self.assertEqual(data["favicon"], brand_module.FAVICON)
+
+    def test_public_pages_never_emit_an_empty_favicon_or_image_source(self):
+        for url in (reverse("login"), reverse("about"), reverse("privacy_notice")):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                body = response.content.decode()
+                self.assertNotIn('rel="icon" href=""', body)
+                self.assertIn(
+                    f'href="{static(brand_module.FAVICON)}"',
+                    body,
+                )
+                self.assertNotRegex(body, r'<img\b[^>]*\bsrc=""')
+
+    def test_signed_in_shell_uses_the_bundled_favicon(self):
+        institution = Institution.objects.create(
+            name="Brand Fallback College", slug="brand-fallback", type="college"
+        )
+        user = User.objects.create_user(
+            "brand-fallback-admin",
+            password="Str0ngPassw0rd",
+            role="admin",
+            institution=institution,
+        )
+        self.client.force_login(user)
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        self.assertNotIn('rel="icon" href=""', body)
+        self.assertIn(f'href="{static(brand_module.FAVICON)}"', body)
+        self.assertNotRegex(body, r'<img\b[^>]*\bsrc=""')

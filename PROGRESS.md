@@ -1,6 +1,6 @@
 # PROGRESS.md
 
-Started: 2026-10-21. Session 1. Last updated: 2026-12-03 (session 48, per-account permission overrides and roles layout complete).
+Started: 2026-10-21. Session 1. Last updated: 2026-12-04 (session 49, Stage 0 production image audit complete).
 
 ## Summary of existing state (read)
 - Apps: `accounts` (User with role admin/registrar/bursar/lecturer/student/parent + `role_required`), `academics` (Programme/Course/Enrollment/Attendance/Activity/Announcement/TimetableEntry/SchoolClass/Subject/AcademicYear/Term/ExamSitting/GradeBand/Guardian + balances_by_student, student search API, portals for student/parent/lecturer), `finance` (Invoice/Payment/Waiver/MoneyLog with overpayment/waiver guards + receipt numbers, audit + reports + exports).
@@ -1675,3 +1675,106 @@ and the platform-admin sub-pages. Treat them as "consistent, not bespoke".
   permanently regression-tested.
 - Overrides intentionally do not replace role management: a broad change should
   still be made on the role so the reason and audit trail stay simple.
+
+## Session 49 - Stage 0 production image audit (2026-12-04)
+
+### What was found
+
+- The missing-image report was reproduced with `DEBUG=False`, the production
+  static settings and `STORAGE_BACKEND=s3` backed by a dummy bucket. A crawl of
+  the public pages and all six signed-in roles produced **600 page views, 8
+  unique static image URLs, 0 image 404s and 0 empty image sources or favicon
+  links**. There is no remaining image URL to list as a 404.
+- The visible failure was an empty attribute, not a missing file.
+  `config.brand._uploaded_logos()` returned empty strings for
+  `logo_public`, `logo_app` and `favicon` when their settings rows were empty,
+  and those empty values replaced the bundled defaults. Every page therefore
+  emitted `<link rel="icon" href="">` and, where a template used the value,
+  an empty image source.
+- An institution logo row could also point at a file uploaded on another
+  machine. Production storage did not contain it, so the page rendered a broken
+  image frame with no fallback.
+- The asset audit checked `.gitignore`, untracked files, Linux filename case,
+  the generated landing variants and `build.sh`, hashed names, local-only media,
+  WhiteNoise and the service-worker shell. Committed image filenames are
+  lowercase and hyphenated, and every template, CSS, brand-constant and
+  manifest reference matches the committed case.
+- `staticfiles.json` stores backslashes on Windows. The production crawl
+  normalised them to `/` before requesting a hashed URL; application templates
+  already go through `{% static %}`, so this was a test-harness detail, not a
+  shipped bug.
+
+### What changed
+
+- `config/brand.py` now applies an uploaded brand file only when the stored file
+  exists. An absent or missing upload keeps the checked-in public wordmark,
+  signed-in wordmark and favicon.
+- `core/uploads.py` adds `stored_file_exists()` (a five-minute cached storage
+  check) and `forget_stored_file()` (called when an upload is deleted).
+- `core/logo.py` returns an empty institution-logo URL when the stored file is
+  absent, and `platform_admin/views.py` guards its settings previews the same
+  way. The sidebar then reveals the institution initials instead of a broken
+  image.
+- `static/js/components.js` hides any failed `img[data-image-fallback]` and
+  adds `.image-missing` to its holder; `static/css/app.css` reveals the
+  designed fallback (the sidebar initials) and hides the empty frame.
+- `templates/base.html` marks the sidebar image and renders the initials
+  fallback alongside it. `templates/core/institution_settings.html` and
+  `templates/core/setup_wizard.html` no longer emit `src=""` when no preview
+  exists.
+- `build.sh` runs `scripts/build_landing_images.py` before `collectstatic`, so
+  the responsive variants are rebuilt on every deploy rather than trusted from
+  an earlier commit.
+- Tests added or extended:
+  - `config/tests/test_brand.py`: empty and missing uploads keep the bundled
+    assets; public and signed-in pages never emit an empty favicon or image
+    source.
+  - `core/tests/test_ui_assets.py`: exact filename case in templates, CSS,
+    brand constants and manifest; every generated landing variant exists; no
+    template hard-codes `src=""`; the setup preview is guarded.
+  - `core/tests/test_logo.py` and `core/tests/test_wizard.py`: the rendered
+    branding page and wizard never emit an empty image source.
+- `docs/UI_AUDIT.md` records the production crawl and fallback rules;
+  `docs/ASSETS.md` documents the storage existence check and the build-time
+  landing-image rebuild.
+
+### Verification
+
+- Production-mode crawl: **600 page views, 8 unique static image URLs, 0
+  image 404s, 0 empty image references**.
+- Targeted brand and asset run (`config/tests/test_brand.py` plus
+  `core/tests/test_ui_assets.py`): **29 passed**.
+- Full suite: **2044 passed, 1 skipped** in 884.98s (14:44).
+- `python -m ruff check .`: clean.
+- `python manage.py makemigrations --check --dry-run`: "No changes detected".
+- `python manage.py check`: only the expected `core.email.W001` console email
+  warning.
+
+### Manual testing steps
+
+1. Run the app with `DEBUG=False`, `STORAGE_BACKEND=s3` and the production
+   static settings (dummy credentials are enough for a local crawl). Open a
+   public page, the login page and several signed-in role pages.
+2. Confirm the browser tab shows the bundled favicon and no page contains
+   `href=""` or `<img src="">`.
+3. In Platform settings, clear a brand upload or point it at a file that is not
+   in the bucket. Confirm the bundled wordmark/favicon appears, not an empty
+   frame. Upload a real file and confirm it takes over.
+4. In Institution settings, remove the logo file from storage while keeping the
+   database path. Confirm the sidebar shows the institution initials and the
+   settings preview is empty rather than broken.
+5. Replace a landing original and run `scripts/build_landing_images.py`
+   (or `build.sh`). Confirm the template's variants exist and the page loads.
+6. Run `python -m pytest config/tests/test_brand.py core/tests/test_ui_assets.py
+   core/tests/test_logo.py core/tests/test_wizard.py`.
+
+### Known follow-up
+
+- The crawl exposed unrelated page errors that Stage 0 did not touch: the
+  Django admin add-user page raises `FieldError` for `usable_password`,
+  `/me/data-access/` raises a `FieldError` for `guardian`, and a few module URLs
+  return 404 or 403 for roles that do not hold them.
+- No headless browser is installed, so the asset checks are HTTP crawls and
+  static contract tests rather than visual screenshot tests.
+- Stages 1-6 of the premium redesign (foundation, shell and command palette,
+  page patterns, full rollout, public site, quality) remain to be delivered.

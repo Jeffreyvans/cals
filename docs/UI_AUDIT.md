@@ -197,3 +197,48 @@ Signed-in HTML is never cached. See `docs/ASSETS.md` for the asset inventory.
   inherit the system and should be checked page by page before a public launch.
 - The brand wordmark and favicon are still placeholders on the new palette. The
   final approved artwork should replace the files listed in `docs/ASSETS.md`.
+
+## 11. Production image audit (Stage 0, 2026-12-04)
+
+The missing-image report was reproduced with `DEBUG=False`, the production
+static settings and `STORAGE_BACKEND=s3` backed by a dummy bucket, then crawled
+across the public pages and all six signed-in roles: **600 page views, 8 unique
+static image URLs, 0 image 404s and 0 empty image sources or favicon links**.
+
+The visible failure was not a 404. `config.brand._uploaded_logos()` merged empty
+`brand_logo_public`, `brand_logo_app` and `brand_favicon` settings over the
+bundled defaults, so every page emitted `<link rel="icon" href="">`. An
+institution logo whose database path pointed at a file that was never copied to
+production storage produced a broken frame for the same reason. The audit also
+checked `.gitignore`, untracked files, Linux filename case, the generated
+landing variants, hashed names, local-only media and the service-worker shell;
+the committed filenames are lowercase and every static reference matches their
+case.
+
+The fixes are presentation-only:
+
+- A platform upload replaces the bundled artwork only when the stored file
+  exists. Missing uploads fall back to the checked-in wordmark and favicon.
+- `core.uploads.stored_file_exists()` caches a storage existence check, and
+  `forget_stored_file()` clears it when an upload is deleted.
+- Institution logo URLs are empty when the file is absent, so the sidebar
+  reveals the institution initials through the shared image fallback.
+- Any `img[data-image-fallback]` that fails to load is hidden and its designed
+  fallback is revealed. Institution settings and the setup wizard no longer
+  hard-code `src=""`, and platform settings previews are guarded the same way.
+- `build.sh` regenerates the responsive landing variants before
+  `collectstatic`, so a deploy cannot ship a reference to a variant it did not
+  build.
+
+Regression tests: `config/tests/test_brand.py` (empty and missing uploads keep
+the bundled assets; public and signed-in pages never emit an empty favicon or
+`img` source), `core/tests/test_ui_assets.py` (exact filename case in templates,
+CSS, brand constants and manifest; every generated landing variant exists; no
+template hard-codes an empty image source), plus rendered-page checks in
+`core/tests/test_logo.py` and `core/tests/test_wizard.py`.
+
+The crawl also exposed unrelated page errors: the Django admin add-user page
+raises `FieldError` for `usable_password`, `/me/data-access/` raises a
+`FieldError` for `guardian`, and a few module URLs return 404 or 403 for roles
+that do not hold them. None are image failures and none were changed in this
+stage.

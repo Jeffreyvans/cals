@@ -126,6 +126,13 @@ class WizardAccessTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Set up a new institution")
 
+    def test_the_wizard_never_renders_an_empty_image_source(self):
+        self.client.force_login(self.platform)
+        resp = self.client.get(reverse("setup_wizard"))
+        self.assertNotRegex(
+            resp.content.decode(), r'<img[^>]*\bsrc\s*=\s*""'
+        )
+
     def test_the_school_admin_has_no_permission_to_create_institutions(self):
         from core.access import user_has_code
 

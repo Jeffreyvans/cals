@@ -136,17 +136,24 @@ def _uploaded_logos() -> dict:
                 key__in=[f"brand_{name}" for name in missing]
             )
             by_key = {row.key: row for row in rows}
-            from core.uploads import media_url
+            from core.uploads import media_url, stored_file_exists
 
             for name in missing:
                 row = by_key.get(f"brand_{name}")
                 path = (row.value or {}).get("value", "") if row else ""
-                cached[_UPLOADED_LOGO_CACHE_PREFIX + name] = media_url(path) if path else ""
+                cached[_UPLOADED_LOGO_CACHE_PREFIX + name] = (
+                    media_url(path) if path and stored_file_exists(path) else ""
+                )
             cache.set_many(cached, 300)
-        return {
-            name: cached.get(_UPLOADED_LOGO_CACHE_PREFIX + name, "")
-            for name in _UPLOADED_LOGO_KEYS
-        }
+        # An upload only replaces the bundled artwork when the file really is
+        # there. An empty value means "use the checked-in placeholder", so the
+        # favicon and wordmark are never rendered as an empty frame.
+        effective = {}
+        for name in _UPLOADED_LOGO_KEYS:
+            value = cached.get(_UPLOADED_LOGO_CACHE_PREFIX + name, "")
+            if value:
+                effective[name] = value
+        return effective
     except Exception:  # pragma: no cover - no database during startup/migrations
         return {}
 

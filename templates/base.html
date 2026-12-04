@@ -18,11 +18,12 @@
   <div class="side-overlay" id="sideOverlay" aria-hidden="true"></div>
   <aside class="side" id="side" aria-label="Main navigation">
     {% institution_logo INSTITUTION_OBJECT 64 as sidebar_logo %}
-    <div class="brand">
+    <div class="brand" data-image-fallback>
       {% if sidebar_logo %}
-        <span class="brand-mark logo"><img src="{{ sidebar_logo }}" alt="{{ INSTITUTION }} logo"></span>
-      {% elif INSTITUTION_OBJECT %}
-        <span class="brand-mark initials" aria-hidden="true">{{ INSTITUTION_OBJECT.initials }}</span>
+        <span class="brand-mark logo"><img src="{{ sidebar_logo }}" alt="{{ INSTITUTION }} logo" data-image-fallback></span>
+      {% endif %}
+      {% if INSTITUTION_OBJECT %}
+        <span class="brand-mark initials brand-fallback{% if sidebar_logo %} is-hidden{% endif %}" aria-hidden="true">{{ INSTITUTION_OBJECT.initials }}</span>
       {% else %}
         <span class="brand-mark" aria-hidden="true">{% icon "graduation" %}</span>
       {% endif %}

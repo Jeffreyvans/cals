@@ -34,7 +34,7 @@
     <p><label>Logo
       <input type="file" name="logo" accept="image/png,image/jpeg,image/webp">
       <span class="helptext">PNG, JPG or WebP. At least 200×200 pixels and no larger than 2 MB.</span></label></p>
-    <p><img class="logo-preview" src="{{ logo_preview }}" alt="Current logo" width="96" height="96" {% if not logo_preview %}hidden{% endif %}></p>
+    <p><img class="logo-preview"{% if logo_preview %} src="{{ logo_preview }}"{% endif %} alt="Current logo" width="96" height="96" {% if not logo_preview %}hidden{% endif %}></p>
 
   {% elif step == "institution_details" %}
     <p><label>Tagline<input name="tagline" value="{{ form.tagline|default:'' }}" maxlength="200" autofocus></label></p>
@@ -98,7 +98,7 @@
     <p><label>Logo
       <input type="file" name="logo" id="wizard-logo" accept="image/png,image/jpeg,image/webp">
       <span class="helptext">PNG, JPG or WebP. At least 200×200 pixels and no larger than 2 MB.</span></label></p>
-    <p><img class="logo-preview" id="wizard-logo-preview" src="{{ logo_preview }}" alt="Logo preview" width="96" height="96" {% if not logo_preview %}hidden{% endif %}></p>
+    <p><img class="logo-preview" id="wizard-logo-preview"{% if logo_preview %} src="{{ logo_preview }}"{% endif %} alt="Logo preview" width="96" height="96" {% if not logo_preview %}hidden{% endif %}></p>
     <p><label>Primary colour
       <input name="primary_color" value="{{ form.primary_color|default:'#1E3A8A' }}" maxlength="20" placeholder="#1E3A8A">
       <span class="helptext">The sidebar colour. Text stays readable whatever you choose.</span></label></p>

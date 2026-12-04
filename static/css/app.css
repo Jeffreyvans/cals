@@ -244,6 +244,20 @@ summary:focus-visible {
   letter-spacing: 0.02em;
 }
 
+/* A logo row keeps its shape when the uploaded file is missing: the image is
+   hidden by the shared fallback script and the initials take its place. */
+.brand-fallback.is-hidden {
+  display: none;
+}
+
+.brand.image-missing .brand-fallback.is-hidden {
+  display: inline-grid;
+}
+
+[data-image-fallback] img.image-missing {
+  display: none;
+}
+
 .logo-preview {
   display: flex;
   align-items: center;

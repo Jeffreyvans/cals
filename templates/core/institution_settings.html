@@ -47,7 +47,7 @@
     {% if logo_url %}
       <img id="settings-logo-preview" src="{{ logo_url }}" alt="{{ inst.name }} logo">
     {% else %}
-      <img id="settings-logo-preview" src="" alt="" hidden>
+      <img id="settings-logo-preview" alt="" hidden>
       <span class="brand-initials" id="settings-logo-initials" style="background:{% institution_brand_colour inst %};color:{% institution_brand_text inst %}">{{ inst.initials }}</span>
     {% endif %}
   </div>
