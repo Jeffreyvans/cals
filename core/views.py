@@ -72,6 +72,7 @@ SHELL_FILES = (
     "js/offline-snapshot.js",
     "js/prepaint.js",
     "js/navigation.js",
+    "js/command-palette.js",
 )
 SHELL_ROUTES = ("/errors/catalogue.js", "/offline/")
 

@@ -1138,17 +1138,39 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
   `makemigrations --check --dry-run` reports no changes. Details in
   `PROGRESS.md` and `docs/UI_AUDIT.md`.
 
-Known follow-up (Stage 2): the top bar's action row overflows its container by
-9-54px at 768-1440px, so the Feedback button sits past the right edge and the
-document can scroll sideways. Page content itself fits. This belongs to the
-Stage 2 shell/navigation work (progressive hiding, compact actions and the
-command palette), not the Stage 1 foundation.
+### Stage 2 (this session) — delivered
+- [x] Top bar overflow fixed: the shell is a single non-wrapping row with
+  min-width guards, closed `<details>` panels are removed from layout flow, and
+  the quick-actions panel is right-aligned/viewport-bounded so no signed-in page
+  scrolls horizontally at 360/390/768/1024/1440.
+- [x] Breadcrumb rebuilt as a semantic nav (`aria-label="Breadcrumb"`) with
+  icon, workspace kicker and hierarchy trail; the platform footer lost its
+  inline style.
+- [x] Command palette added as progressive enhancement: the existing global
+  search form remains the no-JS fallback (`action`/`name="q"` preserved), small
+  screens get a plain search link when JS is unavailable, and the JS-enhanced
+  dialog (`Ctrl/Cmd+K`, arrows/Home/End, Enter, Escape, focus restore,
+  `aria-activedescendant`) collects sidebar links, quick actions, profile,
+  feedback and a theme action from the DOM. Global search row is only shown when
+  `search.global` is present.
+- [x] Dropdowns enhanced for keyboard/ARIA (`aria-haspopup`, `aria-expanded`,
+  Escape closes and restores focus, outside click closes, one open at a time).
+- [x] Regression tests: `core/tests/test_command_palette.py` (18 tests) covers
+  rendered fallback/ARIA contract, permission gate, no-inline-script boundary,
+  keyboard contract, DOM-collection behaviour, overflow/CSS breakpoints and
+  reduced motion. Existing `core/tests/test_navigation_shell.py`,
+  `core/tests/test_ui_assets.py` and `config/tests/test_brand.py` still pass.
+- [x] Evidence: screenshots in `docs/screens/stage2/` (`topbar-1440/768/390`,
+  `palette-open`, `palette-filtering`, `palette-dark`, `palette-mobile`).
+  Headless Playwright confirmed all six roles have `scrollWidth == innerWidth`
+  at 360/390/768/1024/1440 on representative pages, and the no-JS mobile shell
+  exposes the plain search link.
 
 ### Remaining stages
 - [x] Stage 1 - design foundation: tokens, type, spacing, motion and shared
   component contracts delivered above; the obsolete `landing.css` was removed
   rather than layering a second theme.
-- [ ] Stage 2 - shell and navigation: every role's top bar, sidebar, menus,
+- [x] Stage 2 - shell and navigation: every role's top bar, sidebar, menus,
   breadcrumbs, search and a keyboard-accessible command palette.
 - [ ] Stage 3 - reusable page patterns: list, detail, form, empty, error,
   loading, confirmation and reporting layouts used by every module.

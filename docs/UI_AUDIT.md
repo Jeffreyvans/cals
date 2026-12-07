@@ -303,10 +303,48 @@ No URL, permission, model or business rule changed.
   self-hosted font, the swap rule, the absence of third-party font hosts, the
   display/numeric tokens and the 150-250ms motion band.
 
-### Known follow-up (Stage 2 shell work)
+### Known follow-up (resolved in Stage 2)
 
-- At 768-1440px the top bar's action row is wider than its container, so the
-  Feedback button extends past the right edge and the document can scroll
-  sideways by 9-54px. The page content itself fits. This belongs to the Stage 2
-  shell/navigation redesign (progressive hiding, a compact action menu and the
-  command palette) rather than the Stage 1 type and surface foundation.
+- The 768-1440px top-bar overflow noted during Stage 1 is fixed in Stage 2 by a
+  single non-wrapping action row, progressive hiding of optional controls, and a
+  right-aligned/viewport-bounded quick-actions panel.
+
+## 13. App shell and navigation (Stage 2, 2026-12-07)
+
+- **Breadcrumb:** semantic `<nav aria-label="Breadcrumb">` with icon, workspace
+  kicker and hierarchy trail (`.crumb-home` / `.crumb-sep` / `.crumb-title`).
+- **Top bar:** one non-wrapping row; closed dropdown panels are removed from
+  layout flow; quick-actions panel is right-aligned and capped to the viewport.
+  Optional controls hide progressively (settings/help icons, feedback text,
+  profile text, then the search field gives way to a command/search icon).
+- **Command palette:** native `<dialog>` opened by the search trigger or
+  `Ctrl/Cmd+K`. It collects existing sidebar links, quick actions, profile,
+  feedback and the theme action from the DOM (no backend endpoint). Keyboard
+  support: arrows/Home/End move the active option, Enter activates, Escape
+  closes and restores focus, active option is exposed via
+  `aria-activedescendant`.
+- **No-JS fallback:** the global search form keeps its real
+  `action="/search/"` and `name="q"` submission; on small screens without JS a
+  plain search link is shown. The palette script only enhances the form.
+- **Permission gate:** the global-search row and form are rendered only when
+  `search.global` is present; navigation/actions remain available to every role.
+- **Dropdown accessibility:** topbar dropdowns declare `aria-haspopup="menu"`
+  and keep `aria-expanded` in sync; Escape closes and returns focus; outside
+  pointer closes; opening one closes others.
+
+### Evidence
+
+- Playwright (headless Chrome) confirmed `scrollWidth == innerWidth` for admin,
+  registrar, bursar, lecturer, student and parent at 360/390/768/1024/1440 on
+  representative routes.
+- Keyboard check: Ctrl+K opens palette, typing filters results, arrow/End move
+  selection, Escape closes and restores focus to the triggering element.
+- No-JS mobile check: command button hidden, plain `/search/` link visible,
+  sidebar remains available.
+- Screenshots: `docs/screens/stage2/topbar-1440.png`,
+  `topbar-768.png`, `topbar-390.png`, `palette-open.png`,
+  `palette-filtering.png`, `palette-dark.png`, `palette-mobile.png`.
+- Automated checks: `core/tests/test_command_palette.py` (18 tests) plus
+  existing navigation/UI asset/brand suites; full suite **2066 passed, 1
+  skipped**; `ruff check .` clean; `makemigrations --check --dry-run` no
+  changes.

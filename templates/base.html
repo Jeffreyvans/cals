@@ -241,16 +241,32 @@
       <div class="topbar-left">
         <button class="menu" type="button" id="menuToggle" data-nav-toggle="drawer" aria-label="Open menu" aria-controls="side" aria-expanded="false">{% icon "menu" %}</button>
         <button class="nav-collapse" type="button" id="navCollapse" data-nav-toggle="collapse" aria-label="Collapse navigation" aria-controls="side" aria-expanded="true" title="Collapse navigation ([)">{% icon "menu" %}<span class="nav-collapse-text">Collapse</span></button>
-        <div class="crumb">{% icon_for request as page_icon_key %}{% icon page_icon_key %}<span class="crumb-kicker">Workspace</span><span class="crumb-title">{{ INSTITUTION }}</span>{% hierarchy_crumb as crumb %}{% if crumb %}<span class="crumb-title"> / {{ crumb }}</span>{% endif %}</div>
+        {% hierarchy_crumb as crumb %}
+        <nav class="crumb{% if crumb %} has-crumb{% endif %}" aria-label="Breadcrumb">
+          {% icon_for request as page_icon_key %}
+          <span class="crumb-icon" aria-hidden="true">{% icon page_icon_key %}</span>
+          <span class="crumb-copy">
+            <span class="crumb-kicker">Workspace</span>
+            <span class="crumb-trail">
+              <span class="crumb-home" title="{{ INSTITUTION }}">{{ INSTITUTION }}</span>
+              {% if crumb %}<span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-title">{{ crumb }}</span>{% endif %}
+            </span>
+          </span>
+        </nav>
       </div>
       <div class="topbar-actions">
         {% has_perm request "search.global" as can_global_search %}
         {% if can_global_search %}
-        <form class="topbar-search" action="{% url 'global_search' %}" method="get" role="search">
+        <form class="topbar-search" action="{% url 'global_search' %}" method="get" role="search" data-command-form aria-keyshortcuts="Control+K Meta+K">
           <label class="sr-only" for="topbar-search-q">Search</label>
-          {% icon "search" %}
-          <input id="topbar-search-q" type="search" name="q" placeholder="Search students, staff, receipts..." value="{{ request.GET.q|default:'' }}">
+          <span class="topbar-search-icon" aria-hidden="true">{% icon "search" %}</span>
+          <input id="topbar-search-q" type="search" name="q" placeholder="Search or jump to..." value="{{ request.GET.q|default:'' }}" autocomplete="off" data-command-input>
+          <kbd class="topbar-kbd" data-command-kbd>Ctrl K</kbd>
         </form>
+        {% endif %}
+        <button class="icon-btn command-toggle{% if not can_global_search %} command-toggle-only{% endif %}" type="button" data-command-open aria-haspopup="dialog" aria-controls="commandPalette" aria-keyshortcuts="Control+K Meta+K" aria-label="Search and commands" title="Search and commands (Ctrl K)">{% icon "search" %}</button>
+        {% if can_global_search %}
+        <a class="icon-btn command-nojs" href="{% url 'global_search' %}" aria-label="Search all records" title="Search all records">{% icon "search" %}</a>
         {% endif %}
         <details class="dropdown topbar-quick">
           <summary class="icon-btn" aria-label="Quick actions" title="Quick actions">{% icon "plus" %}</summary>
@@ -277,15 +293,15 @@
           </div>
         </details>
         <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch colour theme" title="Switch colour theme">{% icon "moon" classes="icon-moon" %}{% icon "sun" classes="icon-sun" %}</button>
-        <a class="icon-btn" href="{% url 'account_settings' %}" aria-label="Language and display settings" title="Language and display settings">{% icon "globe" %}</a>
-        <a class="icon-btn" href="{% url 'help_center' %}" aria-label="Help and guides" title="Help and guides">{% icon "help" %}</a>
+        <a class="icon-btn topbar-optional" href="{% url 'account_settings' %}" aria-label="Language and display settings" title="Language and display settings">{% icon "globe" %}</a>
+        <a class="icon-btn topbar-optional" href="{% url 'help_center' %}" aria-label="Help and guides" title="Help and guides">{% icon "help" %}</a>
         <a class="bell" href="{% url 'notifications' %}" aria-label="Notifications{% if UNREAD_COUNT %}, {{ UNREAD_COUNT }} unread{% endif %}">{% icon "notifications" %}<span class="bell-text">Notifications</span>{% if UNREAD_COUNT %}<span class="dot" aria-hidden="true">{{ UNREAD_COUNT }}</span>{% endif %}</a>
-        <a class="topbar-profile" href="{% url 'account_settings' %}" aria-label="Your profile">
+        <a class="topbar-profile" href="{% url 'account_settings' %}" aria-label="Your profile and settings">
           <span class="avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
-          <span><small>{{ user.get_role_display }}</small><b>{{ user.get_full_name|default:user.username }}</b></span>
+          <span class="profile-text"><small>{{ user.get_role_display }}</small><b>{{ user.get_full_name|default:user.username }}</b></span>
         </a>
         {% url 'platform_admin:pilot_feedback' as feedback_url %}
-        <a class="btn ghost btn-sm" href="{{ feedback_url }}{% if request.path != feedback_url %}?next={{ request.get_full_path|urlencode }}{% if error_reference %}&error={{ error_reference }}{% endif %}{% endif %}" aria-label="Pilot feedback" title="Pilot feedback">{% icon "help" %} Feedback</a>
+        <a class="btn ghost btn-sm topbar-feedback" href="{{ feedback_url }}{% if request.path != feedback_url %}?next={{ request.get_full_path|urlencode }}{% if error_reference %}&error={{ error_reference }}{% endif %}{% endif %}" aria-label="Pilot feedback" title="Pilot feedback">{% icon "help" %}<span class="btn-text">Feedback</span></a>
       </div>
     </header>
     <div class="page">
@@ -315,7 +331,25 @@
     <a class="mobile-tab" href="{% url 'account_settings' %}" aria-label="More" title="More">{% icon "more" %}<span>More</span></a>
   </nav>
   {% endif %}
-  <footer class="platform-footer" style="padding:0 1.25rem 1.25rem;text-align:center;font-size:0.75rem;opacity:0.7;">{% brand_copyright %}</footer>
+  <footer class="platform-footer">{% brand_copyright %}</footer>
+  <dialog class="command-palette" id="commandPalette" aria-labelledby="commandPaletteLabel" aria-describedby="commandPaletteHelp" aria-keyshortcuts="Control+K Meta+K"{% if can_global_search %} data-global-search-url="{% url 'global_search' %}"{% endif %}>
+    <h2 class="sr-only" id="commandPaletteLabel">Search and commands</h2>
+    <div class="command-search">
+      <span class="command-search-icon" aria-hidden="true">{% icon "search" %}</span>
+      <label class="sr-only" for="commandPaletteInput">Search pages, people and actions</label>
+      <input id="commandPaletteInput" type="search" placeholder="Search pages, people and actions..." autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="commandPaletteResults" aria-activedescendant="">
+      <kbd class="command-esc">Esc</kbd>
+    </div>
+    <div class="command-results" id="commandPaletteResults" role="listbox" aria-label="Results"></div>
+    <p class="command-empty" id="commandPaletteEmpty" hidden>No pages or actions match that search.</p>
+    <p class="sr-only" id="commandPaletteStatus" role="status" aria-live="polite"></p>
+    <div class="command-foot" id="commandPaletteHelp">
+      <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+      <span><kbd>Enter</kbd> Open</span>
+      <span><kbd>Esc</kbd> Close</span>
+      <span class="command-foot-hint">Tip: press <kbd data-command-kbd>Ctrl K</kbd> anywhere</span>
+    </div>
+  </dialog>
 </div>
 {% else %}{% block bare %}{% endblock %}{% endif %}
 <script src="{% url 'error_catalogue_js' %}" defer></script>
@@ -323,6 +357,7 @@
 <script src="{% static 'js/navigation.js' %}"></script>
 <script src="{% static 'js/components.js' %}"></script>
 <script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/command-palette.js' %}"></script>
 <script src="{% static 'js/credentials.js' %}"></script>
 <script src="{% static 'js/username-check.js' %}"></script>
 <script src="{% static 'js/offline-snapshot.js' %}" defer></script>

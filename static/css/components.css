@@ -1906,7 +1906,11 @@ dialog.modal::backdrop {
 }
 
 .platform-footer {
+  padding: 0 1.25rem 1.25rem;
   color: var(--color-muted);
+  font-size: 0.75rem;
+  text-align: center;
+  opacity: 0.7;
 }
 
 .sr-only,
@@ -2529,6 +2533,504 @@ main,
   }
 }
 
+/* ==========================================================================
+   Stage 2: application shell, breadcrumb and command palette
+   Components.css is loaded last, so these rules arrange the shell without
+   touching the older app.css declarations. The server still renders every
+   link; the palette is an enhancement over the ordinary search form.
+   ========================================================================== */
+
+/* ---- top bar: a single row that always fits the viewport ---------------- */
+.topbar {
+  flex-wrap: nowrap;
+  gap: clamp(0.5rem, 1vw, 1rem);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.topbar-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.topbar-actions {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+/* A closed <details> panel is still laid out by the browser. Explicitly
+   removing it from the flow keeps it out of the document width on phones. */
+.dropdown:not([open]) > .dropdown-panel {
+  display: none;
+}
+
+/* Right-align the quick-actions panel so it never runs past the phone edge. */
+.topbar-quick .dropdown-panel {
+  right: 0;
+  left: auto;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 1.5rem));
+  max-height: min(70vh, 460px);
+  overflow: auto;
+}
+
+/* ---- breadcrumb ---------------------------------------------------------- */
+.crumb {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.crumb-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.crumb-icon .icon-glyph {
+  width: 1.9rem;
+  height: 1.9rem;
+  background: var(--color-primary-soft);
+  color: var(--color-ink-strong);
+}
+
+.crumb-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.crumb-kicker {
+  color: var(--color-muted);
+  font-size: 0.6rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.crumb-trail {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.crumb-home,
+.crumb-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crumb-home {
+  max-width: 22ch;
+  color: var(--color-ink-strong);
+  font-size: 0.86rem;
+  font-weight: var(--weight-semibold);
+}
+
+.crumb-sep {
+  flex: 0 0 auto;
+  color: var(--color-line-strong);
+}
+
+.crumb-title {
+  max-width: 26ch;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: var(--weight-medium);
+}
+
+/* ---- search trigger ------------------------------------------------------ */
+.topbar-search {
+  display: flex;
+  flex: 0 1 260px;
+  gap: 0.4rem;
+  align-items: center;
+  min-width: 0;
+  max-width: 280px;
+  padding: 0.1rem 0.55rem 0.1rem 0.7rem;
+  cursor: text;
+}
+
+.topbar-search input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 0.42rem 0;
+}
+
+.topbar-search-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--color-muted);
+}
+
+.topbar-search-icon .icon-glyph,
+.command-search-icon .icon-glyph {
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  background: transparent;
+}
+
+.topbar kbd,
+.command-palette kbd {
+  display: inline-block;
+  padding: 0.1rem 0.34rem;
+  border: 1px solid var(--color-line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--color-surface-2);
+  color: var(--color-muted);
+  font-family: var(--font);
+  font-size: 0.62rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* The command toggle is the phone replacement for the wider search field. */
+.command-toggle {
+  display: none;
+}
+
+.command-toggle-only {
+  display: inline-flex;
+}
+
+/* Without JavaScript the palette trigger is inert, so a small screen keeps a
+   plain link to the server-rendered search page instead. */
+.command-nojs {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  html.no-js .command-toggle {
+    display: none;
+  }
+
+  html.no-js .command-nojs {
+    display: inline-flex;
+  }
+}
+
+/* ---- account controls ---------------------------------------------------- */
+.topbar-profile {
+  flex: 0 0 auto;
+  min-height: 38px;
+}
+
+.menu,
+.nav-collapse,
+.command-toggle,
+.bell,
+.theme-toggle,
+.topbar-quick,
+.topbar-feedback,
+.topbar-profile {
+  flex-shrink: 0;
+}
+
+.profile-text {
+  min-width: 0;
+}
+
+.topbar-feedback {
+  flex: 0 0 auto;
+}
+
+/* Optional duplication of sidebar destinations leaves the bar first. */
+@media (max-width: 1500px) {
+  .topbar-optional {
+    display: none;
+  }
+
+  .topbar-feedback .btn-text {
+    display: none;
+  }
+
+  .topbar-feedback {
+    gap: 0;
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+  }
+}
+
+@media (max-width: 1200px) {
+  .profile-text {
+    display: none;
+  }
+
+  .topbar-profile {
+    gap: 0;
+    padding: 0.24rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .topbar-search {
+    display: none;
+  }
+
+  .command-toggle {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar-feedback {
+    display: none;
+  }
+
+  .crumb-kicker {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .crumb {
+    gap: 0;
+  }
+
+  .crumb-copy {
+    display: none;
+  }
+}
+
+/* ---- command palette ----------------------------------------------------- */
+.command-palette {
+  width: min(640px, calc(100vw - 2rem));
+  max-width: 100%;
+  max-height: min(78vh, 680px);
+  margin: 10vh auto auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.command-palette:not([open]) {
+  display: none;
+}
+
+.command-palette::backdrop {
+  background: rgba(15, 32, 45, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* Plain fallback for a browser without <dialog>.showModal(). */
+.command-palette.is-fallback {
+  position: fixed;
+  inset: 10vh 1rem auto;
+  z-index: var(--z-toast);
+}
+
+.command-palette[open] {
+  animation: command-in var(--motion-base) var(--ease) both;
+}
+
+@keyframes command-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.command-search {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-surface-2) 60%, transparent);
+}
+
+.command-search-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--color-muted);
+}
+
+.command-search input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 0.3rem 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.command-search input::placeholder {
+  color: var(--color-muted);
+}
+
+.command-results {
+  max-height: min(52vh, 430px);
+  padding: 0.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.command-results[hidden] {
+  display: none;
+}
+
+.command-group + .command-group {
+  margin-top: 0.35rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.command-group-label {
+  margin: 0.35rem 0.6rem 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.62rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.command-item {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.command-item:hover,
+.command-item.is-active {
+  background: var(--color-primary-soft);
+  color: var(--color-ink-strong);
+  text-decoration: none;
+}
+
+.command-item .command-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.command-item .command-icon .icon-glyph {
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0.14rem;
+  background: var(--color-surface-2);
+  color: var(--color-ink-strong);
+}
+
+.command-item.is-active .command-icon .icon-glyph {
+  background: var(--color-surface);
+}
+
+.command-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-hint {
+  flex: 0 0 auto;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+}
+
+.command-empty {
+  margin: 0;
+  padding: 1.4rem 1rem;
+  color: var(--color-muted);
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.command-empty[hidden] {
+  display: none;
+}
+
+.command-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.65rem 1rem;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface-2);
+  color: var(--color-muted);
+  font-size: 0.68rem;
+}
+
+.command-foot span {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.command-foot-hint {
+  margin-left: auto;
+}
+
+.command-item:focus-visible,
+.topbar-search:focus-within {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+body.command-open {
+  overflow: hidden;
+}
+
+@media (max-width: 560px) {
+  .command-palette {
+    width: calc(100vw - 1rem);
+    max-height: calc(100vh - 1rem);
+    margin-top: 0.5rem;
+  }
+
+  .command-results {
+    max-height: calc(100vh - 12rem);
+  }
+
+  .command-foot-hint {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command-palette[open] {
+    animation: none;
+  }
+}
+
 @media print {
   .sticky-actions,
   .phone-role-picker {
@@ -2539,5 +3041,10 @@ main,
   .matrix-form,
   .permission-form {
     padding-bottom: 0;
+  }
+
+  .command-toggle,
+  .topbar-quick {
+    display: none !important;
   }
 }

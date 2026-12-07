@@ -1873,3 +1873,91 @@ and the platform-admin sub-pages. Treat them as "consistent, not bespoke".
   quality pass rather than rewriting historical records now.
 - Stages 2-6 (shell and command palette, page patterns, full rollout, public
   site and quality) remain to be delivered.
+
+
+## Session 51 - Stage 2 app shell and navigation (2026-12-07)
+
+### What changed
+
+- Rebuilt the signed-in top bar in 	emplates/base.html: semantic breadcrumb
+  (ria-label="Breadcrumb") with icon/workspace/title trail, compact search
+  trigger that keeps the real global-search form (ction/
+ame="q") as the
+  no-JS fallback, a mobile command/search icon, progressive topbar control
+  classes, and a no-JS plain search link for small screens.
+- Added a native <dialog> command palette (#commandPalette) with combobox
+  input, listbox results, empty/status regions and keyboard hints. Global
+  search URL is exposed only when search.global is present.
+- Added static/js/command-palette.js: collects sidebar links, quick actions,
+  profile, feedback and the theme action from the DOM; filters/ranks results;
+  supports Ctrl/Cmd+K, arrows/Home/End, Enter, Escape, focus restore and
+  ria-activedescendant; never injects HTML (text nodes/elements only).
+- Enhanced static/js/navigation.js: topbar dropdowns now keep
+  ria-haspopup/ria-expanded in sync, close on Escape/outside pointer, and
+  only one dropdown stays open at a time.
+- Added Stage 2 shell styles in static/css/components.css: non-wrapping
+  topbar, hidden closed dropdown panels, right-aligned viewport-bounded quick
+  menu, progressive control hiding at 1500/1200/1100/900px, command palette
+  layout/overlay/motion, and a no-JS small-screen search-link rule. Removed the
+  platform footer inline style.
+- Added js/command-palette.js to core/views.py SHELL_FILES so the service
+  worker caches it with the app shell.
+- Added core/tests/test_command_palette.py (18 tests) for markup fallback,
+  permission gate, palette/dialog ARIA contract, no-inline-script boundary,
+  keyboard/DOM-collection script contracts, overflow/responsive/reduced-motion
+  CSS guards, and service-worker shell inclusion.
+
+### Files / areas touched
+
+- 	emplates/base.html
+- static/css/components.css
+- static/js/command-palette.js (new)
+- static/js/navigation.js
+- core/views.py
+- core/tests/test_command_palette.py (new)
+- docs/UI_AUDIT.md
+- PLAN.md
+- PROGRESS.md
+- docs/screens/stage2/*
+
+### What I ran
+
+- python manage.py test core.tests.test_command_palette -v 2 --keepdb - 18 passed.
+- python manage.py test core.tests.test_navigation_shell core.tests.test_ui_assets config.tests.test_brand -v 1 --keepdb - 60 passed.
+- python -m ruff check . - clean.
+- python manage.py makemigrations --check --dry-run - no changes (exit 0).
+- python -m pytest -q - **2066 passed, 1 skipped, 236 warnings in 826.59s (0:13:46)**.
+- Headless Playwright checks against the local dev server: all six roles
+  (dmin, 
+egistrar, ursar, lecturer, student1, parent) had
+  scrollWidth == innerWidth at 360/390/768/1024/1440 on representative pages;
+  Ctrl+K opened the palette, filtering/arrow/End/Escape behaved correctly,
+  Escape restored focus to the origin control, dropdown Escape restored focus to
+  its summary, and the no-JS mobile shell exposed the plain /search/ link.
+
+### Manual testing steps
+
+1. Sign in as dmin (or any role with global search) at 1440px. Confirm the
+   top bar fits with no horizontal page scroll; press Ctrl+K (or Cmd+K),
+   type a query, use arrow keys/Home/End, press Enter to open a result, then
+   reopen and press Escape to confirm focus returns.
+2. Resize to 768px and 390px. Confirm the top bar still fits (no sideways
+   scroll), the search field collapses to the command icon, and the quick
+   actions menu opens within the viewport.
+3. Disable JavaScript (or use browser devtools) on a small viewport while signed
+   in as a role with global search. Confirm the plain search link is visible and
+   opens /search/.
+4. Sign in as student1 (no search.global). Confirm the palette still opens
+   for navigation/actions but does not render a global-search result row or the
+   search form.
+5. Open the quick-actions dropdown, press Escape, and confirm focus returns to
+   the trigger and ria-expanded becomes alse.
+
+### Known follow-up
+
+- The command palette indexes rendered navigation/actions only; it does not add
+  server-side record search beyond the existing global-search route.
+- Some older docs still contain historical mojibake; clean-up remains for the
+  Stage 6 quality pass.
+- Stages 3-6 remain: reusable page patterns, full signed-in role rollout,
+  public marketing site, and accessibility/performance/quality pass.

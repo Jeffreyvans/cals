@@ -102,6 +102,41 @@
     });
   }
 
+  /* ---------- top-bar dropdowns ---------- */
+  function setUpDropdowns() {
+    var dropdowns = Array.prototype.slice.call(
+      document.querySelectorAll("details.dropdown")
+    );
+    if (!dropdowns.length) return;
+
+    dropdowns.forEach(function (details) {
+      var summary = details.querySelector("summary");
+      if (!summary) return;
+      summary.setAttribute("aria-haspopup", "menu");
+      summary.setAttribute("aria-expanded", details.open ? "true" : "false");
+      details.addEventListener("toggle", function () {
+        summary.setAttribute("aria-expanded", details.open ? "true" : "false");
+        if (!details.open) return;
+        dropdowns.forEach(function (other) {
+          if (other !== details) other.open = false;
+        });
+      });
+      details.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && details.open) {
+          event.preventDefault();
+          details.open = false;
+          summary.focus();
+        }
+      });
+    });
+
+    document.addEventListener("pointerdown", function (event) {
+      dropdowns.forEach(function (details) {
+        if (details.open && !details.contains(event.target)) details.open = false;
+      });
+    });
+  }
+
   /* ---------- current page: shape, weight and text, not colour alone ---------- */
   function markActive(selector) {
     var container = document.querySelector(selector);
@@ -144,6 +179,7 @@
     setCollapsed(root.classList.contains("nav-collapsed"), false);
     labelNavLinks();
     setUpGroups();
+    setUpDropdowns();
     markActive(".side nav");
     markActive(".mobile-tabs");
 
