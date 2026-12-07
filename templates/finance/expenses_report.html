@@ -1,9 +1,45 @@
-{% extends "base.html" %}{% block content %}
-<h1>Expenses report</h1>
-<p>{% include "finance/_export_links.html" with export_name="export_expenses" %}</p>
-<table class="tbl"><tr><th>Date</th><th>Description</th><th>Category</th><th>Supplier</th><th class="r">Amount</th></tr>
-{% for e in rows %}<tr><td>{{ e.date }}</td><td>{{ e.description }}</td><td>{{ e.category }}</td>
-<td>{{ e.supplier|default:"-" }}</td><td class="r">{{ CUR }}{{ e.amount }}</td></tr>
-{% empty %}<tr><td colspan="5" class="muted">No expenses.</td></tr>{% endfor %}
-<tr><th colspan="4">Total</th><th class="r">{{ CUR }}{{ total }}</th></tr></table>
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-main">
+    <p class="page-kicker">Finance</p>
+    <h1 class="page-title">Expenses report</h1>
+    <p class="page-subtitle">Review recorded expenses and the total for the selected period.</p>
+  </div>
+  <div class="page-actions">
+    {% include "finance/_export_links.html" with export_name="export_expenses" %}
+  </div>
+</div>
+
+<div class="report-layout">
+  <div class="report-summary" aria-label="Expenses summary">
+    <div class="report-summary-item">
+      <span class="report-summary-label">Total</span>
+      <strong class="report-summary-value">{{ CUR }}{{ total }}</strong>
+      <span class="report-summary-meta">{{ rows|length }} row{{ rows|length|pluralize }}</span>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Supplier</th><th class="r">Amount</th></tr></thead>
+        <tbody>
+        {% for e in rows %}
+          <tr>
+            <td>{{ e.date }}</td>
+            <td>{{ e.description }}</td>
+            <td>{{ e.category }}</td>
+            <td>{{ e.supplier|default:"-" }}</td>
+            <td class="r">{{ CUR }}{{ e.amount }}</td>
+          </tr>
+        {% empty %}
+          <tr class="table-empty-row"><td colspan="5">No expenses.</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="4">Total</th><th class="r">{{ CUR }}{{ total }}</th></tr></tfoot>
+      </table>
+    </div>
+  </section>
+</div>
 {% endblock %}

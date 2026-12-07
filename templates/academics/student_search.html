@@ -1,8 +1,31 @@
-{% extends "base.html" %}{% load hierarchy_tags %}{% block content %}
-<h1>Find a student</h1>
-<form method="get">{% hierarchy_filters %}</form>
-<input id="q" class="search" placeholder="Type a name, student number or programme" autofocus data-url="{% url 'student_search_api' %}">
-<table class="tbl"><thead><tr><th>No.</th><th>Name</th><th>Programme</th><th>Status</th><th class="r">Balance</th></tr></thead><tbody id="results"></tbody></table>
-<p id="empty" class="muted" hidden>No student matches that search.</p>
+﻿{% extends "base.html" %}{% load hierarchy_tags %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-main">
+    <p class="page-kicker">Students</p>
+    <h1 class="page-title">Find a student</h1>
+    <p class="page-subtitle">Search by name, student number, or programme. Results update as you type.</p>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" class="filter-bar" aria-label="Student filters" style="margin-bottom:1rem;">
+    <div class="filter-bar-fields">
+      {% hierarchy_filters %}
+      <label class="field" style="flex:2 1 260px;">
+        <span class="field-label">Search</span>
+        <input id="q" class="search" name="q" type="search" placeholder="Type a name, student number or programme" autofocus data-url="{% url 'student_search_api' %}" autocomplete="off">
+      </label>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table class="tbl">
+      <thead><tr><th>No.</th><th>Name</th><th>Programme</th><th>Status</th><th class="r">Balance</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </div>
+  <p id="empty" class="muted" hidden style="margin-top:.75rem;">No student matches that search.</p>
+</section>
 {% endblock %}
 {% block js %}<script>const CUR="{{ CUR }}",BASE="{% url 'student_search' %}";initSearch();</script>{% endblock %}

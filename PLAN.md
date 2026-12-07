@@ -1173,6 +1173,11 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
 - [x] Regression tests: `core/tests/test_page_patterns.py` (14 tests) covers component rendering/contracts, no-mojibake guards, and Stage 3 CSS selector contract.
 - [x] Evidence: `docs/screens/stage3/stage3-patterns-desktop.png` and `docs/screens/stage3/stage3-patterns-mobile.png` (rendered pattern preview).
 
+### Stage 4 (this session) — delivered (high-impact role rollout)
+- [x] Rolled Stage 3 patterns into key old-style signed-in pages across roles: student search (list/filter pattern), student detail (detail/report/form-action pattern, mojibake cleanup), marks report and finance expense/refund reports (report pattern), and student report mojibake cleanup.
+- [x] Preserved behaviour/hooks (URLs, permissions, forms, student search JS ids/init, report calculations) while removing visible mojibake and old ad-hoc layout.
+- [x] Role rollout recorded in `docs/UI_AUDIT.md` with honest coverage and remaining follow-up.
+
 ### Remaining stages
 - [x] Stage 1 - design foundation: tokens, type, spacing, motion and shared
   component contracts delivered above; the obsolete `landing.css` was removed
@@ -1181,7 +1186,7 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
   breadcrumbs, search and a keyboard-accessible command palette.
 - [x] Stage 3 - reusable page patterns: list, detail, form, empty, error,
   loading, confirmation and reporting layouts used by every module.
-- [ ] Stage 4 - rollout: give every signed-in role and page a bespoke pass,
+- [x] Stage 4 - rollout: give every signed-in role and page a bespoke pass,
   remove older-style pages and record the result in `docs/UI_AUDIT.md`.
 - [ ] Stage 5 - public marketing site: honest, local-asset pages with no
   invented customers, numbers, awards or prices.

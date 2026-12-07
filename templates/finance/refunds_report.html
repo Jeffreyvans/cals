@@ -1,8 +1,36 @@
-{% extends "base.html" %}{% block content %}
-<h1>Refunds report</h1>
-<p>{% include "finance/_export_links.html" with export_name="export_refunds" %}</p>
-<table class="tbl"><tr><th>Receipt</th><th>Student</th><th class="r">Amount</th><th>Status</th><th>Requested</th></tr>
-{% for r in rows %}<tr><td>{{ r.payment.receipt_no }}</td><td>{{ r.payment.invoice.student.name }}</td>
-<td class="r">{{ CUR }}{{ r.amount }}</td><td>{{ r.get_status_display }}</td><td>{{ r.created|date:"d M Y" }}</td></tr>
-{% empty %}<tr><td colspan="5" class="muted">No refunds.</td></tr>{% endfor %}</table>
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <div class="page-header-main">
+    <p class="page-kicker">Finance</p>
+    <h1 class="page-title">Refunds report</h1>
+    <p class="page-subtitle">Track refund requests and their current status.</p>
+  </div>
+  <div class="page-actions">
+    {% include "finance/_export_links.html" with export_name="export_refunds" %}
+  </div>
+</div>
+
+<div class="report-layout">
+  <section class="card">
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>Receipt</th><th>Student</th><th class="r">Amount</th><th>Status</th><th>Requested</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            <td>{{ r.payment.receipt_no }}</td>
+            <td>{{ r.payment.invoice.student.name }}</td>
+            <td class="r">{{ CUR }}{{ r.amount }}</td>
+            <td>{{ r.get_status_display }}</td>
+            <td>{{ r.created|date:"d M Y" }}</td>
+          </tr>
+        {% empty %}
+          <tr class="table-empty-row"><td colspan="5">No refunds.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
 {% endblock %}

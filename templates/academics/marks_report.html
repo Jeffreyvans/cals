@@ -1,13 +1,52 @@
-{% extends "base.html" %}{% load hierarchy_tags %}{% block content %}
-<div class="noprint"><button class="btn" onclick="window.print()">Print</button> <a class="btn ghost" href="{{ back }}">Back</a> <a class="btn ghost" href="{% url 'attendance_register' kind item.pk %}">Attendance register</a> <a class="btn ghost" href="{% url 'results_workflow' kind item.pk %}">Results workflow</a>{% if can_configure %} <a class="btn ghost" href="{% url 'assessment_components' kind item.pk %}">Assessment setup</a>{% endif %}</div>
-<h1>Mark sheet</h1>
-<h2>{{ item }}</h2>
-<form method="get" class="noprint">{% hierarchy_filters %}</form>
-<p class="muted">Students: {{ rows|length }} · Marked: {{ marked }} · Average: {{ average|default:"—" }}</p>
-<table class="tbl"><tr><th>#</th><th>Student</th>
-{% if components %}{% for c in components %}<th class="r">{{ c.name }} <span class="muted">({{ c.weight }}%)</span></th>{% endfor %}<th class="r">Final</th>{% else %}<th class="r">Mark</th>{% endif %}<th>Grade</th><th class="r">Position</th></tr>
-{% for e in rows %}<tr><td>{{ forloop.counter }}</td><td>{{ e.student.name }} <span class="muted">{{ e.student.student_no }}</span></td>
-{% if components %}{% for c, m in e.component_cells %}<td class="r">{{ m|default_if_none:"—" }}</td>{% endfor %}<td class="r">{{ e.mark|default_if_none:"—" }}</td>{% else %}<td class="r">{{ e.mark|default_if_none:"—" }}</td>{% endif %}<td><span class="grade">{{ e.grade }}</span></td>
-<td class="r">{{ e.position|default:"—" }}{% if e.cohort_size %} of {{ e.cohort_size }}{% endif %}</td></tr>
-{% empty %}<tr><td colspan="8" class="muted">Nobody is enrolled yet.</td></tr>{% endfor %}</table>
+﻿{% extends "base.html" %}{% load hierarchy_tags %}
+{% block content %}
+<div class="page-header noprint">
+  <div class="page-header-main">
+    <p class="page-kicker">Academics</p>
+    <h1 class="page-title">Mark sheet</h1>
+    <p class="page-subtitle">{{ item }}</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn" onclick="window.print()" type="button">Print</button>
+    <a class="btn ghost" href="{{ back }}">Back</a>
+    <a class="btn ghost" href="{% url 'attendance_register' kind item.pk %}">Attendance register</a>
+    <a class="btn ghost" href="{% url 'results_workflow' kind item.pk %}">Results workflow</a>
+    {% if can_configure %}<a class="btn ghost" href="{% url 'assessment_components' kind item.pk %}">Assessment setup</a>{% endif %}
+  </div>
+</div>
+
+<div class="report-layout">
+  <form method="get" class="filter-bar noprint" aria-label="Hierarchy filters">
+    <div class="filter-bar-fields">{% hierarchy_filters %}</div>
+    <div class="filter-bar-actions"><button class="btn ghost" type="submit">Apply</button></div>
+  </form>
+
+  <div class="report-summary" aria-label="Mark sheet summary">
+    <div class="report-summary-item"><span class="report-summary-label">Students</span><strong class="report-summary-value">{{ rows|length }}</strong></div>
+    <div class="report-summary-item"><span class="report-summary-label">Marked</span><strong class="report-summary-value">{{ marked }}</strong></div>
+    <div class="report-summary-item"><span class="report-summary-label">Average</span><strong class="report-summary-value">{{ average|default:"-" }}</strong></div>
+  </div>
+
+  <section class="card">
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>#</th><th>Student</th>
+        {% if components %}{% for c in components %}<th class="r">{{ c.name }} <span class="muted">({{ c.weight }}%)</span></th>{% endfor %}<th class="r">Final</th>{% else %}<th class="r">Mark</th>{% endif %}<th>Grade</th><th class="r">Position</th></tr></thead>
+        <tbody>
+        {% for e in rows %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ e.student.name }} <span class="muted">{{ e.student.student_no }}</span></td>
+            {% if components %}{% for c, m in e.component_cells %}<td class="r">{{ m|default_if_none:"-" }}</td>{% endfor %}<td class="r">{{ e.mark|default_if_none:"-" }}</td>{% else %}<td class="r">{{ e.mark|default_if_none:"-" }}</td>{% endif %}
+            <td><span class="grade">{{ e.grade }}</span></td>
+            <td class="r">{{ e.position|default:"-" }}{% if e.cohort_size %} of {{ e.cohort_size }}{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr class="table-empty-row"><td colspan="8">Nobody is enrolled yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
 {% endblock %}

@@ -373,3 +373,31 @@ No URL, permission, model or business rule changed.
 
 - Older signed-in pages still contain ad-hoc layouts (e.g. student search/detail/report templates) and should be migrated to these patterns during Stage 4.
 - `data_table` is safe-by-default (escaped cell values); pages needing rich HTML cells should use a dedicated row-rendering pattern during rollout rather than disabling escaping globally.
+
+
+## 15. Role rollout (Stage 4, 2026-12-07)
+
+### What was rolled out (this pass)
+
+- **Shared shell (all signed-in roles):** Stage 2 shell/navigation/command palette applies to every role (admin, registrar, bursar, lecturer, student, parent) with permission-safe global search.
+- **Admin / Registrar / Bursar (student records):** `templates/academics/student_search.html` redesigned to the list pattern (page header, filter bar, preserved `#q/#results/#empty/initSearch()` hooks). `templates/academics/student_detail.html` redesigned to detail/report-pattern sections (page header/actions, finance summary, table-wrap empty rows, form actions) and mojibake removed (`A�`, `�?""` -> clean separators/placeholders).
+- **Registrar / Lecturer (assessment reporting):** `templates/academics/marks_report.html` redesigned to report pattern (page header/actions, filter bar, summary cards, table-wrap). `templates/academics/student_report.html` mojibake cleaned (broken separators/placeholders) without changing report logic.
+- **Bursar / Finance:** `templates/finance/expenses_report.html` and `templates/finance/refunds_report.html` redesigned to report pattern (page header, export actions, summary/table-wrap/empty rows).
+- **Student / Parent / Lecturer portals:** already using shared component patterns (`stat_card`, `chart_card`, `empty_state`) from prior passes; left functionally intact.
+- **Error/auth surfaces:** `templates/errors/page.html` mojibake fixed; 403 already uses the shared empty-state/card pattern.
+
+### Role coverage record
+
+| Role | Key surfaces reviewed/rolled | Status |
+|---|---|---|
+| Admin | Shell, command palette, student search/detail, report/finance report access | Rolled (shared + key pages) |
+| Registrar | Shell, student search/detail, marks report, student report | Rolled (shared + key pages) |
+| Bursar | Shell, student detail finance actions, expenses/refunds reports | Rolled (shared + key pages) |
+| Lecturer | Shell, marks/report surfaces (mojibake cleanup), portal uses shared components | Rolled (shared + key pages) |
+| Student | Shell, portal uses shared components, student report mojibake cleanup | Rolled (shared + key pages) |
+| Parent | Shell, portal uses shared components | Rolled (shared) |
+
+### Remaining old-style pages (deferred to follow-up rollout)
+
+- Many module-internal templates still use ad-hoc `h1 + table + inline form` markup (academics/finance/other apps). They inherit the Stage 1/2 shell and Stage 3 CSS contracts but have not all been individually rebuilt.
+- Stage 5 (public marketing) and Stage 6 (quality pass) are still pending; Stage 6 should include a final sweep for remaining mojibake and per-page consistency.

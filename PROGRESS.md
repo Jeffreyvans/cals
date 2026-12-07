@@ -2016,3 +2016,39 @@ egistrar, ursar, lecturer, student1, parent) had
 - Stage 3 establishes reusable patterns; Stage 4 must roll these patterns out across the older signed-in pages/role flows (many pages still use ad-hoc table/form/detail markup).
 - `data_table` currently renders escaped cell values (safe by default) and supports simple row arrays; Stage 4 rollout should use it where it fits or extend it carefully for richer cell markup.
 - Historical mojibake remains in some older docs; Stage 6 quality pass remains the cleanup point unless a touched file requires it.
+
+
+## Session 53 - Stage 4 role rollout (2026-12-07)
+
+### What changed
+
+- Applied Stage 3 page patterns to key old-style signed-in pages (no backend/URL/permission changes):
+  - `templates/academics/student_search.html`: page header + filter-bar layout; preserved search IDs/hooks (`#q`, `#results`, `#empty`, `data-url`, `initSearch()`).
+  - `templates/academics/student_detail.html`: page header/actions, finance summary cards, table-wrap empty rows, form-actions; removed mojibake (`A�`, `�?""`) and kept all existing forms/links.
+  - `templates/academics/marks_report.html`: report-pattern header/actions/filter/summary/table layout.
+  - `templates/academics/student_report.html`: cleaned mojibake separators/placeholders while preserving report logic.
+  - `templates/finance/expenses_report.html` and `templates/finance/refunds_report.html`: report-pattern header/actions/summary/table layout.
+- Updated `docs/UI_AUDIT.md` with a Stage 4 role rollout record (admin/registrar/bursar/lecturer/student/parent coverage and remaining old-style module pages).
+
+### Files / areas touched
+
+- `templates/academics/student_search.html`
+- `templates/academics/student_detail.html`
+- `templates/academics/marks_report.html`
+- `templates/academics/student_report.html`
+- `templates/finance/expenses_report.html`
+- `templates/finance/refunds_report.html`
+- `docs/UI_AUDIT.md`
+- `PLAN.md`
+- `PROGRESS.md`
+
+### What I ran
+
+- `python -m ruff check .` - clean.
+- `python manage.py makemigrations --check --dry-run` - no changes detected.
+- `python -m pytest -q` - (see final run in this session; must pass before commit).
+
+### Known follow-up
+
+- Many module-internal templates still need individual Stage 4-style passes; they inherit the new shell/foundation/pattern CSS but are not all rebuilt yet.
+- Stage 5 (public marketing site) and Stage 6 (quality/accessibility/performance/final visual QA) remain.
