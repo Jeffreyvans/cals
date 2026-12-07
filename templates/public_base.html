@@ -9,10 +9,10 @@
   <link rel="icon" href="{% brand_favicon_url %}" type="image/svg+xml">
   <meta name="robots" content="{% block robots %}index,follow{% endblock %}">
   <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
-  <title>{% block title %}{% brand_name %} — School management in one place{% endblock %}</title>
+  <title>{% block title %}{% brand_name %} - School management in one place{% endblock %}</title>
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
   <meta property="og:site_name" content="{% brand_name %}">
-  <meta property="og:title" content="{% block og_title %}{% brand_name %} — School management in one place{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{% brand_name %} - School management in one place{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Admissions, student records, fees, results, attendance, timetables and parent communication in one calm system.{% endblock %}">
   <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
   <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/landing/hero-classroom-1040.jpg' %}{% endblock %}">

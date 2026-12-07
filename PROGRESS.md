@@ -2052,3 +2052,34 @@ egistrar, ursar, lecturer, student1, parent) had
 
 - Many module-internal templates still need individual Stage 4-style passes; they inherit the new shell/foundation/pattern CSS but are not all rebuilt yet.
 - Stage 5 (public marketing site) and Stage 6 (quality/accessibility/performance/final visual QA) remain.
+
+
+## Session 54 - Stage 5 public marketing site (2026-12-07)
+
+### What changed
+
+- Audited public marketing/learn pages for honesty (no invented customers, numbers, awards, testimonials, or prices). Existing copy already followed the honesty rule; pricing/contact copy explicitly states no published price list.
+- Fixed mojibake in public-facing templates/content:
+  - `templates/public_base.html` title/OG title separators.
+  - `core/learn.py` learn page title separators.
+  - `templates/public/learn_page.html` demo request success message separator.
+- Confirmed public pages use local/static assets (self-hosted fonts/CSS/JS and local landing images).
+
+### Files / areas touched
+
+- `templates/public_base.html`
+- `templates/public/learn_page.html`
+- `core/learn.py`
+- `PLAN.md`
+- `PROGRESS.md`
+- `docs/UI_AUDIT.md`
+
+### What I ran
+
+- `python -m ruff check .` - clean.
+- `python manage.py makemigrations --check --dry-run` - no changes detected.
+- `python -m pytest -q` - **2080 passed, 1 skipped, 236 warnings in 772.07s (0:12:52)** (template/content-only change; full suite run after Stage 4/5 template pass).
+
+### Known follow-up
+
+- Stage 6 remains: WCAG 2.1 AA audit/fixes, responsive QA, dark-mode QA, performance budgets/low-data mode, hashed assets/service-worker cache bump, no-emoji sweep, final screenshots/report.

@@ -12,7 +12,7 @@ LEARN_PAGES = [
         "slug": "features",
         "name": "learn_features",
         "nav_label": "Features",
-        "title": f"Features — {PRODUCT_NAME}",
+        "title": f"Features - {PRODUCT_NAME}",
         "description": (
             f"See how {PRODUCT_NAME} brings admissions, student records, fees, results, "
             "attendance, timetables and communication together in one system."
@@ -170,7 +170,7 @@ LEARN_PAGES = [
         "slug": "for-schools",
         "name": "learn_for_schools",
         "nav_label": "For schools",
-        "title": f"For schools — {PRODUCT_NAME}",
+        "title": f"For schools - {PRODUCT_NAME}",
         "description": (
             f"{PRODUCT_NAME} for primary and secondary schools: class lists, "
             "attendance, report cards, fees, parent messages, boarding and transport."
@@ -294,7 +294,7 @@ LEARN_PAGES = [
         "slug": "for-colleges",
         "name": "learn_for_colleges",
         "nav_label": "For colleges",
-        "title": f"For colleges — {PRODUCT_NAME}",
+        "title": f"For colleges - {PRODUCT_NAME}",
         "description": (
             f"{PRODUCT_NAME} for colleges and universities: programmes, course "
             "registration, credit limits, marks, GPA, transcripts and fees."
@@ -418,7 +418,7 @@ LEARN_PAGES = [
         "slug": "for-parents-and-students",
         "name": "learn_for_parents_and_students",
         "nav_label": "Parents and students",
-        "title": f"For parents and students — {PRODUCT_NAME}",
+        "title": f"For parents and students - {PRODUCT_NAME}",
         "description": (
             f"What parents and students can see in the {PRODUCT_NAME} portal: results, "
             "attendance, fees, receipts, learning materials and school notices."
@@ -522,7 +522,7 @@ LEARN_PAGES = [
         "slug": "security-and-privacy",
         "name": "learn_security_and_privacy",
         "nav_label": "Security and privacy",
-        "title": f"Security and privacy — {PRODUCT_NAME}",
+        "title": f"Security and privacy - {PRODUCT_NAME}",
         "description": (
             f"How {PRODUCT_NAME} keeps one institution's records separate, limits who "
             "can see what, and gives every important change a dated record."
@@ -600,7 +600,7 @@ LEARN_PAGES = [
         "slug": "pricing-and-contact",
         "name": "learn_pricing_and_contact",
         "nav_label": "Pricing and contact",
-        "title": f"Pricing and contact — {PRODUCT_NAME}",
+        "title": f"Pricing and contact - {PRODUCT_NAME}",
         "description": (
             f"{PRODUCT_NAME} does not publish a price list. Request a demo and tell us "
             "about your institution, or contact us by phone, WhatsApp or email."
@@ -646,7 +646,7 @@ LEARN_PAGES = [
         "slug": "faq",
         "name": "learn_faq",
         "nav_label": "FAQ",
-        "title": f"Frequently asked questions — {PRODUCT_NAME}",
+        "title": f"Frequently asked questions - {PRODUCT_NAME}",
         "description": (
             f"Answers to common questions about {PRODUCT_NAME}: what it does, who owns "
             "the data, signing in, phones, fees, setup and privacy."

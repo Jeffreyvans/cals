@@ -1178,6 +1178,10 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
 - [x] Preserved behaviour/hooks (URLs, permissions, forms, student search JS ids/init, report calculations) while removing visible mojibake and old ad-hoc layout.
 - [x] Role rollout recorded in `docs/UI_AUDIT.md` with honest coverage and remaining follow-up.
 
+### Stage 5 (this session) - delivered
+- [x] Audited public/marketing pages (public_base, learn pages, about, institution, pricing/contact/demo form) for honesty: no invented customers, numbers, awards, testimonials, or prices; pricing copy states no published price list.
+- [x] Fixed mojibake in public marketing templates/content (public_base title/OG, learn page titles in core/learn.py, learn page demo success message) and kept local/static assets only.
+
 ### Remaining stages
 - [x] Stage 1 - design foundation: tokens, type, spacing, motion and shared
   component contracts delivered above; the obsolete `landing.css` was removed
@@ -1188,7 +1192,7 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
   loading, confirmation and reporting layouts used by every module.
 - [x] Stage 4 - rollout: give every signed-in role and page a bespoke pass,
   remove older-style pages and record the result in `docs/UI_AUDIT.md`.
-- [ ] Stage 5 - public marketing site: honest, local-asset pages with no
+- [x] Stage 5 - public marketing site: honest, local-asset pages with no
   invented customers, numbers, awards or prices.
 - [ ] Stage 6 - quality: WCAG 2.1 AA, 360/768/1024/1440px, dark mode,
   performance budgets, low-data mode, hashed assets, service-worker cache bump,

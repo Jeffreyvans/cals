@@ -401,3 +401,12 @@ No URL, permission, model or business rule changed.
 
 - Many module-internal templates still use ad-hoc `h1 + table + inline form` markup (academics/finance/other apps). They inherit the Stage 1/2 shell and Stage 3 CSS contracts but have not all been individually rebuilt.
 - Stage 5 (public marketing) and Stage 6 (quality pass) are still pending; Stage 6 should include a final sweep for remaining mojibake and per-page consistency.
+
+
+## 16. Public marketing site (Stage 5, 2026-12-07)
+
+- **Scope:** `templates/public_base.html`, `templates/public/learn*.html`, `templates/public/about.html`, `templates/public/institution.html`, `core/learn.py`, pricing/contact demo form.
+- **Honesty check:** no invented customer names, customer counts, student counts, awards, testimonials, or prices. Pricing/contact page states that no price list is published and requests a demo/proposal instead.
+- **Assets:** local/static assets only (self-hosted Figtree, local CSS/JS, local landing images). OG image uses local static landing asset.
+- **Fixes:** removed mojibake separators in public base title/OG title, learn page titles, and learn-page demo success message.
+- **Verification:** public/learn/about/demo targeted tests passed (154 passed, 1927 deselected).
