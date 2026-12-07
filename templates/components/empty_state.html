@@ -1,6 +1,6 @@
 {% load icons %}<div class="empty-state">
   <span class="empty-icon" aria-hidden="true">{% icon icon|default:'info' size=24 %}</span>
   <h3>{{ title|default:"Nothing here yet" }}</h3>
-  {% if text %}<p>{{ text }}</p>{% endif %}
+  {% if text %}<p>{{ text }}</p>{% elif message %}<p>{{ message }}</p>{% endif %}
   {% if action_url %}<a class="btn ghost btn-sm" href="{{ action_url }}">{{ action_label|default:"Get started" }}</a>{% endif %}
 </div>

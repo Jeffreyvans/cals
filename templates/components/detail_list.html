@@ -1,0 +1,8 @@
+﻿<dl class="detail-list{% if class %} {{ class }}{% endif %}">
+  {% for item in items %}
+  <div class="detail-item{% if item.full %} detail-item-full{% endif %}">
+    <dt>{{ item.label }}</dt>
+    <dd>{% if item.url %}<a href="{{ item.url }}">{{ item.value|default:"-" }}</a>{% else %}{{ item.value|default:"-" }}{% endif %}</dd>
+  </div>
+  {% endfor %}
+</dl>

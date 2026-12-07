@@ -1,0 +1,27 @@
+﻿<div class="loading-skeleton{% if class %} {{ class }}{% endif %}" role="status" aria-label="{{ label|default:'Loading' }}"{% if busy %} aria-busy="true"{% endif %}>
+  {% if variant == "table" %}
+    <div class="skeleton skeleton-line" style="width:38%"></div>
+    <div class="skeleton skeleton-block" style="height:2.5rem"></div>
+    <div class="skeleton skeleton-block" style="height:2.5rem"></div>
+    <div class="skeleton skeleton-block" style="height:2.5rem"></div>
+    <div class="skeleton skeleton-block" style="height:2.5rem"></div>
+  {% elif variant == "cards" %}
+    <div class="skeleton-cards">
+      <div class="skeleton skeleton-block"></div>
+      <div class="skeleton skeleton-block"></div>
+      <div class="skeleton skeleton-block"></div>
+    </div>
+  {% elif variant == "detail" %}
+    <div class="skeleton skeleton-line" style="width:30%"></div>
+    <div class="skeleton skeleton-line"></div>
+    <div class="skeleton skeleton-line w-60"></div>
+    <div class="skeleton skeleton-line" style="width:30%;margin-top:1rem"></div>
+    <div class="skeleton skeleton-line"></div>
+    <div class="skeleton skeleton-line w-40"></div>
+  {% else %}
+    <div class="skeleton skeleton-line"></div>
+    <div class="skeleton skeleton-line w-60"></div>
+    <div class="skeleton skeleton-line w-40"></div>
+  {% endif %}
+  <span class="sr-only">{{ label|default:"Loading" }}</span>
+</div>

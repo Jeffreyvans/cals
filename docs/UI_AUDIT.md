@@ -348,3 +348,28 @@ No URL, permission, model or business rule changed.
   existing navigation/UI asset/brand suites; full suite **2066 passed, 1
   skipped**; `ruff check .` clean; `makemigrations --check --dry-run` no
   changes.
+
+
+## 14. Reusable page patterns (Stage 3, 2026-12-07)
+
+### Pattern contract (reusable, server-rendered)
+
+- **List pattern:** `.page-header` + `.filter-bar` (GET, no-JS submit) + `.data-table`/`.tbl`/`.table-wrap` with explicit empty state (`.empty-state` or `.table-empty-row`) and optional export/pagination. `data_table` keeps JS enhancement hooks (`data-data-table`, search/filter/pagination) but renders usable markup without JS.
+- **Detail pattern:** `.page-header` + `.detail-list` key/value grid (`.detail-item`, optional `.detail-item-full`) inside card/section blocks; status uses `.status-pill` variants.
+- **Form pattern:** `.form-section`/`.fieldset` + `.form-grid` + `.field` + `.form-actions` (primary submit, secondary cancel/back). `form_fieldset.html` fixed to render field includes with explicit arguments.
+- **Empty pattern:** `components/empty_state.html` (icon, title, text/message, optional action) for no-data states.
+- **Error pattern:** existing `errors/page.html` + `errors/detail.html` + `errors/inline.html` remain the canonical server-rendered error surfaces; `errors/page.html` mojibake title separator fixed.
+- **Loading pattern:** `components/loading_skeleton.html` with `role="status"`/`aria-label` and line/table/cards/detail variants; skeleton motion disabled under reduced-motion.
+- **Confirmation pattern:** `components/confirm_panel.html` provides a no-JS POST confirmation form with cancel path; `components/confirm_dialog.html` remains available for JS-triggered modal confirmations.
+- **Reporting pattern:** `.report-layout` + `.report-header` + `.filter-bar` + `.report-summary` + `.report-table-wrap` for filterable/exportable summary tables.
+
+### Evidence
+
+- Automated: `core/tests/test_page_patterns.py` (14 passed) validates component rendering, confirmation POST/cancel, no-mojibake guards, and CSS selector contract.
+- Regression: command-palette/navigation/UI-assets/brand suites passed (78 tests); full suite **2080 passed, 1 skipped, 236 warnings**.
+- Visual: `docs/screens/stage3/stage3-patterns-desktop.png`, `docs/screens/stage3/stage3-patterns-mobile.png`.
+
+### Stage 4 rollout notes
+
+- Older signed-in pages still contain ad-hoc layouts (e.g. student search/detail/report templates) and should be migrated to these patterns during Stage 4.
+- `data_table` is safe-by-default (escaped cell values); pages needing rich HTML cells should use a dedicated row-rendering pattern during rollout rather than disabling escaping globally.

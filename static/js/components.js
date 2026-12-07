@@ -191,7 +191,7 @@
           var gap = document.createElement("span");
           gap.className = "muted";
           gap.setAttribute("aria-hidden", "true");
-          gap.textContent = "…";
+          gap.textContent = "...";
           pagination.appendChild(gap);
         }
       }

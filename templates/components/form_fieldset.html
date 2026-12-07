@@ -1,8 +1,10 @@
-<fieldset class="fieldset">
-  <legend>{{ legend }}</legend>
+<fieldset class="fieldset{% if class %} {{ class }}{% endif %}">
+  {% if legend %}<legend>{{ legend }}</legend>{% endif %}
   {% if help %}<p class="helptext">{{ help }}</p>{% endif %}
   <div class="form-grid">
-    {% for field in fields %}{% include "components/form_field.html" with field %}{% endfor %}
+    {% for field in fields %}
+      {% include "components/form_field.html" with id=field.id name=field.name label=field.label type=field.type value=field.value placeholder=field.placeholder required=field.required help=field.help error=field.error options=field.options rows=field.rows checked=field.checked autocomplete=field.autocomplete checkbox_label=field.checkbox_label disabled=field.disabled %}
+    {% endfor %}
   </div>
   {% if content %}{{ content|safe }}{% endif %}
 </fieldset>

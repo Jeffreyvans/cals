@@ -1,0 +1,18 @@
+﻿{% load icons %}
+<section class="confirm-panel{% if class %} {{ class }}{% endif %}" aria-labelledby="{{ id|default:'confirm-panel' }}-title">
+  <div class="confirm-panel-icon" aria-hidden="true">{% icon icon|default:"alert_triangle" %}</div>
+  <div class="confirm-panel-body">
+    <p class="eyebrow">{{ eyebrow|default:"Confirmation required" }}</p>
+    <h2 id="{{ id|default:'confirm-panel' }}-title">{{ title|default:"Please confirm" }}</h2>
+    <p class="muted">{{ text|default:"This action cannot be undone." }}</p>
+    {% if details %}<div class="confirm-panel-details">{{ details|safe }}</div>{% endif %}
+    <div class="confirm-panel-actions">
+      <form method="post"{% if action_url %} action="{{ action_url }}"{% endif %}>
+        {% csrf_token %}
+        {% if hidden %}{% for key, value in hidden.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endif %}
+        <button class="btn danger" type="submit">{{ confirm_label|default:"Confirm" }}</button>
+      </form>
+      {% if cancel_url %}<a class="btn ghost" href="{{ cancel_url }}">{{ cancel_label|default:"Cancel" }}</a>{% else %}<a class="btn ghost" href="javascript:history.back()">{{ cancel_label|default:"Cancel" }}</a>{% endif %}
+    </div>
+  </div>
+</section>

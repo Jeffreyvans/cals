@@ -1,0 +1,11 @@
+﻿{% load icons %}
+<form class="filter-bar{% if class %} {{ class }}{% endif %}" method="{{ method|default:'get' }}"{% if action %} action="{{ action }}"{% endif %}{% if aria_label %} aria-label="{{ aria_label }}"{% endif %}>
+  <div class="filter-bar-fields">
+    {{ fields|safe }}
+  </div>
+  <div class="filter-bar-actions">
+    <button class="btn" type="submit">{% icon "search" %} {{ submit_label|default:"Apply" }}</button>
+    {% if reset_url %}<a class="btn ghost" href="{{ reset_url }}">{{ reset_label|default:"Clear" }}</a>{% endif %}
+    {% if export_url %}<a class="btn ghost" href="{{ export_url }}">{% icon "download" %} {{ export_label|default:"Export" }}</a>{% endif %}
+  </div>
+</form>

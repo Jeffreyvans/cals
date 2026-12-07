@@ -1,0 +1,15 @@
+﻿{% load icons %}
+<div class="page-header{% if class %} {{ class }}{% endif %}">
+  <div class="page-header-main">
+    {% if kicker %}<p class="page-kicker">{{ kicker }}</p>{% endif %}
+    <div class="page-title-row">
+      {% if icon %}<span class="page-header-icon" aria-hidden="true">{% icon icon %}</span>{% endif %}
+      <div>
+        <h1 class="page-title">{{ title }}</h1>
+        {% if subtitle %}<p class="page-subtitle">{{ subtitle }}</p>{% endif %}
+      </div>
+    </div>
+    {% if meta %}<div class="page-meta">{{ meta|safe }}</div>{% endif %}
+  </div>
+  {% if actions %}<div class="page-actions">{{ actions|safe }}</div>{% endif %}
+</div>

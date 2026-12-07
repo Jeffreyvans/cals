@@ -1,12 +1,12 @@
 {% load icons %}<div class="data-table" data-data-table data-page-size="{{ page_size|default:10 }}">
   <div class="data-table-toolbar">
     <div class="data-table-tools">
-      {% if searchable %}<label class="data-table-search">{% icon "search" %}<span class="sr-only">Search {{ title|default:"table" }}</span><input type="search" data-table-search placeholder="Search {{ title|default:"this table" }}…" autocomplete="off"></label>{% endif %}
+      {% if searchable %}<label class="data-table-search">{% icon "search" %}<span class="sr-only">Search {{ title|default:"table" }}</span><input type="search" data-table-search placeholder="Search..." data-table-search-label="{{ title|default:'table' }}" autocomplete="off"></label>{% endif %}
       {% if filter_label %}<label class="sr-only" for="{{ table_id }}-filter">{{ filter_label }}</label><select id="{{ table_id }}-filter" data-table-filter aria-label="{{ filter_label }}"><option value="">{{ filter_label }}: all</option>{% for option in filter_options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}</select>{% endif %}
     </div>
     <div class="data-table-tools">
       {% if column_toggle %}<details class="dropdown column-menu"><summary class="btn ghost btn-sm">{% icon "filter" %} Columns</summary><div class="dropdown-panel">{% for header in headers %}<label><input type="checkbox" data-column-toggle="{{ forloop.counter0 }}" checked> {{ header }}</label>{% endfor %}</div></details>{% endif %}
-      {% if export_url %}<a class="btn ghost btn-sm" href="{{ export_url }}">{% icon "download" %} Export</a>{% endif %}
+      {% if export_url %}<a class="btn ghost btn-sm" href="{{ export_url }}">{% icon "download" %} {{ export_label|default:"Export" }}</a>{% endif %}
     </div>
   </div>
   <div class="tbl-wrap">

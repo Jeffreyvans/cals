@@ -1166,13 +1166,20 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
   at 360/390/768/1024/1440 on representative pages, and the no-JS mobile shell
   exposes the plain search link.
 
+### Stage 3 (this session) — delivered
+- [x] Standardized shared list pattern: `data_table` component cleaned up (mojibake removed, export label support, stable search/empty/pagination structure) and paired with filter-bar/table-wrap/status-pill contracts.
+- [x] Standardized detail/form patterns: `form_fieldset` fixed (valid Django includes), added `page_header`, `filter_bar`, `detail_list`, and form-action/section CSS contracts for consistent server-rendered page layouts.
+- [x] Standardized empty/loading/error/confirmation/report patterns: `empty_state` accepts `text`/`message`; added `loading_skeleton` (table/cards/detail) and `confirm_panel` (no-JS POST confirmation) plus report summary/layout CSS; fixed mojibake in `errors/page.html`.
+- [x] Regression tests: `core/tests/test_page_patterns.py` (14 tests) covers component rendering/contracts, no-mojibake guards, and Stage 3 CSS selector contract.
+- [x] Evidence: `docs/screens/stage3/stage3-patterns-desktop.png` and `docs/screens/stage3/stage3-patterns-mobile.png` (rendered pattern preview).
+
 ### Remaining stages
 - [x] Stage 1 - design foundation: tokens, type, spacing, motion and shared
   component contracts delivered above; the obsolete `landing.css` was removed
   rather than layering a second theme.
 - [x] Stage 2 - shell and navigation: every role's top bar, sidebar, menus,
   breadcrumbs, search and a keyboard-accessible command palette.
-- [ ] Stage 3 - reusable page patterns: list, detail, form, empty, error,
+- [x] Stage 3 - reusable page patterns: list, detail, form, empty, error,
   loading, confirmation and reporting layouts used by every module.
 - [ ] Stage 4 - rollout: give every signed-in role and page a bespoke pass,
   remove older-style pages and record the result in `docs/UI_AUDIT.md`.

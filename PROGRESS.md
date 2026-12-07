@@ -1961,3 +1961,58 @@ egistrar, ursar, lecturer, student1, parent) had
   Stage 6 quality pass.
 - Stages 3-6 remain: reusable page patterns, full signed-in role rollout,
   public marketing site, and accessibility/performance/quality pass.
+
+
+## Session 52 - Stage 3 reusable page patterns (2026-12-07)
+
+### What changed
+
+- Standardized shared page-pattern components in `templates/components/`:
+  - fixed `data_table.html` mojibake/placeholder and kept the JS-compatible structure (`data-data-table`, search/filter/export/pagination/empty state).
+  - fixed `form_fieldset.html` broken Django include (`with field`) into explicit field argument passing.
+  - made `empty_state.html` accept both `text` and `message`.
+  - added `page_header.html`, `filter_bar.html`, `detail_list.html`, `confirm_panel.html` (no-JS POST confirmation), `report_summary.html`, and `loading_skeleton.html` (line/table/cards/detail variants).
+- Fixed shared error pattern mojibake in `templates/errors/page.html` title separator.
+- Added Stage 3 pattern CSS contracts in `static/css/components.css` for page headers, filter bars, detail lists, form actions/sections, confirmation panel, loading skeleton helpers, report layout/summary, table wrap/empty row, and status pills (with responsive behavior).
+- Fixed a small mojibake ellipsis in `static/js/components.js` table pagination gap.
+- Added `core/tests/test_page_patterns.py` (14 tests) covering component rendering/contract, no-mojibake guards, and CSS selector presence.
+
+### Files / areas touched
+
+- `templates/components/data_table.html`
+- `templates/components/empty_state.html`
+- `templates/components/form_fieldset.html`
+- `templates/components/page_header.html` (new)
+- `templates/components/filter_bar.html` (new)
+- `templates/components/detail_list.html` (new)
+- `templates/components/confirm_panel.html` (new)
+- `templates/components/report_summary.html` (new)
+- `templates/components/loading_skeleton.html` (new)
+- `templates/errors/page.html`
+- `static/css/components.css`
+- `static/js/components.js`
+- `core/tests/test_page_patterns.py` (new)
+- `PLAN.md`
+- `PROGRESS.md`
+- `docs/UI_AUDIT.md`
+- `docs/screens/stage3/*`
+
+### What I ran
+
+- `python -m pytest core/tests/test_page_patterns.py -q` - 14 passed.
+- `python -m ruff check . --fix` then `python -m ruff check .` - clean.
+- `python manage.py makemigrations --check --dry-run` - no changes detected.
+- `python -m pytest core/tests/test_command_palette.py core/tests/test_navigation_shell.py core/tests/test_ui_assets.py config/tests/test_brand.py -q` - 78 passed.
+- `python -m pytest -q` - **2080 passed, 1 skipped, 236 warnings in 1004.02s (0:16:44)**.
+
+### Manual / visual evidence
+
+- Rendered Stage 3 pattern preview (page header, filter bar, detail list, form fieldset, empty state, loading skeleton, confirmation panel, report summary, status pills) and captured:
+  - `docs/screens/stage3/stage3-patterns-desktop.png`
+  - `docs/screens/stage3/stage3-patterns-mobile.png`
+
+### Known follow-up
+
+- Stage 3 establishes reusable patterns; Stage 4 must roll these patterns out across the older signed-in pages/role flows (many pages still use ad-hoc table/form/detail markup).
+- `data_table` currently renders escaped cell values (safe by default) and supports simple row arrays; Stage 4 rollout should use it where it fits or extend it carefully for richer cell markup.
+- Historical mojibake remains in some older docs; Stage 6 quality pass remains the cleanup point unless a touched file requires it.
