@@ -1557,7 +1557,7 @@ label.check input,
 }
 
 .steps li.done::before {
-  content: "✓";
+  content: "\2713";
   background: var(--ok);
   color: #fff;
 }

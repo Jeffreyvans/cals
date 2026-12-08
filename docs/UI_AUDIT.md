@@ -410,3 +410,12 @@ No URL, permission, model or business rule changed.
 - **Assets:** local/static assets only (self-hosted Figtree, local CSS/JS, local landing images). OG image uses local static landing asset.
 - **Fixes:** removed mojibake separators in public base title/OG title, learn page titles, and learn-page demo success message.
 - **Verification:** public/learn/about/demo targeted tests passed (154 passed, 1927 deselected).
+
+
+## 17. Quality pass (Stage 6, 2026-12-08)
+
+- **No emoji:** swept templates/static/css/static/js/docs/core for emoji literals. Fixed `static/css/app.css` done-step marker from literal checkmark to CSS escape (`\2713`). No emoji literals in product templates/public pages.
+- **Accessibility/responsive:** semantic shell landmarks, skip link, keyboard palette/dropdown behavior, focus-visible styles, and loading `role="status"` retained. Responsive evidence captured at 360/768/1024/1440 plus dark mode in `docs/screens/stage6/`.
+- **Dark mode/low-data/performance:** token-driven dark theme active; low-data CSS rules present; Figtree self-hosted with `font-display: swap`; production static storage uses WhiteNoise compressed manifest (`config/settings.py`).
+- **Service worker cache:** cache name is content-hash derived (`core/views.py` `_shell_cache_name`), so shell changes bump cache automatically.
+- **Final report:** `docs/UI_REDESIGN_FINAL_REPORT.md`.

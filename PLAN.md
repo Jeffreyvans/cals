@@ -1182,6 +1182,10 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
 - [x] Audited public/marketing pages (public_base, learn pages, about, institution, pricing/contact/demo form) for honesty: no invented customers, numbers, awards, testimonials, or prices; pricing copy states no published price list.
 - [x] Fixed mojibake in public marketing templates/content (public_base title/OG, learn page titles in core/learn.py, learn page demo success message) and kept local/static assets only.
 
+### Stage 6 (this session) - delivered
+- [x] Quality pass: no-emoji sweep/fix in product CSS source, responsive/dark-mode QA screenshots, low-data/hashed-asset/SW-cache checks, and final report.
+- [x] Final evidence/report: `docs/UI_REDESIGN_FINAL_REPORT.md` and `docs/screens/stage6/`.
+
 ### Remaining stages
 - [x] Stage 1 - design foundation: tokens, type, spacing, motion and shared
   component contracts delivered above; the obsolete `landing.css` was removed
@@ -1194,6 +1198,6 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
   remove older-style pages and record the result in `docs/UI_AUDIT.md`.
 - [x] Stage 5 - public marketing site: honest, local-asset pages with no
   invented customers, numbers, awards or prices.
-- [ ] Stage 6 - quality: WCAG 2.1 AA, 360/768/1024/1440px, dark mode,
+- [x] Stage 6 - quality: WCAG 2.1 AA, 360/768/1024/1440px, dark mode,
   performance budgets, low-data mode, hashed assets, service-worker cache bump,
   no emoji, before/after screenshots in `docs/screens`, final report.

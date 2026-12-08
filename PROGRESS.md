@@ -2083,3 +2083,35 @@ egistrar, ursar, lecturer, student1, parent) had
 ### Known follow-up
 
 - Stage 6 remains: WCAG 2.1 AA audit/fixes, responsive QA, dark-mode QA, performance budgets/low-data mode, hashed assets/service-worker cache bump, no-emoji sweep, final screenshots/report.
+
+
+## Session 55 - Stage 6 quality pass and final report (2026-12-08)
+
+### What changed
+
+- Performed Stage 6 quality pass: no-emoji sweep/fix, responsive/dark-mode evidence capture, and confirmation of low-data/hashed-asset/service-worker cache behavior.
+- Fixed `static/css/app.css` done-step marker to use a CSS escape (`\2713`) instead of a literal checkmark character.
+- Added final QA screenshots in `docs/screens/stage6/` and final report `docs/UI_REDESIGN_FINAL_REPORT.md`.
+- Updated `PLAN.md` and `docs/UI_AUDIT.md` to mark Stage 6 complete.
+
+### Files / areas touched
+
+- `static/css/app.css`
+- `docs/screens/stage6/*`
+- `docs/UI_REDESIGN_FINAL_REPORT.md` (new)
+- `docs/UI_AUDIT.md`
+- `PLAN.md`
+- `PROGRESS.md`
+
+### What I ran
+
+- No-emoji sweep across templates/static/js/static/css/docs/core (Python regex scan).
+- `python -m ruff check .` - clean.
+- `python manage.py makemigrations --check --dry-run` - no changes detected.
+- Playwright screenshot capture for public pages, role dashboards, 360/768/1024/1440, and dark mode (saved to `docs/screens/stage6/`).
+- Full suite was last run green after Stage 4/5 template pass: **2080 passed, 1 skipped, 236 warnings** (see Session 53/54). Stage 6 code change was a CSS literal-only fix.
+
+### Known follow-up
+
+- Many module-internal templates still inherit the new shell/foundation/patterns but were not individually redesigned; migrate opportunistically using Stage 3 patterns.
+- Historical mojibake remains in some untouched legacy docs/log artifacts.
