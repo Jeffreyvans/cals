@@ -32,12 +32,16 @@ All paths are relative to `static/` unless shown otherwise.
 
 | File | Size | Purpose |
 | --- | --- | --- |
-| `img/brand/vanpere-wordmark-brown.svg` | ~0.5 KB | Default public wordmark (`LOGO_PUBLIC`), navy on ivory |
-| `img/brand/vanpere-wordmark-green.svg` | ~0.5 KB | Signed-in app wordmark (`LOGO_APP`), navy |
-| `img/brand/vanpere-wordmark-marigold.svg` | ~0.5 KB | Ivory wordmark for navy and dark headers (`LOGO_MARIGOLD`) |
-| `img/brand/vanpere-favicon.svg` | ~0.5 KB | Favicon: navy tile, coral V, ivory crossbar |
-| `img/brand/icon-192.png` | ~1.0 KB | PWA icon, 192x192 |
-| `img/brand/icon-512.png` | ~2.6 KB | PWA icon, 512x512 |
+| `img/brand/vanpere-logo.png` | ~203 KB | Source-of-truth platform logo (do not hand-edit; regenerate derivatives from it) |
+| `img/brand/vanpere-logo-wide.png` / `-2x.png` | ~11-24 KB | Horizontal logo for light backgrounds (1x/2x) |
+| `img/brand/vanpere-logo-wide-dark.png` / `-2x.png` | ~12-25 KB | Logo on light tile for dark backgrounds (1x/2x) |
+| `img/brand/vanpere-mark-*.png` | ~0.5-30 KB | Square mark/icon sizes (32/48/64/180/192/512) |
+| `img/brand/vanpere-mark-512-maskable.png` | ~29 KB | Maskable PWA icon (safe padding) |
+| `img/brand/favicon.ico` / `favicon-32.png` / `favicon-16.png` | ~0.5-1.3 KB | Favicons |
+| `img/brand/apple-touch-icon.png` | ~10 KB | Apple touch icon |
+| `img/brand/vanpere-social-1200x630.png` | ~41 KB | Social share image (Open Graph/Twitter) |
+
+Regenerate derived brand assets with `python scripts/build_brand_assets.py`.
 | `manifest.json` | — | Checked-in PWA placeholder; browsers use `/manifest.json` |
 
 The wordmarks and favicon are **placeholders** drawn on the correct palette. The

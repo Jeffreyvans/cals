@@ -1,8 +1,8 @@
-"""One source of truth for the platform name, publisher and support identity.
+﻿"""One source of truth for the platform name, publisher and support identity.
 
 A rename is an edit here (or the ``BRAND_NAME`` environment override) plus a
-change to the placeholder SVG assets in ``static/img/brand/``. Every template
-reads the values through the ``branding`` template tags or the ``PLATFORM_BRAND``
+change to the brand assets in ``static/img/brand/``. Every template reads the
+values through the ``branding`` template tags or the ``PLATFORM_BRAND``
 context processor; Python code imports the constants below.
 
 Deliberately NOT renamed: Python packages and Django apps, database tables and
@@ -41,13 +41,40 @@ VIA_BRAND = f"via {PRODUCT_NAME}"
 # HTTP User-Agent tokens cannot contain spaces, so normalise the product name.
 WEBHOOK_USER_AGENT = f"{PRODUCT_NAME.replace(' ', '-')}-Webhooks/1.0"
 
-# Placeholder identity files. Drop the final approved artwork at these paths.
-# The file names are stable upload/fallback keys; the artwork inside uses the
-# current navy, ivory and coral palette.
-LOGO_PUBLIC = "img/brand/vanpere-wordmark-brown.svg"
-LOGO_APP = "img/brand/vanpere-wordmark-green.svg"
-LOGO_MARIGOLD = "img/brand/vanpere-wordmark-marigold.svg"
-FAVICON = "img/brand/vanpere-favicon.svg"
+# Brand image assets. The source logo is static/img/brand/vanpere-logo.png;
+# derived files are generated from it by scripts/build_brand_assets.py.
+LOGO_WIDE = "img/brand/vanpere-logo-wide.png"
+LOGO_WIDE_2X = "img/brand/vanpere-logo-wide-2x.png"
+LOGO_WIDE_DARK = "img/brand/vanpere-logo-wide-dark.png"
+LOGO_WIDE_DARK_2X = "img/brand/vanpere-logo-wide-dark-2x.png"
+LOGO_MARK = "img/brand/vanpere-mark-64.png"
+LOGO_MARK_192 = "img/brand/vanpere-mark-192.png"
+LOGO_MARK_512 = "img/brand/vanpere-mark-512.png"
+LOGO_MARK_512_MASKABLE = "img/brand/vanpere-mark-512-maskable.png"
+FAVICON_ICO = "img/brand/favicon.ico"
+FAVICON_PNG = "img/brand/favicon-32.png"
+APPLE_TOUCH_ICON = "img/brand/apple-touch-icon.png"
+SOCIAL_IMAGE = "img/brand/vanpere-social-1200x630.png"
+
+# Backward-compatible keys used by platform settings uploads and older code.
+LOGO_PUBLIC = LOGO_WIDE
+LOGO_APP = LOGO_WIDE
+LOGO_MARIGOLD = LOGO_WIDE
+FAVICON = FAVICON_PNG
+
+LOGO_VARIANTS = {
+    "wide": LOGO_WIDE,
+    "wide-2x": LOGO_WIDE_2X,
+    "wide-dark": LOGO_WIDE_DARK,
+    "wide-dark-2x": LOGO_WIDE_DARK_2X,
+    "mark": LOGO_MARK,
+    "mark-192": LOGO_MARK_192,
+    "mark-512": LOGO_MARK_512,
+    "favicon": FAVICON_PNG,
+    "favicon-ico": FAVICON_ICO,
+    "apple-touch": APPLE_TOUCH_ICON,
+    "social": SOCIAL_IMAGE,
+}
 
 # Theme colours: one navy-led brand system for public and signed-in surfaces.
 COLOUR_NAVY = "#243B53"
@@ -77,6 +104,10 @@ _VALUES = {
     "logo_app": LOGO_APP,
     "logo_marigold": LOGO_MARIGOLD,
     "favicon": FAVICON,
+    "logo_wide": LOGO_WIDE,
+    "logo_wide_dark": LOGO_WIDE_DARK,
+    "logo_mark": LOGO_MARK,
+    "social_image": SOCIAL_IMAGE,
     "colour_navy": COLOUR_NAVY,
     "colour_ivory": COLOUR_IVORY,
     "colour_coral": COLOUR_CORAL,
@@ -87,6 +118,11 @@ _VALUES = {
     "colour_public": COLOUR_PUBLIC,
     "colour_app": COLOUR_APP,
 }
+
+
+def logo_asset(variant: str = "wide") -> str:
+    """Return the static path for a named logo variant."""
+    return LOGO_VARIANTS.get((variant or "wide").strip().lower(), LOGO_WIDE)
 
 
 def values() -> dict:
@@ -105,6 +141,11 @@ def values() -> dict:
     except Exception:  # pragma: no cover - settings may not be configured yet
         pass
     result.update(_uploaded_logos())
+    # Keep derived keys consistent when uploads override legacy keys.
+    if result.get("logo_public"):
+        result.setdefault("logo_wide", result["logo_public"])
+    if result.get("logo_app"):
+        result.setdefault("logo_app", result["logo_app"])
     return result
 
 

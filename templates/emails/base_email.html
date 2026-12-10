@@ -18,7 +18,12 @@
           <tr>
             <td style="padding:20px 26px; background-color:#243b53; border-radius:18px 18px 0 0;">
               {% institution_logo user.institution 160 as tag_logo %}
-              {% if logo_url or tag_logo %}<img src="{{ logo_url|default:tag_logo }}" alt="" width="44" height="44" style="vertical-align:middle; margin-right:10px; border-radius:10px; background-color:#f8f6f1; padding:4px;">{% endif %}
+              {% brand_logo_abs 'mark' as platform_logo %}
+              {% if logo_url or tag_logo %}
+              <img src="{{ logo_url|default:tag_logo }}" alt="{{ institution.name|default:email_brand }}" width="44" height="44" style="vertical-align:middle; margin-right:10px; border-radius:10px; background-color:#f8f6f1; padding:4px;">
+              {% elif platform_logo %}
+              <img src="{{ platform_logo }}" alt="{% brand_name %}" width="44" height="44" style="vertical-align:middle; margin-right:10px; border-radius:10px; background-color:#f8f6f1; padding:4px;">
+              {% endif %}
               <span style="color:#f8f6f1; font-size:18px; font-weight:700; letter-spacing:0.2px; vertical-align:middle;">{{ email_brand }}</span>
               {% block brand %}{% endblock %}
             </td>

@@ -6,7 +6,9 @@
   <meta name="description" content="{% block description %}{% brand_name %} runs admissions, student records, fees, results, attendance, timetables and parent communication for schools and colleges in one place.{% endblock %}">
   <meta name="theme-color" content="#243B53">
   <link rel="manifest" href="{% url 'manifest' %}">
-  <link rel="icon" href="{% brand_favicon_url %}" type="image/svg+xml">
+  <link rel="icon" href="{% brand_logo 'favicon' %}" type="image/png" sizes="32x32">
+  <link rel="icon" href="{% brand_logo 'favicon-ico' %}" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="{% brand_logo 'apple-touch' %}" sizes="180x180">
   <meta name="robots" content="{% block robots %}index,follow{% endblock %}">
   <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
   <title>{% block title %}{% brand_name %} - School management in one place{% endblock %}</title>
@@ -15,7 +17,8 @@
   <meta property="og:title" content="{% block og_title %}{% brand_name %} - School management in one place{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Admissions, student records, fees, results, attendance, timetables and parent communication in one calm system.{% endblock %}">
   <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
-  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/landing/hero-classroom-1040.jpg' %}{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/brand/vanpere-social-1200x630.png' %}{% endblock %}">
+  <meta name="twitter:image" content="{% block twitter_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'img/brand/vanpere-social-1200x630.png' %}{% endblock %}">
   <meta name="twitter:card" content="summary_large_image">
   <script src="{% static 'js/prepaint.js' %}"></script>
   <!-- Figtree is self-hosted and declared in tokens.css; no third-party font host. -->
@@ -54,9 +57,9 @@
 
 <header class="site-head public-head" data-site-head>
   <div class="wrap">
-    <a class="wordmark" href="{% url 'login' %}" aria-label="{% brand_name %} home">
-      <span class="wordmark-mark" aria-hidden="true">{% icon "graduation" %}</span>
-      <span>{% brand_name %}<small>School management</small></span>
+    <a class="wordmark" href="{% url 'login' %}" aria-label="{% brand_name %} home" data-image-fallback>
+      <img src="{% brand_logo 'wide' %}" alt="{% brand_name %}" width="173" height="160" class="brand-logo-wide" loading="eager" decoding="async" data-image-fallback>
+      <span class="brand-fallback">{% brand_name %}<small>School management</small></span>
     </a>
     <button class="nav-toggle" type="button" data-nav-toggle aria-controls="siteNav" aria-expanded="false" aria-label="Open menu">
       {% icon "menu" standalone=True %}
@@ -99,9 +102,9 @@
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <a class="wordmark" href="{% url 'login' %}">
-          <span class="wordmark-mark" aria-hidden="true">{% icon "graduation" %}</span>
-          <span>{% brand_name %}</span>
+        <a class="wordmark" href="{% url 'login' %}" data-image-fallback>
+          <img src="{% brand_logo 'wide' %}" alt="{% brand_name %}" width="173" height="160" class="brand-logo-wide" loading="lazy" decoding="async" data-image-fallback>
+          <span class="brand-fallback">{% brand_name %}</span>
         </a>
         <p>One place to run admissions, academics, attendance, fees and communication for your institution.</p>
       </div>

@@ -23,6 +23,13 @@ python manage.py migrate --noinput || fail "database migration failed; see the D
 # never ship a template that references a variant the build did not produce.
 python scripts/build_landing_images.py || fail "could not build the responsive landing images"
 
+# Regenerate brand logo derivatives when missing (source of truth is
+# static/img/brand/vanpere-logo.png). Generated files are committed, but this
+# keeps a deploy from shipping a missing derived asset.
+if [ ! -f static/img/brand/vanpere-logo-wide.png ] || [ ! -f static/img/brand/favicon.ico ] || [ ! -f static/img/brand/vanpere-mark-512-maskable.png ]; then
+  python scripts/build_brand_assets.py || fail "could not build the brand logo assets"
+fi
+
 python manage.py collectstatic --noinput || fail "collectstatic failed"
 
 # Create or repair the main platform administrator. This is idempotent and

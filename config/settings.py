@@ -615,6 +615,7 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
+    "SWAGGER_UI_FAVICON_HREF": "/static/img/brand/favicon-32.png",
     "TITLE": f"{BRAND_NAME} API",
     "DESCRIPTION": (
         "A read-mostly REST API for one institution. Authenticate with an API "

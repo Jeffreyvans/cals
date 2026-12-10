@@ -2209,3 +2209,10 @@ a:hover {
   background: transparent;
   font-size: 1.05rem;
 }
+
+/* Platform logo */
+.wordmark .brand-logo-wide { display:block; max-height:52px; width:auto; height:auto; object-fit:contain; }
+.wordmark .brand-fallback { display:none; }
+.wordmark.image-missing .brand-logo-wide { display:none !important; }
+.wordmark.image-missing .brand-fallback { display:inline-flex; flex-direction:column; }
+.foot-grid .wordmark .brand-logo-wide { max-height:44px; }

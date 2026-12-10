@@ -1201,3 +1201,18 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
 - [x] Stage 6 - quality: WCAG 2.1 AA, 360/768/1024/1440px, dark mode,
   performance budgets, low-data mode, hashed assets, service-worker cache bump,
   no emoji, before/after screenshots in `docs/screens`, final report.
+
+### Post-Stage 6 maintenance
+- [x] Platform logo replacement (2026-12-10): `static/img/brand/vanpere-logo.png`
+  is the single source of truth. Derived assets (wide 1x/2x + webp, dark-tile
+  variants for dark backgrounds, square marks 32/48/64/180/192/512 + webp,
+  maskable 512, favicon.ico + 16/32 PNG, apple-touch-icon, 1200x630 social image)
+  are generated/committed by `scripts/build_brand_assets.py` (Pillow); `build.sh`
+  regenerates missing derived assets. Templates use the `brand_logo`/`brand_logo_abs`
+  template tags (`wide`/`mark`/`favicon`) backed by `config/brand.py` so the
+  sidebar, phone top bar, public header/footer, login, emails, PWA manifest/icons,
+  favicons, OG/Twitter image, offline page and platform admin settings share the
+  same source. Light and dark variants are provided with clear space/width+height
+  and a text wordmark fallback. Old logo files/references removed; service worker
+  cache version bumped. Official institution documents keep institution logos; the
+  powered-by attribution shows the new small mark where white-label allows.

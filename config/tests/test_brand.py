@@ -177,7 +177,11 @@ class BrandGuardTests(TestCase):
         self.assertEqual(data["name"], PRODUCT_NAME)
         self.assertEqual(data["short_name"], PRODUCT_NAME)
         self.assertIn(TAGLINE, data["description"])
-        self.assertEqual(len(data["icons"]), 2)
+        self.assertGreaterEqual(len(data["icons"]), 2)
+        sizes = {icon["sizes"] for icon in data["icons"]}
+        self.assertIn("192x192", sizes)
+        self.assertIn("512x512", sizes)
+        self.assertTrue(any("maskable" in icon.get("purpose", "") for icon in data["icons"]))
         self.assertContains(self.client.get(reverse("login")), 'href="/manifest.json"')
 
     def test_error_page_shows_the_platform_name(self):

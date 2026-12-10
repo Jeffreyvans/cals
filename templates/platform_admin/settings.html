@@ -10,10 +10,10 @@
   <p class="full"><label>Support<textarea name="support" rows="3">{{ current.support }}</textarea></label></p>
   <fieldset class="full">
     <legend>Platform logo files</legend>
-    <p class="muted">Optional. Upload PNG, JPG or WebP (at least 200 px, 2 MB max). SVG is refused for upload; replace the checked-in placeholder files in <code>static/img/brand/</code> for the final vector artwork.</p>
-    <p><label>Public wordmark{% if logos.logo_public %}<br><img src="{{ logos.logo_public }}" alt="Current public wordmark" height="28">{% endif %}<input type="file" name="logo_public" accept="image/png,image/jpeg,image/webp"></label></p>
-    <p><label>App wordmark{% if logos.logo_app %}<br><img src="{{ logos.logo_app }}" alt="Current app wordmark" height="28">{% endif %}<input type="file" name="logo_app" accept="image/png,image/jpeg,image/webp"></label></p>
-    <p><label>Favicon{% if logos.favicon %}<br><img src="{{ logos.favicon }}" alt="Current favicon" height="28">{% endif %}<input type="file" name="favicon" accept="image/png,image/jpeg,image/webp"></label></p>
+    <p class="muted">The source logo is <code>static/img/brand/vanpere-logo.png</code>. Derived assets are generated with <code>python scripts/build_brand_assets.py</code>. Optional uploads below override the bundled logo for this deployment (PNG, JPG or WebP, at least 200 px, 2 MB max; SVG is refused for upload).</p>
+    <p><label>Public/app logo{% if logos.logo_public %}<br><img src="{{ logos.logo_public }}" alt="Current public logo" width="120" height="111" style="height:44px;width:auto;object-fit:contain;">{% else %}<br><img src="{% brand_logo 'wide' %}" alt="Current platform logo" width="120" height="111" style="height:44px;width:auto;object-fit:contain;">{% endif %}<input type="file" name="logo_public" accept="image/png,image/jpeg,image/webp"></label></p>
+    <p><label>App logo (legacy){% if logos.logo_app %}<br><img src="{{ logos.logo_app }}" alt="Current app logo" width="120" height="111" style="height:44px;width:auto;object-fit:contain;">{% else %}<br><img src="{% brand_logo 'wide' %}" alt="Current platform logo" width="120" height="111" style="height:44px;width:auto;object-fit:contain;">{% endif %}<input type="file" name="logo_app" accept="image/png,image/jpeg,image/webp"></label></p>
+    <p><label>Favicon{% if logos.favicon %}<br><img src="{{ logos.favicon }}" alt="Current favicon" width="32" height="32" style="height:32px;width:32px;object-fit:contain;">{% else %}<br><img src="{% brand_logo 'favicon' %}" alt="Current favicon" width="32" height="32" style="height:32px;width:32px;object-fit:contain;">{% endif %}<input type="file" name="favicon" accept="image/png,image/jpeg,image/webp"></label></p>
   </fieldset>
   <p><button class="btn" type="submit">Save settings</button></p>
 </form>

@@ -1,4 +1,4 @@
-"""Template helpers for an institution's logo and initials.
+﻿"""Template helpers for an institution's logo and initials.
 
 The sidebar, the public institution page, receipts, statements and emails all
 show the same logo. A page asks for it with::
@@ -14,6 +14,7 @@ so a school that has not uploaded one still gets a recognisable mark.
 
 from django import template
 
+from config.brand import logo_asset
 from config.brand import values as brand_values
 from core.branding import primary_colour, readable_text
 from core.document_header import header_context
@@ -84,15 +85,63 @@ def brand_website():
     return brand_values()["website"]
 
 
+def _asset_url(value, absolute=False):
+    """A full URL for a bundled static asset or an uploaded media file."""
+    if not value:
+        return ""
+    if value.startswith(("http://", "https://")):
+        return value
+    if value.startswith("/"):
+        url = value
+    else:
+        from django.templatetags.static import static
+
+        url = static(value)
+    if absolute:
+        site = (brand_values().get("website") or "").rstrip("/")
+        if site and url.startswith("/"):
+            return site + url
+    return url
+
+
+def _brand_logo_path(variant="wide"):
+    v = (variant or "wide").strip().lower()
+    data = brand_values()
+    if v in ("wide", "public", "app", "logo", "logo_public", "logo_app"):
+        # Uploaded public logo overrides the bundled wide mark.
+        return data.get("logo_public") or logo_asset("wide")
+    if v in ("wide-dark", "dark", "wide_dark"):
+        return logo_asset("wide-dark")
+    if v in ("mark", "icon"):
+        # No upload slot for the mark; keep bundled mark as the stable source.
+        return logo_asset("mark")
+    if v in ("favicon", "favicon-png"):
+        return data.get("favicon") or logo_asset("favicon")
+    if v in ("favicon-ico",):
+        return logo_asset("favicon-ico")
+    if v in ("apple-touch", "apple_touch", "apple"):
+        return logo_asset("apple-touch")
+    if v in ("social", "og", "share"):
+        return logo_asset("social")
+    return logo_asset(v)
+
+
 @register.simple_tag
-def brand_logo():
-    """Bundled or platform-admin uploaded public wordmark path."""
-    return brand_values()["logo_public"]
+def brand_logo(variant="wide"):
+    """URL for a platform logo variant (wide, mark, favicon, ...)."""
+    return _asset_url(_brand_logo_path(variant))
+
+
+@register.simple_tag
+def brand_logo_abs(variant="wide"):
+    """Absolute URL for a platform logo variant (for emails/PDF/social)."""
+    return _asset_url(_brand_logo_path(variant), absolute=True)
 
 
 @register.simple_tag
 def brand_favicon():
-    return brand_values()["favicon"]
+    """Back-compat: favicon path/value."""
+    return _brand_logo_path("favicon")
 
 
 @register.simple_tag
@@ -113,25 +162,14 @@ def brand_via_for(institution=None):
     return brand_values()["via_brand"]
 
 
-def _asset_url(value):
-    """A full URL for a bundled static asset or an uploaded media file."""
-    if not value:
-        return ""
-    if value.startswith(("http://", "https://", "/")):
-        return value
-    from django.templatetags.static import static
-
-    return static(value)
-
-
 @register.simple_tag
 def brand_favicon_url():
-    return _asset_url(brand_values()["favicon"])
+    return _asset_url(_brand_logo_path("favicon"))
 
 
 @register.simple_tag
 def brand_logo_url():
-    return _asset_url(brand_values()["logo_public"])
+    return _asset_url(_brand_logo_path("wide"))
 
 
 @register.simple_tag

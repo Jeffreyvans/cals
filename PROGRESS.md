@@ -2115,3 +2115,41 @@ egistrar, ursar, lecturer, student1, parent) had
 
 - Many module-internal templates still inherit the new shell/foundation/patterns but were not individually redesigned; migrate opportunistically using Stage 3 patterns.
 - Historical mojibake remains in some untouched legacy docs/log artifacts.
+
+
+## Session 56 - Platform logo replacement (2026-12-10)
+
+### What changed
+
+- Inspected source logo `static/img/brand/vanpere-logo.png` (not edited): 4000x3707 RGBA PNG, full-bleed (bbox covers whole image), cream/light background (~#F8F4EC) with dark logo content, not meaningfully transparent.
+- Added `scripts/build_brand_assets.py` (Pillow) to generate committed derived assets from the source: wide logos 160px/320px (1x/2x) PNG+WebP, dark-tile wide variants for dark backgrounds PNG+WebP, square marks 32/48/64/180/192/512 PNG+WebP, maskable 512 PNG with safe padding, favicon.ico (16/32/48) + favicon-16/32 PNG, apple-touch-icon 180 PNG, social share 1200x630 PNG+WebP. Lowercase filenames, no spaces.
+- Updated brand source of truth: `config/brand.py` (variant constants/helper, upload-aware resolution) and `core/templatetags/branding.py` (`brand_logo` variant tag + `brand_logo_abs` for absolute URLs; compatibility tags kept).
+- Updated templates/CSS/manifest to use the shared logo: `templates/base.html` (favicon, sidebar wide/mark swap, phone topbar mark, width/height, text fallback), `templates/public_base.html` and `templates/registration/login.html` (header/footer/favicon/OG+Twitter image, width/height, fallback), `templates/emails/base_email.html` (institution logo or platform mark), `templates/includes/powered_by.html` (small mark where white-label allows), `static/css/navigation.css`, `static/css/public.css`, `static/manifest.json`, `core/public_views.py`, `config/settings.py` (swagger favicon), `templates/platform_admin/settings.html` preview. `templates/offline.html` inherits the public base.
+- Removed old logo files: `static/img/brand/vanpere-wordmark-brown.svg`, `vanpere-wordmark-green.svg`, `vanpere-wordmark-marigold.svg`, `vanpere-favicon.svg`, `icon-192.png`, `icon-512.png`. No remaining references to old logo names.
+- Bumped service worker cache prefix to `vanpere-shell-v2-...` in `core/views.py` (SW cache name remains content-hashed).
+- `build.sh` runs the brand asset build script when key derived assets are missing.
+- Updated `docs/ASSETS.md` to reflect new brand assets.
+
+### Files / areas touched
+
+- `scripts/build_brand_assets.py` (new)
+- `config/brand.py`, `core/templatetags/branding.py`
+- `templates/base.html`, `templates/public_base.html`, `templates/registration/login.html`, `templates/emails/base_email.html`, `templates/includes/powered_by.html`, `templates/platform_admin/settings.html`
+- `static/css/navigation.css`, `static/css/public.css`, `static/manifest.json`
+- `core/public_views.py`, `core/views.py`, `config/settings.py`, `build.sh`, `docs/ASSETS.md`
+- `static/img/brand/*` (new derived assets; old logo files removed)
+- `core/tests/test_brand_logo.py` (new), `config/tests/test_brand.py` (manifest icon expectation updated)
+- `PLAN.md`, `PROGRESS.md`
+
+### What I ran
+
+- `python manage.py test core.tests.test_brand_logo core.tests.test_ui_assets config.tests.test_brand -v 1` - 41 passed.
+- `python -m ruff check .` - clean.
+- `python manage.py makemigrations --check --dry-run` - no changes detected.
+- Image filename audit (png/jpg/jpeg/gif/svg/webp/ico/bmp, excluding git/node_modules/venv/__pycache__/staticfiles): no filenames with uppercase or spaces found.
+- Full suite (`python manage.py test --keepdb -v 1`) - running at time of writing; result to be recorded before commit.
+
+### Known follow-up
+
+- Official document PDFs keep institution logos; powered-by uses the new mark in HTML where white-label allows. PDF header attribution remains text (`core/document_header.py`) to avoid risky PDF layout/backend changes.
+- Collectstatic/debug runs may leave local `staticfiles/` content (gitignored).

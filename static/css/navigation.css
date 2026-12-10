@@ -386,3 +386,18 @@ html.no-js .side-overlay {
     scroll-behavior: auto;
   }
 }
+
+/* Platform brand logo (Vanpere) */
+.brand-logo-mark { display: block; width: 40px; height: 40px; object-fit: contain; }
+.brand-logo-wide { display: block; max-width: 160px; max-height: 52px; width: auto; height: auto; object-fit: contain; }
+.brand-platform-mark { display: none; align-items: center; justify-content: center; text-decoration: none; }
+.brand-fallback-text { display: none; }
+.brand .brand-fallback.is-hidden { display: none !important; }
+.topbar-brand { display: none; align-items: center; text-decoration: none; margin-right: 0.25rem; }
+.topbar-brand-logo { display: block; width: 32px; height: 32px; object-fit: contain; }
+@media (max-width: 900px) {
+  .topbar-brand { display: inline-flex; }
+}
+html.nav-collapsed .brand-logo-wide { display: none; }
+html.nav-collapsed .brand-platform-mark { display: inline-flex; }
+html.nav-collapsed .brand-platform-mark .brand-logo-mark { width: 36px; height: 36px; }

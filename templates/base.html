@@ -1,7 +1,10 @@
-{% load static %}{% load perms %}{% load branding %}{% load error_ui %}{% load hierarchy_tags %}{% load icons %}<!doctype html>
+﻿{% load static %}{% load perms %}{% load branding %}{% load error_ui %}{% load hierarchy_tags %}{% load icons %}<!doctype html>
 <html lang="{% if USER_PREFS %}{{ USER_PREFS.language }}{% else %}en{% endif %}" data-theme="{% if USER_PREFS %}{{ USER_PREFS.theme }}{% else %}system{% endif %}" data-theme-storage="edusphere.app.theme"{% if user.is_authenticated %} data-nav-storage="edusphere.nav.collapsed.{{ user.pk }}" data-nav-groups-storage="edusphere.nav.groups.{{ user.pk }}"{% endif %} class="app-shell no-js {% if USER_PREFS and USER_PREFS.large_text %}large-text {% endif %}{% if LOW_DATA %}low-data{% endif %}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="{% if INSTITUTION_OBJECT.primary_color %}{{ INSTITUTION_OBJECT.primary_color }}{% else %}#243B53{% endif %}">
-<link rel="manifest" href="{% url 'manifest' %}"><link rel="icon" href="{% brand_favicon_url %}" type="image/svg+xml">
+<link rel="manifest" href="{% url 'manifest' %}">
+<link rel="icon" href="{% brand_logo 'favicon' %}" type="image/png" sizes="32x32">
+<link rel="icon" href="{% brand_logo 'favicon-ico' %}" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="{% brand_logo 'apple-touch' %}" sizes="180x180">
 <title>{% block title %}{{ INSTITUTION }}{% endblock %}</title>
 <script src="{% static 'js/prepaint.js' %}"></script>
 <!-- Figtree is self-hosted and declared in tokens.css; no third-party font host. -->
@@ -20,15 +23,15 @@
   <aside class="side" id="side" aria-label="Main navigation">
     {% institution_logo INSTITUTION_OBJECT 64 as sidebar_logo %}
     <div class="brand" data-image-fallback>
-      {% if sidebar_logo %}
-        <span class="brand-mark logo"><img src="{{ sidebar_logo }}" alt="{{ INSTITUTION }} logo" data-image-fallback></span>
-      {% endif %}
-      {% if INSTITUTION_OBJECT %}
-        <span class="brand-mark initials brand-fallback{% if sidebar_logo %} is-hidden{% endif %}" aria-hidden="true">{{ INSTITUTION_OBJECT.initials }}</span>
-      {% else %}
-        <span class="brand-mark" aria-hidden="true">{% icon "graduation" %}</span>
-      {% endif %}
-      <span class="brand-text"><span class="brand-name" title="{{ INSTITUTION }}">{{ INSTITUTION }}</span><span class="brand-sub">{% brand_name %}</span></span>
+      <a class="brand-mark logo brand-platform-mark" href="{% url 'dashboard' %}" aria-label="{% brand_name %} home">
+        <img src="{% brand_logo 'mark' %}" alt="{% brand_name %}" width="64" height="64" class="brand-logo-mark" loading="eager" decoding="async" data-image-fallback>
+        <span class="brand-mark initials brand-fallback is-hidden" aria-hidden="true">V</span>
+      </a>
+      <span class="brand-text">
+        <img src="{% brand_logo 'wide' %}" alt="{% brand_name %}" width="173" height="160" class="brand-logo-wide" loading="eager" decoding="async" data-image-fallback>
+        <span class="brand-name" title="{{ INSTITUTION }}">{{ INSTITUTION }}</span>
+        <span class="brand-sub brand-fallback-text">{% brand_name %}</span>
+      </span>
     </div>
     <nav aria-label="Main navigation">
       {% modules request as on %}
@@ -240,6 +243,9 @@
     <header class="topbar">
       <div class="topbar-left">
         <button class="menu" type="button" id="menuToggle" data-nav-toggle="drawer" aria-label="Open menu" aria-controls="side" aria-expanded="false">{% icon "menu" %}</button>
+        <a class="topbar-brand" href="{% url 'dashboard' %}" aria-label="{% brand_name %} home">
+          <img src="{% brand_logo 'mark' %}" alt="{% brand_name %}" width="32" height="32" class="topbar-brand-logo" decoding="async">
+        </a>
         <button class="nav-collapse" type="button" id="navCollapse" data-nav-toggle="collapse" aria-label="Collapse navigation" aria-controls="side" aria-expanded="true" title="Collapse navigation ([)">{% icon "menu" %}<span class="nav-collapse-text">Collapse</span></button>
         {% hierarchy_crumb as crumb %}
         <nav class="crumb{% if crumb %} has-crumb{% endif %}" aria-label="Breadcrumb">
@@ -344,7 +350,7 @@
     <p class="command-empty" id="commandPaletteEmpty" hidden>No pages or actions match that search.</p>
     <p class="sr-only" id="commandPaletteStatus" role="status" aria-live="polite"></p>
     <div class="command-foot" id="commandPaletteHelp">
-      <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+      <span><kbd>â†‘</kbd><kbd>â†“</kbd> Navigate</span>
       <span><kbd>Enter</kbd> Open</span>
       <span><kbd>Esc</kbd> Close</span>
       <span class="command-foot-hint">Tip: press <kbd data-command-kbd>Ctrl K</kbd> anywhere</span>
@@ -363,3 +369,4 @@
 <script src="{% static 'js/offline-snapshot.js' %}" defer></script>
 {% block js %}{% endblock %}
 </body></html>
+

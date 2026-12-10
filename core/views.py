@@ -95,7 +95,7 @@ def _shell_cache_name(urls):
                 digest.update(source.read_bytes())
             except OSError:  # hashed build names have no source file on disk
                 pass
-    return "vanpere-shell-" + digest.hexdigest()[:12]
+    return "vanpere-shell-v2-" + digest.hexdigest()[:12]
 
 
 def service_worker(request):

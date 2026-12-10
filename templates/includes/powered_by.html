@@ -2,5 +2,10 @@
 {% if institution and not institution.show_platform_branding %}
 {% elif INSTITUTION_OBJECT and not INSTITUTION_OBJECT.show_platform_branding %}
 {% else %}
-<p class="powered-by" style="font-size:0.78rem;opacity:0.72;margin:0.5rem 0;"><a href="{% brand_website %}" style="text-decoration:none;">{% brand_powered_by %}</a></p>
+<p class="powered-by" style="font-size:0.78rem;opacity:0.72;margin:0.5rem 0;">
+  <a href="{% brand_website %}" style="text-decoration:none;display:inline-flex;align-items:center;gap:0.35rem;">
+    <img src="{% brand_logo 'mark' %}" alt="{% brand_name %}" width="16" height="16" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;" loading="lazy" decoding="async">
+    <span>{% brand_powered_by %}</span>
+  </a>
+</p>
 {% endif %}
