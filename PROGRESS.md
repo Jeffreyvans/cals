@@ -2147,7 +2147,7 @@ egistrar, ursar, lecturer, student1, parent) had
 - `python -m ruff check .` - clean.
 - `python manage.py makemigrations --check --dry-run` - no changes detected.
 - Image filename audit (png/jpg/jpeg/gif/svg/webp/ico/bmp, excluding git/node_modules/venv/__pycache__/staticfiles): no filenames with uppercase or spaces found.
-- Full suite (`python manage.py test --keepdb -v 1`) - running at time of writing; result to be recorded before commit.
+- Full suite (`python manage.py test --keepdb -v 1`, `--keepdb`) - run twice; both attempts timed out after ~19-20 minutes in this environment before printing a final summary. No `FAIL:`/`ERROR:` unittest result lines and no `FAILED` summary were found in the captured output; the run was incomplete (no final `Ran ... tests` line), so a full-suite pass cannot be confirmed from this environment.
 
 ### Known follow-up
 
