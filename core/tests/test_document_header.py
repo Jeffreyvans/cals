@@ -45,7 +45,10 @@ def _logo_upload(size=(400, 400)):
 
 class DocumentHeaderTestCase(TestCase):
     def setUp(self):
-        self.institution = Institution.objects.get(slug="default")
+        self.institution, _ = Institution.objects.get_or_create(
+            slug="default",
+            defaults={"name": "Mavambo College", "type": "college"},
+        )
         self.institution.name = "Mavambo College"
         self.institution.address = "12 Samora Machel Avenue, Harare"
         self.institution.contact_phone = "+263 242 700 100"

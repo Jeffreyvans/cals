@@ -7,6 +7,8 @@ element that carries colour, and the text is always ink on the page.
 <header class="doc-header">
   {% if logo_url %}
     <img class="doc-logo" src="{{ logo_url }}" alt="{{ details.name }} logo">
+  {% elif logo_configured %}
+    <span class="doc-wordmark" aria-hidden="true">{{ details.name }}</span>
   {% else %}
     <span class="doc-initials" aria-hidden="true">{{ initials }}</span>
   {% endif %}

@@ -540,3 +540,62 @@ class SidebarLogoRenderTests(MediaTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "brand-mark initials")
         self.assertContains(resp, ">AC<")
+
+# ---------- fallbacks and registration branding ----------
+class LogoFallbackAndRegistrationTests(MediaTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.inst = Institution.objects.create(
+            name="Gamma School", slug="gamma", type="school",
+            public_registration=True, show_register_button=True)
+        cls.other = Institution.objects.create(
+            name="Delta School", slug="delta", type="school",
+            public_registration=True, show_register_button=True)
+
+    def test_document_header_uses_wordmark_when_configured_logo_is_missing(self):
+        self.inst.settings = {
+            "logo": {"160": "institutions/gamma/logos/missing.webp", "512": "institutions/gamma/logos/missing.webp", "png": "institutions/gamma/logos/missing.png"}
+        }
+        self.inst.logo = "institutions/gamma/logos/missing.webp"
+        self.inst.save()
+        from core.document_header import header_context
+
+        context = header_context(self.inst)
+        self.assertTrue(context["logo_configured"])
+        self.assertEqual(context["logo_url"], "")
+        template = Template(
+            "{% load branding %}{% document_masthead institution %}"
+        )
+        html = template.render(Context({"institution": self.inst}))
+        self.assertIn("doc-wordmark", html)
+        self.assertIn("Gamma School", html)
+        self.assertNotIn('class="doc-logo"', html)
+
+    def test_registration_pages_show_institution_logo_and_fallback(self):
+        save_logo(self.inst, _upload())
+        self.inst.refresh_from_db()
+
+        choice = self.client.get(reverse("register_choice") + f"?institution={self.inst.pk}")
+        self.assertContains(choice, "institutions/gamma/logos/")
+        self.assertContains(choice, "Gamma School")
+
+        staff = self.client.get(reverse("register_staff") + f"?institution={self.inst.pk}")
+        self.assertContains(staff, "institutions/gamma/logos/")
+
+        signup = self.client.get(reverse("register_student") + f"?institution={self.inst.pk}")
+        self.assertContains(signup, "institutions/gamma/logos/")
+
+        # Missing/corrupt configured file falls back to wordmark (no broken img frame).
+        self.inst.settings["logo"] = {"160": "institutions/gamma/logos/gone.webp"}
+        self.inst.logo = "institutions/gamma/logos/gone.webp"
+        self.inst.save(update_fields=["settings", "logo"])
+        broken = self.client.get(reverse("register_choice") + f"?institution={self.inst.pk}")
+        self.assertNotContains(broken, "institutions/gamma/logos/gone.webp")
+        self.assertContains(broken, "Gamma School")
+
+    def test_registration_logo_is_tenant_isolated(self):
+        save_logo(self.inst, _upload())
+        self.inst.refresh_from_db()
+        response = self.client.get(reverse("register_choice") + f"?institution={self.other.pk}")
+        self.assertNotContains(response, "institutions/gamma/logos/")
+        self.assertContains(response, "Delta School")

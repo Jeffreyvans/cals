@@ -44,6 +44,62 @@
 <p class="muted">Old web addresses still redirect for 90 days: {% for row in slug_redirects %}<code>{{ row.old_slug }}</code> &rarr; {{ row.institution.slug }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
 {% endif %}
 
+<h2>Logo and branding</h2>
+{% if storage_warning %}
+<div class="msg warning" role="status">
+  <strong>Uploads are not stored durably.</strong> {{ storage_warning }}
+</div>
+{% endif %}
+{% if can_manage_branding %}
+<p class="muted">Upload a logo on behalf of {{ institution.name }}. It appears on their sign-in page, sidebar, receipts, statements, report cards, transcripts, certificates, ID cards, emails and public page. PNG, JPG or WebP, at least 200×200 pixels and no larger than 2 MB.</p>
+{% institution_logo_state institution 160 as institution_logo %}
+<div class="logo-preview">
+  {% if institution_logo.url %}
+    <img id="platform-logo-preview" src="{{ institution_logo.url }}" alt="{{ institution.name }} logo">
+  {% else %}
+    <img id="platform-logo-preview" alt="" hidden>
+    {% if institution_logo.configured %}
+      <span class="brand-wordmark" id="platform-logo-wordmark">{{ institution.name }}</span>
+    {% else %}
+      <span class="brand-initials" id="platform-logo-initials" style="background:{% institution_brand_colour institution %};color:{% institution_brand_text institution %}">{{ institution_logo.initials }}</span>
+    {% endif %}
+  {% endif %}
+</div>
+<form method="post" enctype="multipart/form-data" class="inline wide">
+  {% csrf_token %}<input type="hidden" name="action" value="branding">
+  <p><label>Logo
+    <input type="file" name="logo" id="platform-logo" accept="image/png,image/jpeg,image/webp">
+    <span class="helptext">Replacing the logo deletes the previous files. The new logo is re-encoded before it is stored.</span></label></p>
+  <p>
+    <button class="btn" type="submit">Save logo</button>
+    {% if institution_logo.configured %}<button class="btn ghost" type="submit" name="remove_logo" value="1">Remove logo</button>{% endif %}
+  </p>
+</form>
+<script>
+  (function () {
+    var input = document.getElementById("platform-logo");
+    var image = document.getElementById("platform-logo-preview");
+    var initials = document.getElementById("platform-logo-initials");
+    var wordmark = document.getElementById("platform-logo-wordmark");
+    if (!input || !image) return;
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        image.src = reader.result;
+        image.hidden = false;
+        if (initials) initials.hidden = true;
+        if (wordmark) wordmark.hidden = true;
+      };
+      reader.readAsDataURL(file);
+    });
+  })();
+</script>
+{% else %}
+<p class="muted">Your platform role can view institutions but not change their branding.</p>
+{% endif %}
+
 <h2>Details</h2>
 <form method="post" class="inline wide">
   {% csrf_token %}<input type="hidden" name="action" value="edit">

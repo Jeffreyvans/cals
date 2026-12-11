@@ -79,8 +79,12 @@
 
     {% if institution %}
       <div class="institution-contact">
-        {% institution_logo institution 160 as logo_url %}
-        {% if logo_url %}<img class="contact-logo" src="{{ logo_url }}" alt="{{ institution.name }} logo">{% endif %}
+        {% institution_logo_state institution 160 as logo_state %}
+        {% if logo_state.url %}
+          <img class="contact-logo" src="{{ logo_state.url }}" alt="{{ institution.name }} logo">
+        {% elif logo_state.configured %}
+          <span class="brand-wordmark">{{ institution.name }}</span>
+        {% endif %}
         <strong>{{ institution.name }}</strong><br>
         {% if institution.contact_phone %}Phone: {{ institution.contact_phone }}<br>{% endif %}
         {% if institution.contact_email %}Email: {{ institution.contact_email }}<br>{% endif %}

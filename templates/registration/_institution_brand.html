@@ -1,0 +1,19 @@
+{% load branding %}
+{% if institution %}
+  {% institution_logo_state institution 160 as register_logo %}
+  <div class="register-institution">
+    <span class="brand-badge">
+      {% if register_logo.url %}
+        <img src="{{ register_logo.url }}" alt="{{ institution.name }} logo">
+      {% elif register_logo.configured %}
+        <span class="brand-wordmark">{{ institution.name }}</span>
+      {% else %}
+        <span class="brand-initials" style="background:{% institution_brand_colour institution %};color:{% institution_brand_text institution %}">{{ register_logo.initials }}</span>
+      {% endif %}
+    </span>
+    <div>
+      <strong>{{ institution.name }}</strong>
+      {% if institution.tagline %}<p class="sub">{{ institution.tagline }}</p>{% endif %}
+    </div>
+  </div>
+{% endif %}

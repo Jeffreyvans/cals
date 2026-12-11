@@ -1,3 +1,4 @@
+{% load branding %}
 <section class="onboarding-panel">
   <h2>Onboarding <span class="muted">{{ checklist.done }} of {{ checklist.total }} done &middot; {{ checklist.percent }}%</span></h2>
   <p class="muted">Progress towards {{ institution.name }} being ready to work.</p>
@@ -17,6 +18,50 @@
       </li>
     {% endfor %}
   </ul>
+  {% institution_logo_state institution 160 as checklist_logo %}
+  <div class="logo-preview-block">
+    <h3>Logo preview</h3>
+    <p class="muted">
+      {% if checklist_logo.exists %}This is how your logo appears where people meet your institution.
+      {% elif checklist_logo.configured %}The uploaded logo file is missing. Your institution name is shown until you upload it again.
+      {% else %}Your initials are shown until you upload a logo.{% endif %}
+    </p>
+    <div class="logo-preview-grid">
+      <figure class="logo-preview-card">
+        <div class="logo-preview-mock logo-preview-signin">
+          <span class="logo-preview-mark">
+            {% if checklist_logo.url %}<img src="{{ checklist_logo.url }}" alt="{{ institution.name }} logo" width="40" height="40">
+            {% elif checklist_logo.configured %}<span class="brand-wordmark">{{ institution.name }}</span>
+            {% else %}<span class="brand-initials" style="background:{% institution_brand_colour institution %};color:{% institution_brand_text institution %}">{{ checklist_logo.initials }}</span>{% endif %}
+          </span>
+          <span class="logo-preview-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+        </div>
+        <figcaption>Sign-in page</figcaption>
+      </figure>
+      <figure class="logo-preview-card">
+        <div class="logo-preview-mock logo-preview-receipt">
+          <span class="logo-preview-mark">
+            {% if checklist_logo.url %}<img src="{{ checklist_logo.url }}" alt="{{ institution.name }} logo" width="40" height="40">
+            {% elif checklist_logo.configured %}<span class="brand-wordmark">{{ institution.name }}</span>
+            {% else %}<span class="brand-initials" style="background:{% institution_brand_colour institution %};color:{% institution_brand_text institution %}">{{ checklist_logo.initials }}</span>{% endif %}
+          </span>
+          <span class="logo-preview-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+        </div>
+        <figcaption>Receipt</figcaption>
+      </figure>
+      <figure class="logo-preview-card">
+        <div class="logo-preview-mock logo-preview-sidebar">
+          <span class="logo-preview-mark">
+            {% if checklist_logo.url %}<img src="{{ checklist_logo.url }}" alt="{{ institution.name }} logo" width="40" height="40">
+            {% elif checklist_logo.configured %}<span class="brand-wordmark">{{ institution.name }}</span>
+            {% else %}<span class="brand-initials" style="background:{% institution_brand_colour institution %};color:{% institution_brand_text institution %}">{{ checklist_logo.initials }}</span>{% endif %}
+          </span>
+          <span class="logo-preview-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+        </div>
+        <figcaption>Sidebar</figcaption>
+      </figure>
+    </div>
+  </div>
   {% if checklist.missing %}
     <p><strong>Still missing:</strong> {{ checklist.missing|join:", " }}.</p>
   {% else %}

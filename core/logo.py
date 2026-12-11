@@ -110,7 +110,10 @@ def _stored_paths(institution):
     """The size paths recorded in the institution's settings."""
     if not institution:
         return {}
-    return dict((institution.settings or {}).get("logo") or {})
+    raw = (institution.settings or {}).get("logo") or {}
+    # Older rows may hold a single path string instead of the size mapping.
+    # Treating it as an empty mapping keeps every caller safe.
+    return dict(raw) if isinstance(raw, dict) else {}
 
 
 def _delete_files(names):
@@ -194,6 +197,29 @@ def _url_for(name):
         return default_storage.url(name)
     except Exception:  # pragma: no cover - a broken storage must not 500 a page
         return ""
+
+
+def logo_state(institution, size=160):
+    """Describe how a page or document should show an institution's mark.
+
+    ``url`` is set only when the stored file is really present. ``configured``
+    says a logo path is recorded even if the file is missing, so the template
+    can show a text wordmark instead of pretending the institution has no
+    logo. ``initials`` is the designed fallback for a tenant that never
+    uploaded one.
+    """
+    if institution is None:
+        return {"url": "", "configured": False, "exists": False, "initials": "?"}
+    name = _name_for(institution, size)
+    url = _url_for(name) if name else ""
+    return {
+        "url": url,
+        "configured": bool(name),
+        "exists": bool(url),
+        "initials": (
+            institution.initials() if hasattr(institution, "initials") else "?"
+        ),
+    }
 
 
 def institution_logo_url(institution, size=160):

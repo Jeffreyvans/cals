@@ -28,7 +28,11 @@ from reportlab.platypus import Image, Paragraph, Table, TableStyle
 from config.brand import POWERED_BY
 from core.branding import primary_colour, readable_text
 from core.icons import strip_emoji
-from core.logo import institution_logo_bytes, institution_logo_url, logo_flowable
+from core.logo import (
+    institution_logo_bytes,
+    logo_flowable,
+    logo_state,
+)
 
 # The 512 px file is used for print; the 160 px file for screens and email.
 PDF_LOGO = 512
@@ -201,6 +205,10 @@ def build_header(
 def _storage_url(name):
     if not name:
         return ""
+    from core.uploads import stored_file_exists
+
+    if not stored_file_exists(name):
+        return ""
     try:
         return default_storage.url(name)
     except Exception:  # pragma: no cover - a broken storage must not 500 a page
@@ -211,16 +219,21 @@ def header_context(institution, layout=None, request=None, size=SCREEN_LOGO):
     """The template context for the shared HTML masthead."""
     if layout:
         details = layout.get("details", {})
-        logo_url = _storage_url(layout.get("logo"))
+        logo_name = layout.get("logo") or ""
+        logo_url = _storage_url(logo_name)
+        logo_configured = bool(logo_name)
     else:
         details = institution_details(institution)
-        logo_url = institution_logo_url(institution, size)
+        state = logo_state(institution, size)
+        logo_url = state["url"]
+        logo_configured = state["configured"]
     if request is not None and logo_url:
         logo_url = request.build_absolute_uri(logo_url)
     return {
         "details": details,
         "lines": contact_lines(details),
         "logo_url": logo_url,
+        "logo_configured": logo_configured,
         "initials": details.get("initials") or "?",
     }
 

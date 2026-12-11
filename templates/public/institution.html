@@ -11,12 +11,14 @@
 <section class="institution-hero">
   <div class="page-shell">
     <div class="institution-head">
-      {% institution_logo institution 160 as logo_url %}
+      {% institution_logo_state institution 160 as logo_state %}
       <span class="brand-badge">
-        {% if logo_url %}
-          <img src="{{ logo_url }}" alt="{{ institution.name }} logo" width="220" height="84">
+        {% if logo_state.url %}
+          <img src="{{ logo_state.url }}" alt="{{ institution.name }} logo" width="220" height="84">
+        {% elif logo_state.configured %}
+          <span class="brand-wordmark">{{ institution.name }}</span>
         {% else %}
-          <span class="brand-initials" aria-hidden="true">{{ institution.initials }}</span>
+          <span class="brand-initials" style="background:{% institution_brand_colour institution %};color:{% institution_brand_text institution %}" aria-hidden="true">{{ logo_state.initials }}</span>
         {% endif %}
       </span>
       <div>

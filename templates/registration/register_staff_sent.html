@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page-shell narrow">
   <div class="page-title">
+    {% include "registration/_institution_brand.html" %}
     <h1>Your request has been sent.</h1>
     <p>{% if name %}Thank you, {{ name }}.{% else %}Thank you.{% endif %} {{ message }}</p>
   </div>

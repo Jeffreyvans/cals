@@ -1216,3 +1216,12 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
   and a text wordmark fallback. Old logo files/references removed; service worker
   cache version bumped. Official institution documents keep institution logos; the
   powered-by attribution shows the new small mark where white-label allows.
+
+- [x] Institution logo integration completion (2026-12-11): institution logo
+  state distinguishes present/configured-missing/no-logo (wordmark/initials, no
+  broken frame). Tenant sidebar/topbar, document mastheads, emails, and
+  registration/public institution pages use the shared fallback. Platform admin
+  can upload/replace/remove an institution logo with audit logging; settings
+  pages warn when uploads use local disk instead of durable object storage.
+  Onboarding checklist labels "Upload your logo" and shows sign-in/receipt/sidebar
+  previews.

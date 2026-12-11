@@ -1701,6 +1701,32 @@ a:hover {
   font-weight: 800;
 }
 
+.brand-badge .brand-wordmark {
+  max-width: 200px;
+  padding: 0.2rem 0.4rem;
+  color: #243b53;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.register-institution {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.register-institution strong {
+  font-size: 1.05rem;
+}
+
+.register-institution .sub {
+  margin: 0.15rem 0 0;
+}
+
 .contact-logo {
   display: block;
   max-width: 160px;

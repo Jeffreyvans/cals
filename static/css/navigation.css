@@ -387,14 +387,56 @@ html.no-js .side-overlay {
   }
 }
 
+/* Institution mark in the authenticated shell. The logo sits on a soft tile so
+   a light or transparent upload stays readable on the dark sidebar. */
+.brand-institution-mark { background: var(--brand-white, #fff); }
+.brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  max-width: 100%;
+  color: var(--side-ink-strong, inherit);
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+.brand-institution-mark .brand-wordmark { color: #243b53; }
+
 /* Platform brand logo (Vanpere) */
 .brand-logo-mark { display: block; width: 40px; height: 40px; object-fit: contain; }
 .brand-logo-wide { display: block; max-width: 160px; max-height: 52px; width: auto; height: auto; object-fit: contain; }
 .brand-platform-mark { display: none; align-items: center; justify-content: center; text-decoration: none; }
 .brand-fallback-text { display: none; }
 .brand .brand-fallback.is-hidden { display: none !important; }
-.topbar-brand { display: none; align-items: center; text-decoration: none; margin-right: 0.25rem; }
-.topbar-brand-logo { display: block; width: 32px; height: 32px; object-fit: contain; }
+.topbar-brand { display: none; align-items: center; gap: 0.35rem; text-decoration: none; margin-right: 0.25rem; }
+.topbar-brand-logo { display: block; width: 32px; height: 32px; object-fit: contain; border-radius: 8px; background: var(--color-surface, #fff); }
+.topbar-brand-initials,
+.topbar-brand-fallback {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--color-surface-strong, #eef2f7);
+  color: var(--color-ink-strong, inherit);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.topbar-brand-wordmark {
+  max-width: 8rem;
+  overflow: hidden;
+  color: var(--color-ink-strong, inherit);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar-brand.image-missing .topbar-brand-logo { display: none; }
+.topbar-brand .topbar-brand-fallback.is-hidden { display: none; }
+.topbar-brand.image-missing .topbar-brand-fallback.is-hidden { display: inline-grid; }
 @media (max-width: 900px) {
   .topbar-brand { display: inline-flex; }
 }

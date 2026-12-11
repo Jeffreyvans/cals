@@ -21,17 +21,35 @@
 <div class="shell">
   <div class="side-overlay" id="sideOverlay" aria-hidden="true"></div>
   <aside class="side" id="side" aria-label="Main navigation">
-    {% institution_logo INSTITUTION_OBJECT 64 as sidebar_logo %}
+    {% institution_logo_state INSTITUTION_OBJECT 64 as sidebar_logo %}
+    {% institution_logo_state INSTITUTION_OBJECT 64 as topbar_logo %}
     <div class="brand" data-image-fallback>
-      <a class="brand-mark logo brand-platform-mark" href="{% url 'dashboard' %}" aria-label="{% brand_name %} home">
-        <img src="{% brand_logo 'mark' %}" alt="{% brand_name %}" width="64" height="64" class="brand-logo-mark" loading="eager" decoding="async" data-image-fallback>
-        <span class="brand-mark initials brand-fallback is-hidden" aria-hidden="true">V</span>
-      </a>
-      <span class="brand-text">
-        <img src="{% brand_logo 'wide' %}" alt="{% brand_name %}" width="173" height="160" class="brand-logo-wide" loading="eager" decoding="async" data-image-fallback>
-        <span class="brand-name" title="{{ INSTITUTION }}">{{ INSTITUTION }}</span>
-        <span class="brand-sub brand-fallback-text">{% brand_name %}</span>
-      </span>
+      {% if request.resolver_match.namespace == 'platform_admin' or not INSTITUTION_OBJECT %}
+        <a class="brand-mark logo brand-platform-mark" href="{% url 'dashboard' %}" aria-label="{% brand_name %} home">
+          <img src="{% brand_logo 'mark' %}" alt="{% brand_name %}" width="64" height="64" class="brand-logo-mark" loading="eager" decoding="async" data-image-fallback>
+          <span class="brand-mark initials brand-fallback is-hidden" aria-hidden="true">V</span>
+        </a>
+        <span class="brand-text">
+          <img src="{% brand_logo 'wide' %}" alt="{% brand_name %}" width="173" height="160" class="brand-logo-wide" loading="eager" decoding="async" data-image-fallback>
+          <span class="brand-name" title="{{ INSTITUTION }}">{{ INSTITUTION }}</span>
+          <span class="brand-sub brand-fallback-text">{% brand_name %}</span>
+        </span>
+      {% else %}
+        <a class="brand-mark logo brand-institution-mark" href="{% url 'dashboard' %}" aria-label="{{ INSTITUTION }} home">
+          {% if sidebar_logo.url %}
+            <img src="{{ sidebar_logo.url }}" alt="{{ INSTITUTION }} logo" width="64" height="64" class="brand-logo-mark" loading="eager" decoding="async" data-image-fallback>
+            <span class="brand-wordmark brand-fallback is-hidden" aria-hidden="true">{{ INSTITUTION }}</span>
+          {% elif sidebar_logo.configured %}
+            <span class="brand-wordmark">{{ INSTITUTION }}</span>
+          {% else %}
+            <span class="brand-mark initials brand-fallback" aria-hidden="true" style="background:{% institution_brand_colour INSTITUTION_OBJECT %};color:{% institution_brand_text INSTITUTION_OBJECT %}">{{ sidebar_logo.initials }}</span>
+          {% endif %}
+        </a>
+        <span class="brand-text">
+          <span class="brand-name" title="{{ INSTITUTION }}">{{ INSTITUTION }}</span>
+          <span class="brand-sub">{% if INSTITUTION_OBJECT %}{{ INSTITUTION_OBJECT.get_type_display }}{% endif %}</span>
+        </span>
+      {% endif %}
     </div>
     <nav aria-label="Main navigation">
       {% modules request as on %}
@@ -243,8 +261,17 @@
     <header class="topbar">
       <div class="topbar-left">
         <button class="menu" type="button" id="menuToggle" data-nav-toggle="drawer" aria-label="Open menu" aria-controls="side" aria-expanded="false">{% icon "menu" %}</button>
-        <a class="topbar-brand" href="{% url 'dashboard' %}" aria-label="{% brand_name %} home">
-          <img src="{% brand_logo 'mark' %}" alt="{% brand_name %}" width="32" height="32" class="topbar-brand-logo" decoding="async">
+        <a class="topbar-brand" href="{% url 'dashboard' %}" aria-label="{% if request.resolver_match.namespace == 'platform_admin' or not INSTITUTION_OBJECT %}{% brand_name %}{% else %}{{ INSTITUTION }}{% endif %} home" data-image-fallback>
+          {% if request.resolver_match.namespace == 'platform_admin' or not INSTITUTION_OBJECT %}
+            <img src="{% brand_logo 'mark' %}" alt="{% brand_name %}" width="32" height="32" class="topbar-brand-logo" decoding="async">
+          {% elif topbar_logo.url %}
+            <img src="{{ topbar_logo.url }}" alt="{{ INSTITUTION }} logo" width="32" height="32" class="topbar-brand-logo" decoding="async" data-image-fallback>
+            <span class="topbar-brand-fallback is-hidden" aria-hidden="true">{{ topbar_logo.initials }}</span>
+          {% elif topbar_logo.configured %}
+            <span class="topbar-brand-wordmark">{{ INSTITUTION }}</span>
+          {% else %}
+            <span class="topbar-brand-initials" aria-hidden="true" style="background:{% institution_brand_colour INSTITUTION_OBJECT %};color:{% institution_brand_text INSTITUTION_OBJECT %}">{{ topbar_logo.initials }}</span>
+          {% endif %}
         </a>
         <button class="nav-collapse" type="button" id="navCollapse" data-nav-toggle="collapse" aria-label="Collapse navigation" aria-controls="side" aria-expanded="true" title="Collapse navigation ([)">{% icon "menu" %}<span class="nav-collapse-text">Collapse</span></button>
         {% hierarchy_crumb as crumb %}

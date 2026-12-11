@@ -10,6 +10,12 @@
   <a class="btn ghost" href="{% url 'role_list' %}">Roles and permissions</a>
 </div>
 
+{% if storage_warning %}
+<div class="msg warning" role="status">
+  <strong>Uploads are not stored durably.</strong> {{ storage_warning }}
+</div>
+{% endif %}
+
 <h2>Details</h2>
 <form method="post" class="inline wide">
   {% csrf_token %}<input type="hidden" name="action" value="details">

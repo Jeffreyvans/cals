@@ -18,7 +18,12 @@ from config.brand import logo_asset
 from config.brand import values as brand_values
 from core.branding import primary_colour, readable_text
 from core.document_header import header_context
-from core.logo import institution_logo_png_url, institution_logo_url
+from core.logo import (
+    absolute_logo_url,
+    institution_logo_png_url,
+    institution_logo_url,
+    logo_state,
+)
 
 register = template.Library()
 
@@ -176,6 +181,23 @@ def brand_logo_url():
 def institution_logo(institution, size=160):
     """The URL of the institution's logo at ``size``, or an empty string."""
     return institution_logo_url(institution, size)
+
+
+@register.simple_tag
+def institution_logo_state(institution, size=160):
+    """How to render the mark: present logo, configured-but-missing, or none.
+
+    Templates use this instead of asking :func:`institution_logo` alone, so a
+    path left behind after a storage change becomes a text wordmark rather than
+    an empty image frame.
+    """
+    return logo_state(institution, size)
+
+
+@register.simple_tag
+def institution_logo_abs(institution, size=160):
+    """The absolute logo URL, for HTML email and other off-site documents."""
+    return absolute_logo_url(institution, size=size)
 
 
 @register.simple_tag

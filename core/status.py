@@ -66,6 +66,30 @@ def _storage():
     return OPERATIONAL, "Uploads use the configured object storage backend."
 
 
+def upload_storage_configured():
+    """True when uploads go to object storage instead of the server's disk."""
+    backend = (settings.STORAGES.get("default", {}) or {}).get("BACKEND", "")
+    return "FileSystemStorage" not in backend
+
+
+def upload_storage_warning():
+    """A short warning for an administrator, or '' when storage is durable.
+
+    Local disk is fine for development, but a redeploy throws it away. Logos,
+    receipts and every other upload would then show a fallback, so the settings
+    screens say this plainly instead of letting an administrator discover it
+    after a deploy.
+    """
+    if upload_storage_configured():
+        return ""
+    return (
+        "Uploads, including institution logos, are being saved on this server's "
+        "local disk. They will be lost when the app is redeployed. Set "
+        "STORAGE_BACKEND to s3, r2, b2 or supabase and provide the AWS_* "
+        "storage variables before go-live."
+    )
+
+
 def _payments():
     integration_id = getattr(settings, "PAYNOW_INTEGRATION_ID", "")
     integration_key = getattr(settings, "PAYNOW_INTEGRATION_KEY", "")

@@ -5,9 +5,11 @@
 {% block content %}
 <div class="page-shell narrow">
   <div class="page-title">
-    {% institution_logo institution 160 as logo_url %}
-    {% if logo_url %}
-      <img class="contact-logo" src="{{ logo_url }}" alt="{{ institution.name }} logo">
+    {% institution_logo_state institution 160 as logo_state %}
+    {% if logo_state.url %}
+      <img class="contact-logo" src="{{ logo_state.url }}" alt="{{ institution.name }} logo">
+    {% elif logo_state.configured %}
+      <span class="brand-wordmark">{{ institution.name }}</span>
     {% endif %}
     <h1>Join {{ institution.name }}</h1>
     {% if institution.tagline %}<p class="sub">{{ institution.tagline }}</p>{% endif %}

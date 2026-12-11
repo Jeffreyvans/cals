@@ -49,6 +49,7 @@ from core.permission_overrides import (
 from core.permissions import PERMISSIONS
 from core.roles import LEGACY_ROLE_MAP, ensure_permissions, ensure_roles
 from core.search import search_groups
+from core.status import upload_storage_warning
 from core.terminology import terminology_for
 
 PERM_CATEGORIES = []
@@ -367,6 +368,7 @@ def settings_view(request):
         "number_formats": number_formats,
         "vat_status_choices": Institution.VatStatus.choices,
         "can_brand": user_has_code(request.user, "admin.manage_branding"),
+        "storage_warning": upload_storage_warning(),
         "institution_login_url": request.build_absolute_uri(
             reverse("institution_login", args=[inst.slug])
         ),

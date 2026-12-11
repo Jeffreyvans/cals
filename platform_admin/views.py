@@ -759,6 +759,49 @@ def institution_detail(request, pk):
                 )
                 messages.success(request, "Institution details saved.")
                 return redirect("platform_admin:institution_detail", pk=institution.pk)
+        elif action == "branding":
+            if not request.platform_staff.has_permission("platform.manage_institutions"):
+                raise PermissionDenied("Your platform role cannot change institution branding.")
+            from core.logo import remove_logo, save_logo
+
+            if request.POST.get("remove_logo"):
+                remove_logo(institution)
+                services.log_platform_action(
+                    request.user,
+                    "institution.logo_removed",
+                    institution=institution,
+                    record_type="Institution",
+                    record_id=institution.pk,
+                    request=request,
+                )
+                messages.success(request, "The institution logo was removed.")
+                return redirect("platform_admin:institution_detail", pk=institution.pk)
+            upload = request.FILES.get("logo")
+            if upload is None:
+                messages.error(request, "Choose a logo file first.")
+                return redirect("platform_admin:institution_detail", pk=institution.pk)
+            try:
+                save_logo(institution, upload)
+            except ValidationError as exc:
+                for problem in exc.messages:
+                    messages.error(request, problem)
+                return redirect("platform_admin:institution_detail", pk=institution.pk)
+            services.log_platform_action(
+                request.user,
+                "institution.logo_updated",
+                institution=institution,
+                record_type="Institution",
+                record_id=institution.pk,
+                after={"logo": True},
+                detail={
+                    "sizes": sorted(
+                        ((institution.settings or {}).get("logo") or {}).keys()
+                    )
+                },
+                request=request,
+            )
+            messages.success(request, "The institution logo was saved.")
+            return redirect("platform_admin:institution_detail", pk=institution.pk)
         elif action == "resend_welcome":
             if not request.platform_staff.has_permission("platform.manage_admins"):
                 raise PermissionDenied("Your platform role cannot manage administrators.")
@@ -812,6 +855,8 @@ def institution_detail(request, pk):
             if action == "delete":
                 return redirect("platform_admin:institutions")
             return redirect("platform_admin:institution_detail", pk=institution.pk)
+    from core.status import upload_storage_warning
+
     subscription = onboarding.current_subscription(institution)
     return render(
         request,
@@ -820,6 +865,10 @@ def institution_detail(request, pk):
             "institution": institution,
             "form": form,
             "can_white_label": can_white_label,
+            "can_manage_branding": request.platform_staff.has_permission(
+                "platform.manage_institutions"
+            ),
+            "storage_warning": upload_storage_warning(),
             "subscription": subscription,
             "invoice_count": institution.platform_invoices.count(),
             "user_count": User.objects.filter(institution=institution).count(),
@@ -1884,6 +1933,7 @@ def announcements(request):
 def settings_view(request):
     from config.brand import clear_logo_cache
     from core.platform_logo import process_platform_logo, remove_platform_logo
+    from core.status import upload_storage_warning
     from core.uploads import media_url, stored_file_exists
 
     keys = ["email", "branding", "legal", "support"]
@@ -1935,6 +1985,7 @@ def settings_view(request):
             "statement": DATA_PROCESSING_STATEMENT,
             "version": DATA_PROCESSING_VERSION,
             "privacy": PLATFORM_PRIVACY_NOTICE,
+            "storage_warning": upload_storage_warning(),
             "staff": request.platform_staff,
         },
     )

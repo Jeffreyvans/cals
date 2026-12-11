@@ -2153,3 +2153,49 @@ egistrar, ursar, lecturer, student1, parent) had
 
 - Official document PDFs keep institution logos; powered-by uses the new mark in HTML where white-label allows. PDF header attribution remains text (`core/document_header.py`) to avoid risky PDF layout/backend changes.
 - Collectstatic/debug runs may leave local `staticfiles/` content (gitignored).
+
+
+## Session 57 - Institution logo integration completion (2026-12-11)
+
+### What changed
+
+- Completed the institution logo pipeline on top of the existing logo/storage work.
+- `core/logo.py`: added `logo_state()` so templates can distinguish "no logo configured" (show initials) from "logo configured but stored file missing/corrupt" (show text wordmark, never a broken image frame). Hardened stored-path parsing for legacy non-dict settings.
+- `core/templatetags/branding.py`: added `institution_logo_state` and `institution_logo_abs` tags for templates and email/off-site contexts.
+- `core/document_header.py` / `templates/core/_document_header.html`: masthead now checks stored-file existence and renders a text wordmark when a configured logo file is missing; HTML/PDF masthead context exposes `logo_configured`.
+- `templates/base.html` + `static/css/navigation.css`: authenticated sidebar/topbar show the institution logo on tenant pages (with initials/wordmark fallback), while platform-admin/no-institution pages keep the Vanpere platform mark. Added topbar fallback handling for broken images.
+- `templates/emails/base_email.html`: uses absolute institution logo URL and renders a text wordmark when a configured logo is missing (no broken image).
+- `core/status.py` + `core/views.py` + `templates/core/institution_settings.html`: added durable-upload warning (`STORAGE_BACKEND` / local disk) on institution branding settings.
+- `platform_admin/views.py` + `templates/platform_admin/institution_detail.html`: platform admins with `platform.manage_institutions` can upload/replace/remove an institution logo (with audit rows `institution.logo_updated` / `institution.logo_removed`) and see the same storage warning.
+- `platform_admin/onboarding.py` + `templates/platform_admin/_onboarding_checklist.html` + `static/css/app.css`: checklist label changed to "Upload your logo" and checklist shows sign-in/receipt/sidebar logo previews using the same fallback ladder.
+- Registration/public branding: `accounts/views.py` resolves `?institution=` for register-choice/staff/student flows and passes institution context for staff-sent; templates (`register_choice.html`, `register_staff.html`, `register_staff_sent.html`, `register_student.html`, `signup_link.html`, `register_contact.html`, `institution_login.html`, `public/institution.html`) show institution logo/wordmark/initials with no blank frame.
+- Tests: `platform_admin/tests/test_logo_branding.py` (platform-admin upload/replace/remove, invalid file rejection, storage warning, checklist label/previews, tenant isolation) and fallback/registration coverage added in `core/tests/test_logo.py`.
+
+### Files / areas touched
+
+- `core/logo.py`, `core/document_header.py`, `core/status.py`, `core/templatetags/branding.py`, `core/views.py`
+- `platform_admin/views.py`, `platform_admin/onboarding.py`
+- `templates/base.html`, `templates/core/_document_header.html`, `templates/core/institution_settings.html`, `templates/emails/base_email.html`
+- `templates/platform_admin/_onboarding_checklist.html`, `templates/platform_admin/institution_detail.html`
+- `templates/registration/_institution_brand.html` (new), `templates/registration/register_choice.html`, `templates/registration/register_staff.html`, `templates/registration/register_staff_sent.html`, `templates/registration/register_student.html`, `templates/registration/signup_link.html`, `templates/registration/register_contact.html`, `templates/registration/institution_login.html`, `templates/public/institution.html`
+- `accounts/views.py`
+- `static/css/app.css`, `static/css/navigation.css`, `static/css/public.css`
+- `core/tests/test_logo.py`, `core/tests/test_document_header.py` (default-institution test resilience for `--no-migrations` runs), `platform_admin/tests/test_logo_branding.py` (new)
+- `PLAN.md`, `PROGRESS.md`
+
+### What I ran
+
+- `python -m pytest core/tests/test_logo.py core/tests/test_document_header.py platform_admin/tests/test_institution_onboarding.py platform_admin/tests/test_plan_checklist_regression.py -q -p no:cacheprovider --no-migrations -o addopts=""` - 78 passed, 4 subtests passed (after fixing checklist template load tag).
+- `python -m pytest platform_admin/tests/test_logo_branding.py core/tests/test_logo.py -q -p no:cacheprovider --no-migrations -o addopts=""` - 59 passed.
+- `python -m ruff check .` - clean.
+- `python manage.py makemigrations --check --dry-run` - `No changes detected` (exit 0).
+- Full suite attempt: `python -m pytest -q -p no:cacheprovider --no-migrations -o addopts=""` timed out after 900s in this environment before a final summary (same Windows/local hang pattern noted in Session 56). No failing summary was produced before timeout.
+
+### Manual test checklist
+
+- Institution admin: Settings > Logo and branding upload PNG/JPG/WebP (>=200x200, <=2MB), confirm preview updates, save, then replace and remove; confirm invalid type/size/small image shows clear error.
+- Storage warning: with local filesystem storage, confirm warning appears on institution settings and platform admin institution detail; with S3/R2/B2/Supabase storage vars configured, warning disappears.
+- Platform admin: open institution detail, upload/replace/remove logo for that institution; confirm audit rows and that other institution branding is unchanged.
+- Branding visibility: confirm institution logo appears on institution sign-in page, registration choice/staff/student/signup-link pages (when institution selected), authenticated sidebar/topbar for tenant users, receipts/invoices/credit-debit notes/statements, report cards/transcripts/ID cards/certificates/offer letters, and institution emails.
+- Fallbacks: delete/missing stored logo file should show text wordmark (or initials where no logo configured), never a broken image frame; light logo should remain readable on the soft tile.
+- Tenant isolation: upload logo for institution A, verify institution B pages/documents still show B's own logo/initials.

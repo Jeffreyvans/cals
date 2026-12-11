@@ -301,12 +301,20 @@ def _public_page(request, template, context=None, status=200):
 
 def register_choice(request):
     """The first step: are you a student or a member of staff?"""
+    institutions = public_institutions()
+    institution = None
+    requested = request.GET.get("institution")
+    if requested and str(requested).isdigit():
+        institution = institutions.filter(pk=requested).first()
+    elif institutions.count() == 1:
+        institution = institutions.first()
     return _public_page(
         request,
         "registration/register_choice.html",
         {
-            "institutions": public_institutions(),
-            "has_institutions": public_institutions().exists(),
+            "institutions": institutions,
+            "has_institutions": institutions.exists(),
+            "institution": institution,
         },
     )
 
@@ -427,6 +435,10 @@ def register_student_view(request):
         initial = {}
         if request.GET.get("institution"):
             initial["institution"] = request.GET["institution"]
+            if str(request.GET["institution"]).isdigit():
+                institution = public_institutions().filter(
+                    pk=request.GET["institution"]
+                ).first()
         form = StudentRegistrationForm(initial=initial)
 
     return _public_page(
@@ -505,6 +517,10 @@ def register_staff_view(request):
         initial = {}
         if request.GET.get("institution"):
             initial["institution"] = request.GET["institution"]
+            if str(request.GET["institution"]).isdigit():
+                institution = public_institutions().filter(
+                    pk=request.GET["institution"]
+                ).first()
         form = StaffRegistrationForm(initial=initial)
 
     return _public_page(
@@ -531,13 +547,18 @@ def register_staff_sent(request):
         name = request.session.pop("pending_registration_name", "")
         if name:
             pending = {"name": name}
+    institution = None
+    if pending.get("institution_slug"):
+        institution = Institution.objects.filter(
+            slug=pending["institution_slug"]
+        ).first()
     return _public_page(
         request,
         "registration/register_staff_sent.html",
         {
             "name": pending.get("name", ""),
             "username": pending.get("username", ""),
-            "institution": pending.get("institution", ""),
+            "institution": institution,
             "institution_slug": pending.get("institution_slug", ""),
             "message": STAFF_GENERIC_PENDING,
         },

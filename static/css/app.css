@@ -321,6 +321,104 @@ summary:focus-visible {
   font-weight: 800;
 }
 
+/* Onboarding checklist previews: how the mark appears on a sign-in page, a
+   receipt and the sidebar. They use the same fallback ladder as the real
+   screens so a missing file never shows an empty frame. */
+.logo-preview-block {
+  margin: 1rem 0 1.1rem;
+}
+
+.logo-preview-block h3 {
+  margin: 0 0 0.2rem;
+}
+
+.logo-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+}
+
+.logo-preview-card {
+  margin: 0;
+  padding: 0.65rem;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.logo-preview-card figcaption {
+  margin-top: 0.45rem;
+  color: var(--color-ink-muted, #5b6b7b);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.logo-preview-mock {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 64px;
+  padding: 0.45rem 0.55rem;
+  border-radius: 9px;
+  background: var(--color-surface-strong, #eef2f7);
+}
+
+.logo-preview-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.logo-preview-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.logo-preview-mark .brand-initials {
+  display: inline-grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.logo-preview-mark .brand-wordmark {
+  color: #243b53;
+  font-size: 0.5rem;
+}
+
+.logo-preview-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.logo-preview-lines span {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+.logo-preview-lines span:nth-child(1) { width: 82%; }
+.logo-preview-lines span:nth-child(2) { width: 64%; }
+.logo-preview-lines span:nth-child(3) { width: 74%; }
+
+.logo-preview-signin { background: #fff; }
+.logo-preview-receipt { background: #fff; border: 1px dashed var(--color-line); }
+.logo-preview-sidebar { background: #243b53; }
+.logo-preview-sidebar .logo-preview-lines span { background: rgba(255, 255, 255, 0.28); }
+
 .receipt-logo {
   width: 96px;
   height: 96px;
@@ -359,6 +457,17 @@ summary:focus-visible {
   letter-spacing: 0.02em;
 }
 
+/* A recorded logo whose file is missing becomes the institution's name, never
+   an empty frame. */
+.doc-wordmark {
+  flex: 0 1 8.5rem;
+  max-width: 8.5rem;
+  color: var(--color-ink-strong);
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
 .doc-identity {
   min-width: 0;
 }
@@ -394,7 +503,8 @@ summary:focus-visible {
   }
 
   .doc-name,
-  .doc-line {
+  .doc-line,
+  .doc-wordmark {
     color: #000;
   }
 }

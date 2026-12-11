@@ -232,7 +232,7 @@ def admin_checklist(institution):
         ),
         step(
             "logo",
-            "Logo uploaded",
+            "Upload your logo",
             logo,
             "Branding is in place." if logo else "Upload the institution logo.",
         ),
