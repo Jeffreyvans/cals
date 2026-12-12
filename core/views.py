@@ -33,18 +33,28 @@ from core.modules import ALL_MODULES, is_enabled, set_module
 from core.permission_overrides import (
     MIN_REASON,
     PROTECTED_MIN_REASON,
+    SEGREGATION_RULES,
+    add_extra_role,
+    available_roles,
     bulk_apply,
     bulk_preview,
     can_manage_account,
     custom_permission_report,
     describe_permissions,
     expire_overrides,
+    extra_role_badge,
+    extra_roles_for_account,
     grouped_catalogue,
     is_protected,
     preview_change,
+    remove_all_extra_access,
+    remove_extra_role,
     reset_overrides,
     set_override,
+    set_primary_role,
+    soon_expiring_extra_roles,
     soon_expiring_overrides,
+    validate_role_grant,
 )
 from core.permissions import PERMISSIONS
 from core.roles import LEGACY_ROLE_MAP, ensure_permissions, ensure_roles
@@ -492,14 +502,12 @@ def _account_rows(request, inst):
                 if code == role.code
             ]
         accounts = accounts.filter(
-            Q(primary_role_id=role_id) | Q(role__in=legacy_codes)
+            Q(primary_role_id=role_id)
+            | Q(role__in=legacy_codes)
+            | Q(extra_roles__pk=role_id)
         )
     if department_id.isdigit():
         accounts = accounts.filter(staff_profile__departments__pk=department_id)
-    if custom_only:
-        accounts = accounts.filter(
-            permission_overrides__institution=inst
-        )
     accounts = accounts.annotate(
         override_count=Count(
             "permission_overrides",
@@ -513,9 +521,16 @@ def _account_rows(request, inst):
                | Q(permission_overrides__expires_at__gt=now)),
             distinct=True,
         ),
+        extra_role_count=Count(
+            "extra_roles",
+            filter=Q(extra_roles__institution=inst),
+            distinct=True,
+        ),
     )
     if custom_only:
-        accounts = accounts.filter(override_count__gt=0)
+        accounts = accounts.filter(
+            Q(override_count__gt=0) | Q(extra_role_count__gt=0)
+        )
     accounts = accounts.order_by("first_name", "last_name", "username").distinct()
     page = Paginator(accounts, 20).get_page(request.GET.get("page"))
     for account in page:
@@ -530,7 +545,15 @@ def _account_rows(request, inst):
             if profile is not None
             else ""
         )
-        account.custom_count = account.override_count
+        extra_entries = extra_roles_for_account(account, now=now)
+        account.extra_role_entries = extra_entries
+        account.active_extra_role_count = sum(
+            1 for entry in extra_entries if entry["active"]
+        )
+        account.custom_count = account.override_count + len(extra_entries)
+        account.custom_access_count = (
+            account.active_override_count + account.active_extra_role_count
+        )
     return page, query, role_id, department_id, custom_only
 
 
@@ -697,6 +720,7 @@ def _changes_from_post(request, target, description):
     """
     reason = (request.POST.get("reason") or "").strip()
     confirm = request.POST.get("confirm_sensitive") in {"on", "1", "true", "yes"}
+    sod_ack = (request.POST.get("sod_ack") or "").strip()
     changes = []
     for entry in _flatten(description):
         code = entry["code"]
@@ -706,7 +730,7 @@ def _changes_from_post(request, target, description):
         if desired == entry["state"]:
             continue
         effect = {"allow": "grant", "block": "deny", "role": None}[desired]
-        expiry = request.POST.get(f"expires_{code}") if is_protected(code) else None
+        expiry = request.POST.get(f"expires_{code}") or None
         changes.append(
             preview_change(
                 request.user,
@@ -716,12 +740,13 @@ def _changes_from_post(request, target, description):
                 reason,
                 expires_at=expiry,
                 confirm_sensitive=confirm,
+                sod_ack=sod_ack,
             )
         )
-    return changes, reason, confirm
+    return changes, reason, confirm, sod_ack
 
 
-def _apply_changes(request, changes, reason, confirm):
+def _apply_changes(request, changes, reason, confirm, sod_ack=""):
     applied = 0
     errors = []
     for change in changes:
@@ -737,6 +762,7 @@ def _apply_changes(request, changes, reason, confirm):
                 reason,
                 expires_at=change.get("expires_at"),
                 confirm_sensitive=confirm,
+                sod_ack=sod_ack,
                 request=request,
             )
         except ValidationError as exc:
@@ -746,17 +772,42 @@ def _apply_changes(request, changes, reason, confirm):
     return applied, errors
 
 
-@login_required
-def user_permissions(request, pk):
-    """One account's permissions, with role source and individual overrides."""
-    _require(request, "admin.manage_permissions")
-    target = _permission_target(request, pk)
-    allowed, message = can_manage_account(request.user, target)
-    if not allowed:
-        raise PermissionDenied(message)
+def _profile_photo_url(user):
+    try:
+        photo = user.preferences.profile_photo
+    except Exception:
+        return ""
+    return photo.url if photo else ""
 
+
+def _initials_for(user):
+    name = user.get_full_name() or user.username or "?"
+    parts = [part for part in name.replace(".", " ").split() if part]
+    return "".join(part[0] for part in parts[:2]).upper()[:2] or "?"
+
+
+def _role_from_post(request, target):
+    role_id = (request.POST.get("role") or "").strip()
+    if not role_id.isdigit():
+        return None
+    return Role.all_objects.filter(
+        pk=role_id, institution_id=target.institution_id
+    ).first()
+
+
+def _access_context(request, target, allowed):
     description = describe_permissions(target)
-    context = {
+    extra_roles = extra_roles_for_account(target)
+    for entry in extra_roles:
+        entry["badge"] = extra_role_badge(entry)
+    held_ids = {entry["role"].pk for entry in extra_roles}
+    if target.primary_role_id:
+        held_ids.add(target.primary_role_id)
+    picker_roles = available_roles(request.user, target, exclude_ids=held_ids)
+    primary_roles = available_roles(request.user, target)
+    for role in primary_roles:
+        role.is_current = role.pk == target.primary_role_id
+    return {
         "target": target,
         "description": description,
         "groups": description["groups"],
@@ -765,19 +816,172 @@ def user_permissions(request, pk):
         "min_reason": MIN_REASON,
         "protected_min_reason": PROTECTED_MIN_REASON,
         "can_manage": allowed,
+        "extra_roles": extra_roles,
+        "active_extra_role_count": sum(
+            1 for entry in extra_roles if entry["active"]
+        ),
+        "picker_roles": picker_roles,
+        "primary_roles": primary_roles,
+        "sod_rules": SEGREGATION_RULES,
+        "sod_ack_phrase": "I understand",
+        "profile_photo_url": _profile_photo_url(target),
+        "initials": _initials_for(target),
         "has_protected_override": any(
             entry["override"] is not None
             and not entry["expired"]
             and is_protected(entry["code"])
             for entry in _flatten(description)
         ),
+        "role_form": {
+            "role_id": "",
+            "reason": "",
+            "starts_at": "",
+            "expires_at": "",
+            "confirm_sensitive": False,
+            "sod_ack": "",
+        },
     }
+
+
+@login_required
+def user_permissions(request, pk):
+    """One account's roles and permissions, with every change explained."""
+    _require(request, "admin.manage_permissions")
+    target = _permission_target(request, pk)
+    allowed, message = can_manage_account(request.user, target)
+    if not allowed:
+        raise PermissionDenied(message)
+
+    context = _access_context(request, target, allowed)
 
     if request.method == "POST":
         action = request.POST.get("action", "preview")
-        if action == "reset":
-            reason = (request.POST.get("reason") or "").strip()
-            confirm = request.POST.get("confirm_sensitive") in {"on", "1", "true", "yes"}
+        reason = (request.POST.get("reason") or "").strip()
+        confirm = request.POST.get("confirm_sensitive") in {"on", "1", "true", "yes"}
+        sod_ack = (request.POST.get("sod_ack") or "").strip()
+
+        if action in {"preview_role", "add_role"}:
+            role = _role_from_post(request, target)
+            context["role_form"] = {
+                "role_id": request.POST.get("role", ""),
+                "reason": reason,
+                "starts_at": request.POST.get("starts_at", ""),
+                "expires_at": request.POST.get("expires_at", ""),
+                "confirm_sensitive": confirm,
+                "sod_ack": sod_ack,
+            }
+            try:
+                checked = validate_role_grant(
+                    request.user,
+                    target,
+                    role,
+                    reason,
+                    starts_at=request.POST.get("starts_at") or None,
+                    expires_at=request.POST.get("expires_at") or None,
+                    confirm_sensitive=confirm,
+                    sod_ack=sod_ack,
+                )
+            except ValidationError as exc:
+                for text in exc.messages:
+                    messages.error(request, text)
+            else:
+                if action == "preview_role":
+                    context["role_preview"] = {
+                        **checked,
+                        "warnings": checked["sod_warnings"],
+                    }
+                else:
+                    add_extra_role(
+                        request.user,
+                        target,
+                        role,
+                        reason,
+                        starts_at=request.POST.get("starts_at") or None,
+                        expires_at=request.POST.get("expires_at") or None,
+                        confirm_sensitive=confirm,
+                        sod_ack=sod_ack,
+                        request=request,
+                    )
+                    messages.success(
+                        request,
+                        f"Added the {role.name} role for this account only.",
+                    )
+                    return redirect("user_permissions", pk=target.pk)
+            context.update(
+                _access_context(request, target, allowed)
+            )
+            context["role_form"] = {
+                "role_id": request.POST.get("role", ""),
+                "reason": reason,
+                "starts_at": request.POST.get("starts_at", ""),
+                "expires_at": request.POST.get("expires_at", ""),
+                "confirm_sensitive": confirm,
+                "sod_ack": sod_ack,
+            }
+
+        elif action == "remove_role":
+            role = _role_from_post(request, target)
+            try:
+                remove_extra_role(
+                    request.user,
+                    target,
+                    role,
+                    reason,
+                    confirm_sensitive=confirm,
+                    request=request,
+                )
+            except ValidationError as exc:
+                for text in exc.messages:
+                    messages.error(request, text)
+                context.update(_access_context(request, target, allowed))
+            else:
+                messages.success(request, "Extra role removed.")
+                return redirect("user_permissions", pk=target.pk)
+
+        elif action == "set_primary":
+            role = _role_from_post(request, target)
+            try:
+                set_primary_role(
+                    request.user,
+                    target,
+                    role,
+                    reason,
+                    confirm_sensitive=confirm,
+                    sod_ack=sod_ack,
+                    request=request,
+                )
+            except ValidationError as exc:
+                for text in exc.messages:
+                    messages.error(request, text)
+                context.update(_access_context(request, target, allowed))
+            else:
+                messages.success(request, "Main role changed for this account.")
+                return redirect("user_permissions", pk=target.pk)
+
+        elif action == "remove_all":
+            try:
+                removed = remove_all_extra_access(
+                    request.user,
+                    target,
+                    reason,
+                    confirm_sensitive=confirm,
+                    request=request,
+                )
+            except ValidationError as exc:
+                for text in exc.messages:
+                    messages.error(request, text)
+                context.update(_access_context(request, target, allowed))
+            else:
+                messages.success(
+                    request,
+                    "Removed all extra access "
+                    f"({removed['roles']} role{'s' if removed['roles'] != 1 else ''}, "
+                    f"{removed['permissions']} permission change"
+                    f"{'s' if removed['permissions'] != 1 else ''}).",
+                )
+                return redirect("user_permissions", pk=target.pk)
+
+        elif action == "reset":
             if context["has_protected_override"] and not confirm:
                 messages.error(
                     request,
@@ -801,19 +1005,18 @@ def user_permissions(request, pk):
                         f"{'s' if removed != 1 else ''} removed).",
                     )
                     return redirect("user_permissions", pk=target.pk)
-            description = describe_permissions(target)
-            context.update({
-                "description": description,
-                "groups": description["groups"],
-                "additions": description["additions"],
-                "removals": description["removals"],
-            })
+            context.update(_access_context(request, target, allowed))
+
         else:
-            changes, reason, confirm = _changes_from_post(request, target, description)
+            changes, reason, confirm, sod_ack = _changes_from_post(
+                request, target, context["description"]
+            )
             if not changes:
                 messages.info(request, "Nothing changed yet.")
             elif action == "apply":
-                applied, errors = _apply_changes(request, changes, reason, confirm)
+                applied, errors = _apply_changes(
+                    request, changes, reason, confirm, sod_ack
+                )
                 for error in errors:
                     messages.error(request, error)
                 if applied:
@@ -828,14 +1031,16 @@ def user_permissions(request, pk):
                 context["preview_errors"] = [row for row in changes if row["error"]]
                 context["posted_reason"] = reason
                 context["confirm_sensitive"] = confirm
-                for entry in _flatten(description):
+                context["sod_ack"] = sod_ack
+                for entry in _flatten(context["description"]):
                     entry["selected"] = request.POST.get(
                         f"state_{entry['code']}", entry["state"]
                     )
                     entry["posted_expiry"] = request.POST.get(
                         f"expires_{entry['code']}", ""
                     )
-    for entry in _flatten(description):
+
+    for entry in _flatten(context["description"]):
         entry.setdefault("selected", entry["state"])
         entry.setdefault("posted_expiry", "")
     return render(request, "core/user_permissions.html", context)
@@ -935,17 +1140,24 @@ def permission_bulk(request):
 def my_permissions(request):
     """Read-only: what the signed-in person may do and where it comes from."""
     description = describe_permissions(request.user)
+    extra_roles = extra_roles_for_account(request.user)
+    for entry in extra_roles:
+        entry["badge"] = extra_role_badge(entry)
     return render(request, "core/my_permissions.html", {
         "description": description,
         "groups": description["groups"],
         "additions": description["additions"],
         "removals": description["removals"],
+        "extra_roles": extra_roles,
+        "primary_role": getattr(request.user, "primary_role", None),
+        "initials": _initials_for(request.user),
+        "profile_photo_url": _profile_photo_url(request.user),
     })
 
 
 @login_required
 def permission_report(request):
-    """Accounts with custom permissions, including soon-expiring overrides."""
+    """People with extra access, including soon-expiring roles and overrides."""
     _require(request, "admin.manage_permissions")
     inst = _institution(request)
     if request.method == "POST" and request.POST.get("action") == "expire":
@@ -956,10 +1168,12 @@ def permission_report(request):
         )
         return redirect("permission_report")
     rows = custom_permission_report(inst)
+    expiring_roles = list(soon_expiring_extra_roles(inst))
     return render(request, "core/permission_report.html", {
         "inst": inst,
         "rows": rows,
         "expiring": soon_expiring_overrides(inst),
+        "expiring_roles": expiring_roles,
         "soon_days": 30,
     })
 
@@ -974,7 +1188,16 @@ def _report_row_values(row):
         row["active_count"],
         ", ".join(item.permission.code for item in row["granted"]),
         ", ".join(item.permission.code for item in row["blocked"]),
-        row["expired_count"],
+        ", ".join(
+            entry["role"].code for entry in row["active_extra_roles"]
+        ),
+        ", ".join(
+            f"{entry['role'].code} until "
+            f"{entry['expires_at']:%Y-%m-%d %H:%M}"
+            for entry in row["active_extra_roles"]
+            if entry["expires_at"] is not None
+        ),
+        row["expired_count"] + len(row["expired_extra_roles"]),
         row["next_expiry"].strftime("%Y-%m-%d %H:%M") if row["next_expiry"] else "",
     ]
 
@@ -989,7 +1212,8 @@ def permission_report_export(request, fmt):
     rows = custom_permission_report(inst)
     header = [
         "Name", "Username", "Email", "Role", "Departments", "Active overrides",
-        "Allowed", "Blocked", "Expired", "Next expiry",
+        "Allowed", "Blocked", "Extra roles", "Extra role expiries", "Expired",
+        "Next expiry",
     ]
     filename = f"custom-permissions-{timezone.localdate():%Y-%m-%d}.{fmt}"
     if fmt == "csv":
@@ -1007,7 +1231,7 @@ def permission_report_export(request, fmt):
 
     workbook = Workbook()
     sheet = workbook.active
-    sheet.title = "Custom permissions"
+    sheet.title = "Extra access"
     sheet.append(header)
     for cell in sheet[1]:
         cell.font = Font(bold=True)

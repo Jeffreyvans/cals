@@ -143,10 +143,34 @@
     update();
   }
 
+  /* ------------------------------------------------------------------
+     Add-role picker: narrow the list by name, code or description.
+     ------------------------------------------------------------------ */
+  function setUpRoleFilter() {
+    var search = document.querySelector("[data-role-search]");
+    if (!search) return;
+    var options = Array.prototype.slice.call(
+      document.querySelectorAll("[data-role-option]")
+    );
+    if (!options.length) return;
+
+    function update() {
+      var needle = text(search.value);
+      options.forEach(function (option) {
+        var haystack = text(option.getAttribute("data-search"));
+        option.hidden = Boolean(needle) && haystack.indexOf(needle) === -1;
+      });
+    }
+
+    search.addEventListener("input", update);
+    update();
+  }
+
   function setUp() {
     setUpMatrixRolePicker();
     setUpBulkSelection();
     setUpPermissionFilter();
+    setUpRoleFilter();
   }
 
   if (document.readyState === "loading") {

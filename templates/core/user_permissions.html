@@ -1,16 +1,22 @@
 {% extends "base.html" %}{% load static %}
-{% block title %}Permissions for {{ target.get_full_name|default:target.username }}{% endblock %}
+{% block title %}Access for {{ target.get_full_name|default:target.username }}{% endblock %}
 {% block content %}
 <div class="head">
-  <div>
-    <p class="muted"><a href="{% url 'role_list' %}?tab=accounts">Roles and permissions</a> / Individual account</p>
-    <h1>{{ target.get_full_name|default:target.username }}</h1>
-    <p class="muted">
-      <code>{{ target.username }}</code>
-      {% if target.email %} &middot; {{ target.email }}{% endif %}
-      {% if target.primary_role %} &middot; {{ target.primary_role.name }}{% else %} &middot; {{ target.get_role_display }}{% endif %}
-      {% if not target.is_active %} &middot; <span class="badge bad">Inactive</span>{% endif %}
-    </p>
+  <div class="access-identity">
+    {% if profile_photo_url %}
+      <span class="avatar access-avatar"><img src="{{ profile_photo_url }}" alt="{{ target.get_full_name|default:target.username }}"></span>
+    {% else %}
+      <span class="avatar access-avatar" aria-hidden="true">{{ initials }}</span>
+    {% endif %}
+    <div>
+      <p class="muted"><a href="{% url 'role_list' %}?tab=accounts">Roles and permissions</a> / Individual account</p>
+      <h1>{{ target.get_full_name|default:target.username }}</h1>
+      <p class="muted">
+        <code>{{ target.username }}</code>
+        {% if target.email %} &middot; {{ target.email }}{% endif %}
+        {% if not target.is_active %} &middot; <span class="badge bad">Inactive</span>{% endif %}
+      </p>
+    </div>
   </div>
   <div class="row">
     <a class="btn ghost" href="{% url 'role_list' %}?tab=accounts">Back to accounts</a>
@@ -18,39 +24,93 @@
   </div>
 </div>
 
+<nav class="tabs role-tabs" aria-label="Account sections">
+  <a class="tab" href="{% url 'user_detail' target.pk %}">Overview</a>
+  <a class="tab active" href="{% url 'user_permissions' target.pk %}" aria-current="page">Access</a>
+</nav>
+
+<div class="access-role-chips" aria-label="Roles held by this account">
+  {% if target.primary_role %}
+    <span class="role-chip role-chip-primary">
+      <span class="role-chip-label">Main role</span>
+      {{ target.primary_role.name }}
+    </span>
+  {% else %}
+    <span class="role-chip role-chip-primary"><span class="role-chip-label">Main role</span>{{ target.get_role_display }}</span>
+  {% endif %}
+  {% for entry in extra_roles %}
+    <span class="role-chip {% if entry.status == 'expired' %}role-chip-expired{% endif %}">
+      <span class="role-chip-label">Extra</span>
+      {{ entry.role.name }}
+      {% if entry.status == 'scheduled' %}<span class="muted">from {{ entry.starts_at|date:"j M Y" }}</span>{% endif %}
+      {% if entry.status == 'expired' %}<span class="muted">ended {{ entry.expires_at|date:"j M Y" }}</span>{% endif %}
+      {% if entry.expires_at and entry.status == 'active' %}<span class="muted">until {{ entry.expires_at|date:"j M Y" }}</span>{% endif %}
+    </span>
+  {% endfor %}
+</div>
+
 <div class="permission-summary">
   <div class="summary-item">
+    <span class="summary-value">{{ active_extra_role_count }}</span>
+    <span class="muted">extra role{{ active_extra_role_count|pluralize }} giving access today</span>
+  </div>
+  <div class="summary-item">
     <span class="summary-value">{{ additions }}</span>
-    <span class="muted">permission{{ additions|pluralize }} added on top of the role</span>
+    <span class="muted">permission{{ additions|pluralize }} allowed for this person</span>
   </div>
   <div class="summary-item">
     <span class="summary-value">{{ removals }}</span>
-    <span class="muted">permission{{ removals|pluralize }} blocked despite the role</span>
+    <span class="muted">permission{{ removals|pluralize }} blocked for this person</span>
   </div>
   <div class="summary-item summary-note">
-    <span class="muted">A block always wins. Expired changes stop applying automatically.</span>
+    <span class="muted">Blocks always win. Expired roles and permissions stop applying automatically. Changes apply on the person's next request.</span>
   </div>
 </div>
 
-<div class="permission-toolbar">
-  <label class="permission-search">
-    <span class="sr-only">Search permissions</span>
-    <input type="search" data-permission-search placeholder="Search permissions or areas">
-  </label>
-  <label class="inline-check">
-    <input type="checkbox" data-permission-custom-only>
-    Only show custom permissions
-  </label>
-  <span class="muted" data-permission-filter-count></span>
-</div>
+{% if role_preview %}
+  <div class="card preview-card">
+    <h2>Preview: add a role</h2>
+    <p class="muted">Nothing has been saved yet. Review the role and dates, then confirm.</p>
+    <p>
+      <strong>{{ role_preview.role.name }}</strong>
+      <code>{{ role_preview.role.code }}</code>
+      {% if role_preview.role.description %}<br><span class="muted">{{ role_preview.role.description }}</span>{% endif %}
+    </p>
+    <p class="muted">
+      {% if role_preview.starts_at %}Starts {{ role_preview.starts_at|date:"j M Y H:i" }}. {% else %}Starts immediately. {% endif %}
+      {% if role_preview.expires_at %}Ends {{ role_preview.expires_at|date:"j M Y H:i" }}.{% else %}No end date.{% endif %}
+    </p>
+    <p><strong>Reason:</strong> {{ role_preview.reason }}</p>
+    {% if role_preview.warnings %}
+      <div class="msg warn">
+        <strong>Segregation of duties warning</strong>
+        <ul>
+          {% for warning in role_preview.warnings %}<li>{{ warning.label }}. {{ warning.description }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    <form method="post" class="inline">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_role">
+      <input type="hidden" name="role" value="{{ role_form.role_id }}">
+      <input type="hidden" name="reason" value="{{ role_form.reason }}">
+      <input type="hidden" name="starts_at" value="{{ role_form.starts_at }}">
+      <input type="hidden" name="expires_at" value="{{ role_form.expires_at }}">
+      {% if role_form.confirm_sensitive %}<input type="hidden" name="confirm_sensitive" value="1">{% endif %}
+      <input type="hidden" name="sod_ack" value="{{ role_form.sod_ack }}">
+      <button class="btn" type="submit">Confirm and add role</button>
+      <a class="btn ghost" href="{% url 'user_permissions' target.pk %}">Cancel</a>
+    </form>
+  </div>
+{% endif %}
 
 {% if preview %}
   <div class="card preview-card">
-    <h2>Preview</h2>
+    <h2>Preview permission changes</h2>
     {% if preview_errors %}
       <div class="msg error">Some changes cannot be saved. Fix the problems below, then preview again.</div>
     {% else %}
-      <div class="msg success">Review the changes, then confirm to save them.</div>
+      <div class="msg success">Nothing has been saved yet. Review the changes, then confirm to save them.</div>
     {% endif %}
     <div class="tbl-wrap">
       <table class="tbl">
@@ -66,6 +126,12 @@
                 {% if row.error %}<span class="badge bad">Not allowed</span><br><span class="muted">{{ row.error }}</span>
                 {% elif row.changed %}<span class="badge ok">Will change</span>
                 {% else %}<span class="badge">No change</span>{% endif %}
+                {% if row.sod_warnings %}
+                  <div class="msg warn">
+                    <strong>Segregation of duties</strong>
+                    <ul>{% for warning in row.sod_warnings %}<li>{{ warning.label }}</li>{% endfor %}</ul>
+                  </div>
+                {% endif %}
               </td>
             </tr>
           {% endfor %}
@@ -74,6 +140,137 @@
     </div>
   </div>
 {% endif %}
+
+<div class="access-grid">
+  <section class="card" aria-labelledby="main-role-heading">
+    <h2 id="main-role-heading">Main role</h2>
+    <p class="muted">The baseline for this account. Changing it affects only this person; everybody else keeps their own main role.</p>
+    <form method="post" class="access-role-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="set_primary">
+      <label>Main role
+        <select name="role" required>
+          {% for role in primary_roles %}
+            <option value="{{ role.pk }}" {% if role.is_current %}selected{% endif %}>{{ role.name }} ({{ role.permission_count }} permission{{ role.permission_count|pluralize }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Reason <span class="muted">(at least {{ min_reason }} characters; protected roles need {{ protected_min_reason }})</span>
+        <textarea name="reason" rows="2" required></textarea>
+      </label>
+      <label class="inline-check">
+        <input type="checkbox" name="confirm_sensitive" value="1">
+        I understand this role may include protected permissions.
+      </label>
+      <button class="btn" type="submit">Change main role</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="extra-roles-heading">
+    <h2 id="extra-roles-heading">Additional roles</h2>
+    <p class="muted">An extra role gives this person a second job's access without changing anybody else. Add dates and a reason so the access can be reviewed and ends automatically.</p>
+
+    {% if extra_roles %}
+      <div class="extra-role-list">
+        {% for entry in extra_roles %}
+          <article class="extra-role-item {% if entry.status == 'expired' %}is-expired{% endif %}">
+            <div class="extra-role-main">
+              <h3>{{ entry.role.name }} <span class="badge {% if entry.status == 'expired' %}bad{% elif entry.status == 'scheduled' %}warn{% else %}ok{% endif %}">{{ entry.badge }}</span></h3>
+              <p class="muted">
+                <code>{{ entry.role.code }}</code>
+                &middot; {{ entry.permission_count }} permission{{ entry.permission_count|pluralize }}
+                {% if entry.protected %}<span class="badge warn">Protected</span>{% endif %}
+              </p>
+              {% if entry.role.description %}<p>{{ entry.role.description }}</p>{% endif %}
+              <p class="muted">
+                {% if entry.starts_at %}Starts {{ entry.starts_at|date:"j M Y H:i" }}. {% else %}Applies now. {% endif %}
+                {% if entry.expires_at %}Ends {{ entry.expires_at|date:"j M Y H:i" }}.{% else %}No end date.{% endif %}
+                {% if entry.reason %}<br>Reason: {{ entry.reason }}{% endif %}
+                {% if entry.assigned_by %}<br>Added by {{ entry.assigned_by.get_full_name|default:entry.assigned_by.username }}.{% endif %}
+              </p>
+            </div>
+            <form method="post" class="extra-role-remove" onsubmit="return confirm('Remove the {{ entry.role.name|escapejs }} role from this account?');">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="remove_role">
+              <input type="hidden" name="role" value="{{ entry.role.pk }}">
+              <label>Reason <span class="muted">(at least {{ min_reason }} characters)</span>
+                <textarea name="reason" rows="2" required></textarea>
+              </label>
+              {% if entry.protected %}
+                <label class="inline-check"><input type="checkbox" name="confirm_sensitive" value="1"> Confirm this protected removal.</label>
+              {% endif %}
+              <button class="btn ghost" type="submit">Remove role</button>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No extra roles. This person follows their main role only.</p>
+    {% endif %}
+
+    <details class="role-picker" {% if role_form.role_id %}open{% endif %}>
+      <summary>Add a role</summary>
+      <div class="role-picker-body">
+        <label class="permission-search">
+          <span class="sr-only">Search roles</span>
+          <input type="search" data-role-search placeholder="Search roles by name, code or description">
+        </label>
+        <form method="post" class="access-role-form">
+          {% csrf_token %}
+          <fieldset class="role-options">
+            <legend class="sr-only">Choose a role</legend>
+            {% for role in picker_roles %}
+              <label class="role-option" data-role-option data-search="{{ role.name }} {{ role.code }} {{ role.description }}">
+                <input type="radio" name="role" value="{{ role.pk }}" {% if role_form.role_id == role.pk|stringformat:"s" %}checked{% endif %} required>
+                <span class="role-option-main">
+                  <strong>{{ role.name }}</strong> <span class="muted">{{ role.permission_count }} permission{{ role.permission_count|pluralize }}</span>
+                  <br><code>{{ role.code }}</code>
+                  {% if role.description %}<br><span class="muted">{{ role.description }}</span>{% endif %}
+                </span>
+              </label>
+            {% empty %}
+              <p class="muted">There are no more roles this account can be given. Add a role or ask an administrator with the right permissions.</p>
+            {% endfor %}
+          </fieldset>
+          <div class="form-grid two">
+            <label>Starts <span class="muted">(optional)</span>
+              <input type="date" name="starts_at" value="{{ role_form.starts_at }}">
+            </label>
+            <label>Ends <span class="muted">(required for protected roles)</span>
+              <input type="date" name="expires_at" value="{{ role_form.expires_at }}">
+            </label>
+          </div>
+          <label>Reason <span class="muted">(at least {{ min_reason }} characters; protected roles need {{ protected_min_reason }})</span>
+            <textarea name="reason" rows="2" required>{{ role_form.reason }}</textarea>
+          </label>
+          <label class="inline-check">
+            <input type="checkbox" name="confirm_sensitive" value="1" {% if role_form.confirm_sensitive %}checked{% endif %}>
+            I understand this role may include protected permissions and needs an expiry date.
+          </label>
+          <label>Segregation-of-duties acknowledgement <span class="muted">(only if the screen asks)</span>
+            <input type="text" name="sod_ack" value="{{ role_form.sod_ack }}" placeholder="Type {{ sod_ack_phrase }}">
+          </label>
+          <div class="row">
+            <button class="btn ghost" type="submit" name="action" value="preview_role">Preview role</button>
+            <button class="btn" type="submit" name="action" value="add_role">Add role</button>
+          </div>
+        </form>
+      </div>
+    </details>
+  </section>
+</div>
+
+<div class="permission-toolbar">
+  <label class="permission-search">
+    <span class="sr-only">Search permissions</span>
+    <input type="search" data-permission-search placeholder="Search permissions or areas">
+  </label>
+  <label class="inline-check">
+    <input type="checkbox" data-permission-custom-only>
+    Only show custom permissions
+  </label>
+  <span class="muted" data-permission-filter-count></span>
+</div>
 
 <form method="post" class="permission-form" novalidate>
   {% csrf_token %}
@@ -96,7 +293,7 @@
               <br>
               <code>{{ entry.code }}</code>
               {% if entry.state == 'role' and not entry.effective %}
-                <span class="muted"> &middot; not in this account's role</span>
+                <span class="muted"> &middot; not in this account's roles</span>
               {% endif %}
             </div>
             <div class="permission-state">
@@ -110,6 +307,11 @@
                 <span class="badge">Not granted</span>
               {% endif %}
               <br><span class="muted">{{ entry.label }}</span>
+              {% if entry.sources %}
+                <br><span class="muted">
+                  {% for source in entry.sources %}{{ source.role }}{% if source.expires_at %} (until {{ source.expires_at|date:"j M Y" }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                </span>
+              {% endif %}
               {% if entry.override and entry.override.expires_at %}
                 <br><span class="muted">
                   {% if entry.expired %}Expired{% else %}Expires{% endif %}
@@ -130,12 +332,10 @@
                 <option value="allow" {% if entry.selected == 'allow' %}selected{% endif %}>Allow</option>
                 <option value="block" {% if entry.selected == 'block' %}selected{% endif %}>Block</option>
               </select>
-              {% if entry.protected %}
-                <label class="expiry-field">Expires
-                  <input type="date" name="expires_{{ entry.code }}" value="{{ entry.posted_expiry }}"
-                         aria-label="Expiry date for {{ entry.description|default:entry.code }}">
-                </label>
-              {% endif %}
+              <label class="expiry-field">Expires{% if not entry.protected %} <span class="muted">(optional)</span>{% endif %}
+                <input type="date" name="expires_{{ entry.code }}" value="{{ entry.posted_expiry }}"
+                       aria-label="Expiry date for {{ entry.description|default:entry.code }}">
+              </label>
             </div>
           </div>
         {% endfor %}
@@ -146,12 +346,23 @@
   <div class="card permission-reason">
     <h2>Why this change?</h2>
     <p class="muted">The reason is saved in the audit trail and included in the notice the person receives. Do not put passwords or other secrets here.</p>
-    <label for="reason">Reason <span class="muted">(at least {{ min_reason }} characters)</span></label>
+    <label for="reason">Reason <span class="muted">(at least {{ min_reason }} characters; protected permissions need {{ protected_min_reason }})</span></label>
     <textarea id="reason" name="reason" rows="3" required>{{ posted_reason }}</textarea>
     <label class="inline-check">
       <input type="checkbox" name="confirm_sensitive" value="1" {% if confirm_sensitive %}checked{% endif %}>
-      I understand that protected permissions (health, counselling, payroll, discipline, personal data and account administration) carry extra responsibility and need a reason of at least {{ protected_min_reason }} characters.
+      I understand that protected permissions (health, counselling, payroll, discipline, personal data and account administration) carry extra responsibility and need a reason of at least {{ protected_min_reason }} characters and an expiry date.
     </label>
+    <label for="sod_ack">Segregation-of-duties acknowledgement <span class="muted">(only if the preview asks)</span>
+      <input id="sod_ack" type="text" name="sod_ack" value="{{ sod_ack }}" placeholder="Type {{ sod_ack_phrase }}">
+    </label>
+    {% if sod_rules %}
+      <details class="sod-rules">
+        <summary>What combinations are checked?</summary>
+        <ul>
+          {% for rule in sod_rules %}<li><strong>{{ rule.label }}.</strong> {{ rule.description }}</li>{% endfor %}
+        </ul>
+      </details>
+    {% endif %}
   </div>
 
   <div class="sticky-actions" role="group" aria-label="Save permissions">
@@ -168,20 +379,36 @@
   </div>
 </form>
 
-<form method="post" class="reset-form" onsubmit="return confirm('Reset every individual permission for this account back to the role defaults?');">
-  {% csrf_token %}
-  <input type="hidden" name="action" value="reset">
-  <h2>Reset to role defaults</h2>
-  <p class="muted">Removes every individual allow or block from this account. The role itself does not change. This is also written to the audit trail.</p>
-  <label for="reset_reason">Reason <span class="muted">(at least {% if has_protected_override %}{{ protected_min_reason }}{% else %}{{ min_reason }}{% endif %} characters)</span></label>
-  <textarea id="reset_reason" name="reason" rows="2" required></textarea>
-  {% if has_protected_override %}
+<div class="access-danger-zone">
+  <form method="post" class="reset-form" onsubmit="return confirm('Reset every individual permission for this account back to its roles?');">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="reset">
+    <h2>Reset individual permissions to role defaults</h2>
+    <p class="muted">Removes every individual allow or block from this account. The main and extra roles do not change. This is also written to the audit trail.</p>
+    <label for="reset_reason">Reason <span class="muted">(at least {% if has_protected_override %}{{ protected_min_reason }}{% else %}{{ min_reason }}{% endif %} characters)</span></label>
+    <textarea id="reset_reason" name="reason" rows="2" required></textarea>
+    {% if has_protected_override %}
+      <label class="inline-check">
+        <input type="checkbox" name="confirm_sensitive" value="1">
+        I understand this account has protected permissions and confirm the reset.
+      </label>
+    {% endif %}
+    <button class="btn ghost" type="submit">Reset individual permissions</button>
+  </form>
+
+  <form method="post" class="reset-form" onsubmit="return confirm('Remove every extra role and individual permission change for this account? The main role stays.');">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="remove_all">
+    <h2>Remove all extra access</h2>
+    <p class="muted">Removes every extra role and every individual permission in one action. The main role stays. The person can return to their role baseline immediately.</p>
+    <label for="remove_all_reason">Reason <span class="muted">(at least {{ min_reason }} characters; protected access needs {{ protected_min_reason }})</span></label>
+    <textarea id="remove_all_reason" name="reason" rows="2" required></textarea>
     <label class="inline-check">
       <input type="checkbox" name="confirm_sensitive" value="1">
-      I understand this account has protected permissions and confirm the reset.
+      I understand this may remove protected access and confirm the removal.
     </label>
-  {% endif %}
-  <button class="btn ghost" type="submit">Reset to role defaults</button>
-</form>
+    <button class="btn ghost" type="submit">Remove all extra access</button>
+  </form>
+</div>
 {% endblock %}
 {% block js %}<script src="{% static 'js/permissions.js' %}" defer></script>{% endblock %}

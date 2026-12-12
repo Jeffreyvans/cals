@@ -2199,3 +2199,55 @@ egistrar, ursar, lecturer, student1, parent) had
 - Branding visibility: confirm institution logo appears on institution sign-in page, registration choice/staff/student/signup-link pages (when institution selected), authenticated sidebar/topbar for tenant users, receipts/invoices/credit-debit notes/statements, report cards/transcripts/ID cards/certificates/offer letters, and institution emails.
 - Fallbacks: delete/missing stored logo file should show text wordmark (or initials where no logo configured), never a broken image frame; light logo should remain readable on the soft tile.
 - Tenant isolation: upload logo for institution A, verify institution B pages/documents still show B's own logo/initials.
+
+
+## Session 58 - Per-account roles and individual permissions (2026-12-12)
+
+### What changed
+
+- Added `core.UserExtraRole` (migration `core/migrations/0029_userextrarole.py`) so an extra role can be granted to one account with a reason, who granted it, a start date and an expiry date. The existing `User.extra_roles` relation is kept; a role added only through the legacy relation still applies indefinitely.
+- `core/access.py` now computes the effective set centrally: main role + active extra roles + individual grants - individual blocks. Future-dated and expired extra roles and expired overrides stop applying automatically, blocks always win, and the per-user cache is capped by the next start/expiry.
+- `core/permission_overrides.py` gained the role services (`add_extra_role`, `remove_extra_role`, `set_primary_role`, `remove_all_extra_access`), source metadata, segregation-of-duties rules with a typed acknowledgement and an institution-level forbid switch, protected-permission confirmation/long-reason/expiry rules, escalation/self-edit/higher-level/platform guards, last-active-administrator protection, audit/notification/email, report rows, and expiry reminders. `core/cache_signals.py` clears the cache for `UserExtraRole` changes.
+- Screens:
+  - Users > person > Access tab (`core/views.py::user_permissions`, `templates/core/user_permissions.html`) shows identity/photo/initials, main role, extra-role chips with dates/reasons, a searchable role picker with descriptions, permissions grouped by area with `From roles` / `Allow` / `Block` controls, effective badges and sources, optional expiry (required for protected permissions), one Save with preview and confirmation, reset to role defaults, and remove-all extra access.
+  - Roles > Individual accounts (`templates/core/role_list.html`) lists accounts with search, role/department filters, custom-only filter, role chips and a direct Access link.
+  - "My access" (`templates/core/my_permissions.html`) is the read-only personal view linked from notifications and emails.
+  - "People with extra access" (`templates/core/permission_report.html`) lists active/scheduled/expiring roles and overrides and exports CSV/Excel.
+- Added `core/management/commands/send_permission_expiry_reminders.py` (daily reminder command) and reused `expire_permission_overrides` for tidy-up.
+- Layout: responsive access pages at 360/768/1024/1440px, sticky action bar reserves `--sticky-bar-h` so it never covers content; progressive-enhancement filters in `static/js/permissions.js`; styles in `static/css/components.css`.
+- `accounts/user_views.py` exposes the Access tab only when the viewer holds `admin.manage_permissions` and can manage that account. Permission denials use the existing friendly 403 page.
+
+### Files / areas touched
+
+- `core/models.py`, `core/migrations/0029_userextrarole.py`, `core/access.py`, `core/cache_signals.py`
+- `core/permission_overrides.py`, `core/views.py`, `accounts/user_views.py`
+- `core/management/commands/send_permission_expiry_reminders.py`
+- `templates/core/user_permissions.html`, `templates/core/role_list.html`, `templates/core/my_permissions.html`, `templates/core/permission_report.html`, `templates/accounts/user_detail.html`
+- `static/css/components.css`, `static/js/permissions.js`
+- `core/tests/test_permission_overrides.py`
+- `PLAN.md`, `PROGRESS.md`
+
+### What I ran
+
+- Targeted permission suite: `python -m pytest core/tests/test_permission_overrides.py -q -p no:cacheprovider --no-migrations -o addopts=""` - **54 passed, 7 warnings in 35.79s**.
+- Account admin probe: `python -m pytest accounts/tests/test_user_admin.py -q -p no:cacheprovider --no-migrations -o addopts=""` - **23 passed, 4 subtests passed**.
+- Full suite with migrations: `python -m pytest -q -p no:cacheprovider -o addopts=""` - **2115 passed, 1 skipped, 1998 subtests passed, 7 failed in 781.59s**.
+  - All 7 failures are pre-existing branding/logo issues, not permission changes: `accounts/tests/test_institution_login.py::...colours_stay_off_the_public_page`, `platform_admin/tests/test_platform_administration.py::...platform_settings_are_saved_and_show_the_legal_pages` (template loads a missing `brand_logo` tag), `config/tests/test_brand.py::...institution_branding_is_preserved` (expects a removed `document_header.institution_logo_url`), `core/tests/test_navigation_shell.py::...versioned_cache_and_fresh_shell` (expects the pre-`v2` service-worker cache name), two `core/tests/test_public_theme.py` sub-failures (public pages now render the institution initials with its brand colour), and `core/tests/test_brand_logo.py::...no_reference_to_old_logo_names_remains` (the historical Session 56 `PROGRESS.md` entry names the removed logo files). None touch the permission feature and all failing files are unchanged by this work.
+- `python -m ruff check .` - **All checks passed**.
+- `python manage.py makemigrations --check --dry-run` - **No changes detected** (exit 0).
+- `python manage.py check` - only the existing console-email warning.
+- `git diff --check` - clean.
+
+### Manual test checklist
+
+- Sign in as Jeffrey (institution administrator/registrar with `admin.manage_permissions`). Open Users > Jeffrey > **Access**; confirm photo/initials, main role and role chips.
+- Add **Finance Office Administrator** as an additional role with a start date, expiry date and reason. Use Preview, then Save. Confirm the finance menu and pages appear on Jeffrey's next request, other registrars are unchanged, and an audit row plus in-app/email notice exist.
+- On the same page, set one permission to **Allow** and another to **Block**. Confirm Allow/Block badges and sources, that Block wins over a role grant, and that Save applies only the changed rows.
+- Set an optional expiry on a normal permission and a required expiry on a protected permission; confirm an expired override/role stops applying automatically and a future-dated role starts on its date.
+- Use **Reset to role defaults** and **Remove all extra access**; confirm reasons are required, protected changes need confirmation and a longer reason, and the last active administrator cannot be removed or blocked.
+- Try to edit your own account, edit a higher-level administrator, grant a permission/role you do not hold, or grant a platform permission; confirm each is refused with a clear message.
+- Add a role that creates a segregation-of-duties conflict (for example finance create invoice + receive payment); confirm the warning and typed acknowledgement, and that an institution with `forbid_segregation_of_duties` refuses the combination.
+- Open **My access** from the account menu/notification; confirm only the person's own roles, overrides and sources are shown.
+- Open Roles > **Report**; confirm extra-access rows include expiry dates and that CSV and Excel downloads match the table. Run `python manage.py send_permission_expiry_reminders --days 7` and confirm in-app/email reminders.
+- Check the Access, accounts, report and My access pages at 360, 768, 1024 and 1440px; confirm the sticky Save bar never covers a field or the last row and all controls remain usable.
+- Tenant isolation: grant extra access in institution A; confirm institution B's account list, report and access checks never include A's roles, overrides or users.

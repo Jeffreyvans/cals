@@ -438,6 +438,68 @@ class UserPermissionOverride(TenantModel):
         return not self.is_expired
 
 
+class UserExtraRole(TenantModel):
+    """One extra role held by one account, with its own dates and reason.
+
+    ``User.extra_roles`` remains the fast many-to-many relation used by older
+    screens and the workflow engine. This row is the audit-friendly assignment
+    beside it: it records who granted the role, why, and when it starts and
+    stops applying. A role added directly through the old relation (for example
+    by a test or the Django admin) has no row here and keeps applying, so the
+    existing behaviour is preserved.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="extra_role_assignments",
+    )
+    role = models.ForeignKey(
+        Role, on_delete=models.CASCADE, related_name="extra_role_assignments"
+    )
+    reason = models.CharField(max_length=500)
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="extra_roles_assigned",
+    )
+    starts_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["institution", "user", "role"],
+                name="uniq_user_extra_role",
+            )
+        ]
+        indexes = [
+            models.Index(
+                fields=["institution", "user", "expires_at"],
+                name="extra_role_scope_idx",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.user} + {self.role.code}"
+
+    @property
+    def has_started(self):
+        return self.starts_at is None or self.starts_at <= timezone.now()
+
+    @property
+    def is_expired(self):
+        return self.expires_at is not None and self.expires_at <= timezone.now()
+
+    @property
+    def is_active(self):
+        return self.has_started and not self.is_expired
+
+
 class Department(TenantModel):
     institution = models.ForeignKey(Institution, on_delete=models.CASCADE, related_name="departments")
     name = models.CharField(max_length=120)

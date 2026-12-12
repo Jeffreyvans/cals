@@ -1225,3 +1225,35 @@ on the Django admin add-user page, `guardian` on `/me/data-access/`, and some
   pages warn when uploads use local disk instead of durable object storage.
   Onboarding checklist labels "Upload your logo" and shows sign-in/receipt/sidebar
   previews.
+
+### Per-account roles and individual permissions (2026-12-12) - delivered
+- [x] Dated, reasoned `UserExtraRole` assignments (migration
+  `core/migrations/0029_userextrarole.py`) sit beside the existing
+  `User.extra_roles` relation. A role added only through the legacy relation keeps
+  applying indefinitely, so older screens, tests and workflows are unchanged.
+- [x] `core/access.py` centralises the effective set: primary role + active extra
+  roles + individual grants - individual blocks. Future-dated and expired extra
+  roles and expired overrides stop applying automatically, and the per-user cache
+  is bounded by the next start or expiry.
+- [x] `core/permission_overrides.py` owns the role grant/remove/change-main/reset/
+  remove-all services, escalation and last-active-administrator guards, protected
+  permission confirmation/long-reason/expiry rules, segregation-of-duties checks
+  with a typed acknowledgement and an institution-level forbid switch,
+  audit/notification/email, report rows, expiry reminders and CSV/Excel values.
+- [x] Screens: Users > person > Access tab, plus Roles > Individual accounts.
+  They include identity/photo/initials, role chips, a searchable role picker with
+  descriptions, start/end dates and a reason, grouped three-state permissions,
+  effective badges and sources, search and custom-only filters, a summary, a
+  preview, one Save with confirmation, reset-to-role-defaults and a danger zone
+  for removing all extra access. Layout works at 360/768/1024/1440px; the sticky
+  action bar reserves space so it never covers content.
+- [x] "My access" shows the person's main and additional roles and their personal
+  changes. The "People with extra access" report lists schedules and expiries and
+  exports CSV/Excel. `send_permission_expiry_reminders` sends in-app and email
+  reminders before access lapses.
+- [x] Tests: `core/tests/test_permission_overrides.py` (54) covers dated role
+  effect/removal, allow/block precedence, expiry, sources, escalation/self/higher/
+  platform refusals, last-administrator protection (including remove-all),
+  protected confirmation, SoD and the forbid switch, cache/menu refresh,
+  audit/notification/email, My access, report/export/reminders, tenant isolation
+  and layout contracts.

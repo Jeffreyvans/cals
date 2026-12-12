@@ -1,12 +1,54 @@
 {% extends "base.html" %}{% load static %}
-{% block title %}My permissions{% endblock %}
+{% block title %}My access{% endblock %}
 {% block content %}
 <div class="head">
-  <div>
-    <h1>My permissions</h1>
-    <p class="muted">Everything your account may do at {{ INSTITUTION }}. You cannot change these yourself; this page is a clear record of what your role gives you and what was added or blocked for you personally.</p>
+  <div class="access-identity">
+    {% if profile_photo_url %}
+      <span class="avatar access-avatar"><img src="{{ profile_photo_url }}" alt="{{ user.get_full_name|default:user.username }}"></span>
+    {% else %}
+      <span class="avatar access-avatar" aria-hidden="true">{{ initials }}</span>
+    {% endif %}
+    <div>
+      <h1>My access</h1>
+      <p class="muted">Everything your account may do at {{ INSTITUTION }}. You cannot change these yourself; this page is a clear record of your roles and of anything added or blocked for you personally.</p>
+    </div>
   </div>
   <a class="btn ghost" href="{% url 'account_settings' %}">Account settings</a>
+</div>
+
+<div class="access-grid">
+  <section class="card" aria-labelledby="my-main-role">
+    <h2 id="my-main-role">My main role</h2>
+    {% if primary_role %}
+      <p><strong>{{ primary_role.name }}</strong> <code>{{ primary_role.code }}</code></p>
+      {% if primary_role.description %}<p class="muted">{{ primary_role.description }}</p>{% endif %}
+    {% else %}
+      <p><strong>{{ user.get_role_display }}</strong></p>
+    {% endif %}
+    <p class="muted">This is the baseline your account follows. Only an administrator with permission can change it.</p>
+  </section>
+
+  <section class="card" aria-labelledby="my-extra-roles">
+    <h2 id="my-extra-roles">My additional roles</h2>
+    {% if extra_roles %}
+      <div class="extra-role-list">
+        {% for entry in extra_roles %}
+          <article class="extra-role-item {% if entry.status == 'expired' %}is-expired{% endif %}">
+            <h3>{{ entry.role.name }} <span class="badge {% if entry.status == 'expired' %}bad{% elif entry.status == 'scheduled' %}warn{% else %}ok{% endif %}">{{ entry.badge }}</span></h3>
+            <p class="muted">
+              <code>{{ entry.role.code }}</code>
+              {% if entry.starts_at %}<br>Starts {{ entry.starts_at|date:"j M Y H:i" }}{% endif %}
+              {% if entry.expires_at %}<br>{% if entry.status == 'expired' %}Ended{% else %}Ends{% endif %} {{ entry.expires_at|date:"j M Y H:i" }}{% endif %}
+              {% if entry.reason %}<br>Reason: {{ entry.reason }}{% endif %}
+              {% if entry.assigned_by %}<br>Added by {{ entry.assigned_by.get_full_name|default:entry.assigned_by.username }}{% endif %}
+            </p>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">You hold no additional roles. Your main role is the whole picture.</p>
+    {% endif %}
+  </section>
 </div>
 
 <div class="permission-summary">

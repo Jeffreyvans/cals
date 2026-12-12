@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Accounts with custom permissions{% endblock %}
+{% block title %}People with extra access{% endblock %}
 {% block content %}
 <div class="head">
   <div>
     <p class="muted"><a href="{% url 'role_list' %}">Roles and permissions</a> / Report</p>
-    <h1>Accounts with custom permissions</h1>
-    <p class="muted">Every account at {{ inst.name }} with at least one permission added or blocked outside its role. Includes changes that have already expired, so nothing disappears from the record.</p>
+    <h1>People with extra access</h1>
+    <p class="muted">Every account at {{ inst.name }} with an extra role or a permission added or blocked outside its main role. Includes scheduled and expired changes, so nothing disappears from the record. Expiry dates are shown for both roles and individual permissions.</p>
   </div>
   <div class="row">
     <a class="btn ghost" href="{% url 'permission_report_export' 'csv' %}">Download CSV</a>
@@ -13,13 +13,24 @@
   </div>
 </div>
 
-{% if expiring %}
+{% if expiring or expiring_roles %}
   <div class="card">
-    <h2>Expiring in the next {{ soon_days }} days</h2>
+    <h2>Ending in the next {{ soon_days }} days</h2>
     <div class="tbl-wrap">
       <table class="tbl">
-        <thead><tr><th>Account</th><th>Permission</th><th>Change</th><th>Expires</th></tr></thead>
+        <thead><tr><th>Account</th><th>Access</th><th>Kind</th><th>Ends</th></tr></thead>
         <tbody>
+          {% for role in expiring_roles %}
+            <tr>
+              <td>
+                <a href="{% url 'user_permissions' role.user_id %}">{{ role.user.get_full_name|default:role.user.username }}</a>
+                <br><span class="muted"><code>{{ role.user.username }}</code></span>
+              </td>
+              <td><strong>{{ role.role.name }}</strong> <code>{{ role.role.code }}</code><br><span class="muted">{{ role.reason }}</span></td>
+              <td><span class="badge warn">Extra role</span></td>
+              <td>{{ role.expires_at|date:"j M Y H:i" }}</td>
+            </tr>
+          {% endfor %}
           {% for override in expiring %}
             <tr>
               <td>
@@ -28,8 +39,8 @@
               </td>
               <td><code>{{ override.permission.code }}</code><br><span class="muted">{{ override.permission.description }}</span></td>
               <td>
-                {% if override.effect == 'grant' %}<span class="badge ok">Allowed</span>
-                {% else %}<span class="badge bad">Blocked</span>{% endif %}
+                {% if override.effect == 'grant' %}<span class="badge ok">Allowed permission</span>
+                {% else %}<span class="badge bad">Blocked permission</span>{% endif %}
               </td>
               <td>{{ override.expires_at|date:"j M Y H:i" }}</td>
             </tr>
@@ -46,13 +57,15 @@
       <thead>
         <tr>
           <th>Account</th>
-          <th>Role</th>
+          <th>Main role</th>
           <th>Departments</th>
-          <th class="r">Active</th>
+          <th class="r">Active permissions</th>
           <th>Allowed</th>
           <th>Blocked</th>
+          <th>Extra roles</th>
           <th class="r">Expired</th>
           <th>Next expiry</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -61,6 +74,7 @@
             <td>
               <a href="{% url 'user_permissions' row.user.pk %}"><strong>{{ row.name }}</strong></a>
               <br><span class="muted"><code>{{ row.username }}</code>{% if row.email %} &middot; {{ row.email }}{% endif %}</span>
+              {% if row.protected %}<br><span class="badge warn">Protected access</span>{% endif %}
             </td>
             <td>{{ row.role|default:"-" }}</td>
             <td>{{ row.departments|join:", "|default:"-" }}</td>
@@ -79,8 +93,26 @@
                 <span class="muted">None</span>
               {% endfor %}
             </td>
-            <td class="r">{{ row.expired_count }}</td>
+            <td>
+              {% for entry in row.extra_roles %}
+                <a class="role-chip role-chip-small {% if entry.status == 'expired' %}role-chip-expired{% endif %}" href="{% url 'user_permissions' row.user.pk %}">
+                  {{ entry.role.name }}
+                  <span class="muted">
+                    {% if entry.status == 'scheduled' %}from {{ entry.starts_at|date:"j M Y" }}
+                    {% elif entry.status == 'expired' %}ended {{ entry.expires_at|date:"j M Y" }}
+                    {% elif entry.expires_at %}until {{ entry.expires_at|date:"j M Y" }}
+                    {% else %}no end date{% endif %}
+                  </span>
+                </a>
+              {% empty %}
+                <span class="muted">None</span>
+              {% endfor %}
+            </td>
+            <td class="r">{{ row.expired_count }}{% if row.expired_extra_roles %} + {{ row.expired_extra_roles|length }} role{{ row.expired_extra_roles|length|pluralize }}{% endif %}</td>
             <td>{{ row.next_expiry|date:"j M Y H:i"|default:"-" }}</td>
+            <td class="actions">
+              <a class="btn ghost" href="{% url 'user_permissions' row.user.pk %}">Manage</a>
+            </td>
           </tr>
         {% endfor %}
       </tbody>
@@ -88,8 +120,8 @@
   </div>
 {% else %}
   <div class="empty">
-    <h2>No custom permissions yet</h2>
-    <p>Every account currently follows its role exactly. Individual changes will appear here.</p>
+    <h2>No extra access yet</h2>
+    <p>Every account currently follows its main role exactly. Extra roles and individual changes will appear here.</p>
     <a class="btn" href="{% url 'role_list' %}?tab=accounts">Open individual accounts</a>
   </div>
 {% endif %}
@@ -98,6 +130,6 @@
   {% csrf_token %}
   <input type="hidden" name="action" value="expire">
   <button class="btn ghost" type="submit">Clear expired overrides now</button>
-  <span class="muted">Expired changes already stop applying; this just tidies the stored rows and records the expiry.</span>
+  <span class="muted">Expired changes already stop applying; this just tidies the stored permission rows and records the expiry. Expired extra roles stay listed for the record but stop applying automatically.</span>
 </form>
 {% endblock %}

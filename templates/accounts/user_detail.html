@@ -17,6 +17,13 @@
   </div>
 </div>
 
+<nav class="tabs role-tabs" aria-label="Account sections">
+  <a class="tab active" href="{% url 'user_detail' account.pk %}" aria-current="page">Overview</a>
+  {% if can_manage_access %}
+    <a class="tab" href="{% url 'user_permissions' account.pk %}">Access</a>
+  {% endif %}
+</nav>
+
 <div class="stats">
   <div class="{% if account.is_active %}ok{% else %}warn{% endif %}">
     <span>Status</span>

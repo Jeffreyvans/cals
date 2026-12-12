@@ -13,8 +13,75 @@ from django.db import models
 from django.http import Http404
 
 
-def _roles_for_user(user):
-    """The roles the user holds inside their own institution."""
+def extra_role_assignments_for(user, *, include_expired=False, now=None):
+    """The dated extra-role rows for one account, newest first.
+
+    A role added through the legacy ``extra_roles`` relation without a row here
+    is deliberately not invented as an assignment: it keeps applying as before.
+    """
+    from django.utils import timezone
+
+    from core.models import UserExtraRole
+
+    institution_id = getattr(user, "institution_id", None)
+    if institution_id is None:
+        return UserExtraRole.all_objects.none()
+    now = now or timezone.now()
+    query = UserExtraRole.all_objects.filter(
+        user_id=user.pk, institution_id=institution_id
+    ).select_related("role", "assigned_by")
+    if not include_expired:
+        query = query.filter(
+            models.Q(starts_at__isnull=True) | models.Q(starts_at__lte=now)
+        ).filter(
+            models.Q(expires_at__isnull=True) | models.Q(expires_at__gt=now)
+        )
+    return query
+
+
+def active_extra_role_ids(user, now=None):
+    """Extra role ids whose dated assignment is active right now.
+
+    Roles with no assignment row stay included for backwards compatibility.
+    """
+    from django.utils import timezone
+
+    extra = getattr(user, "extra_roles", None)
+    if extra is None:
+        return set()
+    ids = set(extra.values_list("pk", flat=True))
+    if not ids:
+        return set()
+    from core.models import UserExtraRole
+
+    institution_id = getattr(user, "institution_id", None)
+    now = now or timezone.now()
+    rows = UserExtraRole.all_objects.filter(
+        user_id=user.pk,
+        institution_id=institution_id,
+        role_id__in=ids,
+    ).values_list("role_id", "starts_at", "expires_at")
+    assignments = {
+        role_id: (starts_at, expires_at)
+        for role_id, starts_at, expires_at in rows
+    }
+    active = set()
+    for role_id in ids:
+        assignment = assignments.get(role_id)
+        if assignment is None:
+            active.add(role_id)
+            continue
+        starts_at, expires_at = assignment
+        if starts_at is not None and starts_at > now:
+            continue
+        if expires_at is not None and expires_at <= now:
+            continue
+        active.add(role_id)
+    return active
+
+
+def _roles_for_user(user, now=None):
+    """The roles the user holds inside their own institution, right now."""
     from core.models import Role
 
     institution_id = getattr(user, "institution_id", None)
@@ -25,9 +92,7 @@ def _roles_for_user(user):
     primary = getattr(user, "primary_role", None)
     if primary is not None:
         ids.add(primary.pk)
-    extra = getattr(user, "extra_roles", None)
-    if extra is not None:
-        ids.update(extra.values_list("pk", flat=True))
+    ids.update(active_extra_role_ids(user, now=now))
     legacy_code = None
     legacy_role = getattr(user, "role", "")
     if legacy_role:
@@ -46,16 +111,18 @@ def role_permission_sources(user):
     """The permissions each role gives this user, with where they come from.
 
     The return value maps a permission code to a list of sources. A source is
-    ``{"role": name, "code": role_code, "kind": "primary" | "extra" | "legacy"}``.
-    The individual-account screen uses the same map to explain *why* somebody
-    holds a permission before an override changes it.
+    ``{"role": name, "code": role_code, "kind": "primary" | "extra" | "legacy"}``
+    plus the dated assignment information for extra roles. The individual-account
+    screen uses the same map to explain *why* somebody holds a permission before
+    an override changes it.
     """
     sources = {}
     primary_id = getattr(user, "primary_role_id", None)
-    extra_ids = set()
-    extra = getattr(user, "extra_roles", None)
-    if extra is not None:
-        extra_ids = set(extra.values_list("pk", flat=True))
+    extra_ids = active_extra_role_ids(user)
+    assignments = {
+        row.role_id: row
+        for row in extra_role_assignments_for(user, include_expired=False)
+    }
     roles = _roles_for_user(user).prefetch_related("role_permissions__permission")
     for role in roles:
         if primary_id and role.pk == primary_id:
@@ -65,6 +132,15 @@ def role_permission_sources(user):
         else:
             kind = "legacy"
         source = {"role": role.name, "code": role.code, "kind": kind}
+        assignment = assignments.get(role.pk)
+        if assignment is not None:
+            source.update(
+                {
+                    "assignment_id": assignment.pk,
+                    "starts_at": assignment.starts_at,
+                    "expires_at": assignment.expires_at,
+                }
+            )
         for link in role.role_permissions.all():
             sources.setdefault(link.permission.code, []).append(source)
     return sources
@@ -103,12 +179,84 @@ def active_overrides_for(user, now=None):
     return grants, blocks, earliest
 
 
+def _permission_change_bounds(user, now=None):
+    """Moments when this account's effective set changes by itself.
+
+    A cached permission set must not outlive a temporary role or override, and
+    it must not be used before a future-dated role starts. The caller caps the
+    cache timeout at the earliest of these moments.
+    """
+    from django.db.models import Q
+    from django.utils import timezone
+
+    from core.models import UserExtraRole, UserPermissionOverride
+
+    now = now or timezone.now()
+    institution_id = getattr(user, "institution_id", None)
+    if institution_id is None:
+        return []
+    bounds = list(
+        UserPermissionOverride.all_objects.filter(
+            user_id=user.pk,
+            institution_id=institution_id,
+            expires_at__gt=now,
+        ).values_list("expires_at", flat=True)
+    )
+    extra_ids = set()
+    extra = getattr(user, "extra_roles", None)
+    if extra is not None:
+        extra_ids = set(extra.values_list("pk", flat=True))
+    if extra_ids:
+        rows = UserExtraRole.all_objects.filter(
+            user_id=user.pk,
+            institution_id=institution_id,
+            role_id__in=extra_ids,
+        ).filter(Q(starts_at__gt=now) | Q(expires_at__gt=now))
+        for starts_at, expires_at in rows.values_list("starts_at", "expires_at"):
+            if starts_at is not None and starts_at > now:
+                bounds.append(starts_at)
+            if expires_at is not None and expires_at > now:
+                bounds.append(expires_at)
+    return [bound for bound in bounds if bound is not None]
+
+
+def _compute_permission_codes(user, now=None):
+    """Build the effective set from the database, ignoring every cache."""
+    from core.models import RolePermission
+
+    if user.is_superuser:
+        return set(
+            RolePermission.objects.values_list("permission__code", flat=True)
+        ), None
+    role_ids = list(_roles_for_user(user, now=now).values_list("id", flat=True))
+    codes = set(
+        RolePermission.objects.filter(role_id__in=role_ids).values_list(
+            "permission__code", flat=True
+        )
+    )
+    grants, blocks, earliest_expiry = active_overrides_for(user, now=now)
+    return (codes | grants) - blocks, earliest_expiry
+
+
+def permission_codes_snapshot(user):
+    """The effective codes right now, bypassing both caches.
+
+    The safeguards use this before writing anything, so a proposed change is
+    judged against what the database actually says rather than a value stored
+    on an older copy of the user object.
+    """
+    if not getattr(user, "is_authenticated", False):
+        return set()
+    return _compute_permission_codes(user)[0]
+
+
 def permission_codes_for(user):
     """All permission codes this user holds (cached on the user object).
 
     The effective set is the role baseline (primary and extra roles) plus
     individual grants, minus individual blocks. A block always wins. Overrides
-    that have passed their expiry date are ignored.
+    and extra-role assignments that have passed their expiry date are ignored,
+    and a future-dated role starts applying at its start time.
     """
     if not getattr(user, "is_authenticated", False):
         return set()
@@ -121,47 +269,36 @@ def permission_codes_for(user):
     # Cross-request caching only outside the test suite: a test that changes a
     # role and immediately makes a request must always see the new permissions.
     if not settings.TESTING and getattr(user, "pk", None):
-        from core.cache import permission_cache_key
-
-        key = permission_cache_key(user)
         from django.core.cache import cache
 
-        stored = cache.get(key)
+        from core.cache import permission_cache_key
+
+        stored = cache.get(permission_cache_key(user))
         if stored is not None:
             codes = set(stored)
     earliest_expiry = None
     if codes is None:
-        if user.is_superuser:
-            from core.models import RolePermission
+        codes, earliest_expiry = _compute_permission_codes(user)
+    if not settings.TESTING and getattr(user, "pk", None):
+        from django.core.cache import cache
+        from django.utils import timezone
 
-            codes = set(RolePermission.objects.values_list("permission__code", flat=True))
-        else:
-            from core.models import RolePermission
+        from core.cache import permission_cache_key
 
-            role_ids = list(_roles_for_user(user).values_list("id", flat=True))
-            codes = set(
-                RolePermission.objects.filter(role_id__in=role_ids).values_list(
-                    "permission__code", flat=True
-                )
-            )
-            grants, blocks, earliest_expiry = active_overrides_for(user)
-            codes = (codes | grants) - blocks
-        if not settings.TESTING and getattr(user, "pk", None):
-            from django.core.cache import cache
-
-            from core.cache import permission_cache_key
-
-            timeout = getattr(settings, "CACHE_TTL_PERMISSIONS", 300)
-            if earliest_expiry is not None:
-                from django.utils import timezone
-
-                remaining = int((earliest_expiry - timezone.now()).total_seconds())
-                timeout = min(timeout, max(1, remaining))
-            cache.set(
-                permission_cache_key(user),
-                sorted(codes),
-                timeout,
-            )
+        timeout = getattr(settings, "CACHE_TTL_PERMISSIONS", 300)
+        bounds = _permission_change_bounds(user)
+        if earliest_expiry is not None:
+            bounds.append(earliest_expiry)
+        now = timezone.now()
+        for bound in bounds:
+            remaining = int((bound - now).total_seconds())
+            if remaining > 0:
+                timeout = min(timeout, remaining)
+        cache.set(
+            permission_cache_key(user),
+            sorted(codes),
+            max(1, timeout),
+        )
     user._permission_codes = codes
     return codes
 

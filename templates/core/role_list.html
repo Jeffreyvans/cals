@@ -23,7 +23,7 @@
 <section aria-labelledby="accounts-heading">
   <div class="section-head">
     <h2 id="accounts-heading">Individual accounts</h2>
-    <p class="muted">Search for a person, then open their permissions to add or block a single permission. Their role stays exactly as it is.</p>
+    <p class="muted">Search for a person, then open Access to give an extra role, change their main role, or allow or block one permission. Everybody else stays exactly as they are.</p>
   </div>
 
   <form method="get" class="filters" role="search">
@@ -70,6 +70,7 @@
               <th>Role</th>
               <th>Department</th>
               <th>Status</th>
+              <th>Extra access</th>
               <th class="r">Custom permissions</th>
               <th></th>
             </tr>
@@ -92,6 +93,18 @@
                   {% elif account.locked_until and account.locked_until > now %}<span class="badge warn">Locked</span>
                   {% elif account.must_change_password %}<span class="badge warn">Must change password</span>
                   {% else %}<span class="badge ok">Active</span>{% endif %}
+                </td>
+                <td>
+                  {% for entry in account.extra_role_entries %}
+                    <a class="role-chip role-chip-small" href="{% url 'user_permissions' account.pk %}" title="{{ entry.role.description }}">
+                      {{ entry.role.name }}
+                      {% if entry.status == 'scheduled' %}<span class="muted">scheduled</span>
+                      {% elif entry.status == 'expired' %}<span class="muted">expired</span>
+                      {% elif entry.expires_at %}<span class="muted">until {{ entry.expires_at|date:"j M Y" }}</span>{% endif %}
+                    </a>
+                  {% empty %}
+                    <span class="muted">None</span>
+                  {% endfor %}
                 </td>
                 <td class="r">
                   {% if account.active_override_count %}

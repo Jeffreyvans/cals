@@ -15,7 +15,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from core.access import permission_required_code
+from core.access import permission_required_code, user_has_code
 from core.models import AuditEntry, Department, Institution, Role
 
 from .admin_forms import (
@@ -237,6 +237,13 @@ def user_detail(request, pk):
     account.email_verified = account.email_verifications.filter(
         verified_at__isnull=False
     ).exists()
+    can_manage_access = False
+    if user_has_code(request.user, "admin.manage_permissions"):
+        from core.permission_overrides import can_manage_account
+
+        can_manage_access, _access_message = can_manage_account(
+            request.user, account
+        )
     return render(request, "accounts/user_detail.html", {
         "inst": _institution(request),
         "account": account,
@@ -247,6 +254,7 @@ def user_detail(request, pk):
         "is_locked": is_locked(account),
         "is_admin": is_institution_admin(request.user),
         "may_touch": _may_touch(request.user, account),
+        "can_manage_access": can_manage_access,
     })
 
 

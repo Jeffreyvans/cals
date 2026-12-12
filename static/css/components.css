@@ -2662,6 +2662,227 @@ main,
   align-items: start;
 }
 
+/* ---- Individual access: identity, role chips and role editor ------------ */
+.access-identity {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.access-avatar {
+  flex: 0 0 auto;
+  width: 3.4rem;
+  height: 3.4rem;
+  font-size: 1.15rem;
+}
+
+.access-identity h1 {
+  margin: 0.1rem 0 0.25rem;
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.access-identity p {
+  margin: 0;
+}
+
+.access-role-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0;
+}
+
+.role-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: baseline;
+  max-width: 100%;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.role-chip .muted {
+  font-size: 0.72rem;
+}
+
+.role-chip-primary {
+  border-color: var(--color-line-strong);
+  background: var(--color-surface-2);
+}
+
+.role-chip-label {
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.role-chip-expired {
+  border-style: dashed;
+  color: var(--color-muted);
+  background: transparent;
+}
+
+.role-chip-small {
+  padding: 0.22rem 0.55rem;
+  font-size: 0.76rem;
+  text-decoration: none;
+}
+
+.access-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.access-grid > .card {
+  min-width: 0;
+  margin: 0;
+}
+
+.access-role-form {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.access-role-form textarea {
+  width: 100%;
+}
+
+.extra-role-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.extra-role-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 0.9fr);
+  gap: 0.75rem 1rem;
+  min-width: 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface-2);
+}
+
+.extra-role-item.is-expired {
+  border-style: dashed;
+  color: var(--color-muted);
+  background: transparent;
+}
+
+.extra-role-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.extra-role-main h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.extra-role-main p {
+  margin: 0.25rem 0 0;
+}
+
+.extra-role-remove {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.extra-role-remove textarea {
+  width: 100%;
+}
+
+.role-picker {
+  margin-top: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.role-picker > summary {
+  padding: 0.7rem 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.role-picker-body {
+  padding: 0 0.9rem 0.9rem;
+}
+
+.role-options {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.role-option {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm, 8px);
+  cursor: pointer;
+}
+
+.role-option:hover,
+.role-option:focus-within {
+  border-color: var(--color-line-strong);
+  background: var(--color-surface-2);
+}
+
+.role-option input {
+  margin-top: 0.2rem;
+}
+
+.role-option-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.role-option[hidden] {
+  display: none !important;
+}
+
+.sod-rules {
+  margin-top: 0.5rem;
+}
+
+.sod-rules ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.access-danger-zone {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 760px) {
+  .extra-role-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---- Responsive --------------------------------------------------------- */
 @media (max-width: 900px) {
   .permission-summary {
