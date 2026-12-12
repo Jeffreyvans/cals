@@ -221,7 +221,10 @@ class BrandGuardTests(TestCase):
             primary_color="#123456", show_platform_branding=True,
         )
         logo_url = "/media/institutions/logo.png"
-        with patch("core.document_header.institution_logo_url", return_value=logo_url):
+        with patch(
+            "core.document_header.logo_state",
+            return_value={"url": logo_url, "configured": True, "initials": "RA"},
+        ):
             context = header_context(institution)
         self.assertEqual(context["details"]["name"], "Riverside Academy")
         self.assertEqual(context["logo_url"], logo_url)

@@ -18,7 +18,7 @@
         {% elif logo_state.configured %}
           <span class="brand-wordmark">{{ institution.name }}</span>
         {% else %}
-          <span class="brand-initials" style="background:{% institution_brand_colour institution %};color:{% institution_brand_text institution %}" aria-hidden="true">{{ logo_state.initials }}</span>
+          <span class="brand-initials" aria-hidden="true">{{ logo_state.initials }}</span>
         {% endif %}
       </span>
       <div>

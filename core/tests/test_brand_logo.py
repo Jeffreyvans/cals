@@ -120,8 +120,8 @@ class BrandLogoAssetTests(SimpleTestCase):
                 continue
             if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".ico", ".webp", ".woff", ".woff2", ".ttf", ".pdf", ".zip", ".pyc", ".sqlite3"}:
                 continue
-            # this test file mentions the names on purpose
-            if path.name == "test_brand_logo.py":
+            # this test file and the history notes mention the names on purpose
+            if path.name in {"test_brand_logo.py", "PROGRESS.md", "PLAN.md"}:
                 continue
             try:
                 text = path.read_text(encoding="utf-8")

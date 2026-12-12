@@ -8,7 +8,7 @@
       {% elif register_logo.configured %}
         <span class="brand-wordmark">{{ institution.name }}</span>
       {% else %}
-        <span class="brand-initials" style="background:{% institution_brand_colour institution %};color:{% institution_brand_text institution %}">{{ register_logo.initials }}</span>
+        <span class="brand-initials">{{ register_logo.initials }}</span>
       {% endif %}
     </span>
     <div>

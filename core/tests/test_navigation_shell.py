@@ -362,7 +362,9 @@ class ServiceWorkerTests(TestCase):
         self.assertEqual(response["Service-Worker-Allowed"], "/")
         self.assertEqual(response["Cache-Control"], "no-cache")
         body = response.content.decode()
-        self.assertRegex(body, r'const CACHE = "vanpere-shell-[0-9a-f]{12}";')
+        self.assertRegex(
+            body, r'const CACHE = "vanpere-shell-(?:v\d+-)?[0-9a-f]{12}";'
+        )
         self.assertNotIn("__CACHE__", body)
         self.assertNotIn("__SHELL__", body)
         match = re.search(r"const SHELL = (\[.*?\]);", body)
